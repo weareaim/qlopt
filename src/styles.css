@@ -135,3 +135,54 @@
     max-width: none !important;
   }
 }
+
+/* Word documents rendered in the app */
+.word-view h1 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 1.2em 0 0.5em;
+}
+.word-view h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 1.1em 0 0.4em;
+}
+.word-view h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 1em 0 0.3em;
+}
+.word-view p {
+  margin: 0 0 0.75em;
+}
+.word-view ul,
+.word-view ol {
+  margin: 0 0 0.75em 1.4em;
+}
+.word-view ul {
+  list-style: disc;
+}
+.word-view ol {
+  list-style: decimal;
+}
+.word-view table {
+  border-collapse: collapse;
+  margin: 0.75em 0;
+  width: 100%;
+  font-size: 14px;
+}
+.word-view td,
+.word-view th {
+  border: 1px solid var(--hairline);
+  padding: 6px 8px;
+  vertical-align: top;
+}
+.word-view img {
+  max-width: 100%;
+  height: auto;
+}
+.word-view a {
+  color: var(--spruce);
+  text-decoration: underline;
+}

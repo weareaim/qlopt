@@ -1,8 +1,18 @@
 import type { AuditEntry, ID, TableName, Tables } from "@/domain/types";
 import { buildSeed, DEMO_ORG_ID } from "./seed";
-import { diff, NUMBER_PREFIX, sortRows, type Actor, type ListOptions, type Repo } from "./repo";
+import {
+  diff,
+  NUMBER_PREFIX,
+  randomId,
+  safeFileName,
+  sortRows,
+  type Actor,
+  type ListOptions,
+  type Repo,
+} from "./repo";
+import { getDemoFile, putDemoFile } from "./demo-files";
 
-const KEY = "verity-demo-v1";
+const KEY = "verity-demo-v2";
 
 type Store = { [K in TableName]: Tables[K][] } & {
   __audit: AuditEntry[];
@@ -168,6 +178,18 @@ export class DemoRepo implements Repo {
     return this.store.__audit
       .filter((a) => a.table_name === table && a.row_id === rowId)
       .sort((a, b) => (a.at < b.at ? 1 : -1));
+  }
+
+  async uploadFile(folder: string, file: File): Promise<string> {
+    const path = `${DEMO_ORG_ID}/${folder}/${randomId()}/${safeFileName(file.name)}`;
+    await putDemoFile(path, file);
+    return path;
+  }
+
+  async fileUrl(path: string): Promise<string> {
+    const blob = await getDemoFile(path);
+    if (!blob) throw new Error("This file is not stored in this browser");
+    return URL.createObjectURL(blob);
   }
 }
 

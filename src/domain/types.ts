@@ -270,10 +270,21 @@ export interface Task extends BaseRow {
 
 // Documents
 export type VersionStatus = "draft" | "in_review" | "approved" | "superseded";
+/** A chapter of the quality manual. Codes of new documents are its prefix plus a number (PRP-03). */
+export interface DocumentCategory extends BaseRow {
+  number: number;
+  prefix: string;
+  name: string;
+  description: string | null;
+  icon: string;
+  active: boolean;
+}
 export interface DocumentRow extends BaseRow {
   code: string;
   title: string;
-  section: string;
+  category_id: ID | null;
+  /** Older free-text grouping, only on documents from before categories. */
+  section?: string | null;
   owner_id: ID | null;
   review_due_on: ISODate | null;
   current_version: string | null;
@@ -286,6 +297,10 @@ export interface DocumentVersion extends BaseRow {
   change_reason: string;
   body: string | null;
   file_name: string | null;
+  /** Uploaded file (PDF, Word, ...) in storage; a version has text, a file, or both. */
+  storage_path?: string | null;
+  mime_type?: string | null;
+  file_size?: number | null;
   submitted_by: string | null;
   submitted_at: ISODateTime | null;
   approved_by: string | null;
@@ -368,6 +383,7 @@ export interface Tables {
   deliveries: Delivery;
   equipment: Equipment;
   tasks: Task;
+  document_categories: DocumentCategory;
   documents: DocumentRow;
   document_versions: DocumentVersion;
   findings: Finding;

@@ -1,6 +1,6 @@
 import type { AuditEntry, ID, TableName, Tables } from "@/domain/types";
 import { supabase } from "@/integrations/supabase/client";
-import type { Actor, ListOptions, Repo } from "./repo";
+import { randomId, safeFileName, type Actor, type ListOptions, type Repo } from "./repo";
 
 /**
  * Supabase implementation. Row Level Security scopes every query to the user's organisation,
@@ -72,5 +72,23 @@ export class SupabaseRepo implements Repo {
       .order("at", { ascending: false });
     if (error) throw new Error(error.message);
     return (data ?? []) as AuditEntry[];
+  }
+
+  async uploadFile(folder: string, file: File): Promise<string> {
+    // First folder is the organisation: storage policies check membership on it.
+    const path = `${this.organizationId}/${folder}/${randomId()}/${safeFileName(file.name)}`;
+    const { error } = await (this.client ?? supabase).storage
+      .from("documents")
+      .upload(path, file, { contentType: file.type || undefined, upsert: false });
+    if (error) throw new Error(error.message);
+    return path;
+  }
+
+  async fileUrl(path: string): Promise<string> {
+    const { data, error } = await (this.client ?? supabase).storage
+      .from("documents")
+      .createSignedUrl(path, 600);
+    if (error || !data) throw new Error(error?.message ?? "No access to this file");
+    return data.signedUrl as string;
   }
 }

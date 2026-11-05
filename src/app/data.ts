@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as React from "react";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tr } from "@/lib/i18n";
 import type { ID, TableName, Tables } from "@/domain/types";
 import type { ListOptions } from "@/data/repo";
@@ -73,4 +74,35 @@ export function usePeople() {
     nameOf,
     options: people.filter((p) => canWork(p.role_key)).map((p) => ({ value: p.id, label: p.full_name })),
   };
+}
+
+/** Distinct earlier values of some columns, most recent first: suggestions while typing. */
+export function useSuggestions(...sources: [TableName, string][]): string[] {
+  const { repo } = useReadySession();
+  const tables = [...new Set(sources.map(([t]) => t))];
+  // Same query keys as useRows(table), so the lists come from cache when a page already has them.
+  const results = useQueries({
+    queries: tables.map((t) => ({ queryKey: [t, "list", null], queryFn: () => repo.list(t) })),
+  });
+  return React.useMemo(() => {
+    const seen = new Map<string, string>();
+    const rows: { value: string; at: string }[] = [];
+    tables.forEach((t, i) => {
+      const data = (results[i]?.data ?? []) as unknown as Record<string, unknown>[];
+      for (const [table, column] of sources) {
+        if (table !== t) continue;
+        for (const r of data) {
+          const v = r[column];
+          const values = Array.isArray(v) ? v : [v];
+          for (const x of values)
+            if (typeof x === "string" && x.trim())
+              rows.push({ value: x.trim(), at: String(r.created_at ?? "") });
+        }
+      }
+    });
+    rows.sort((a, b) => (a.at < b.at ? 1 : -1));
+    for (const r of rows) if (!seen.has(r.value.toLowerCase())) seen.set(r.value.toLowerCase(), r.value);
+    return [...seen.values()].slice(0, 80);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [results.map((r) => r.dataUpdatedAt).join(","), JSON.stringify(sources)]);
 }

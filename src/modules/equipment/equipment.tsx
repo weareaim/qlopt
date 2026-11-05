@@ -14,6 +14,9 @@ import { StatusPill, type Tone } from "@/components/ui/status";
 import { daysFromToday, formatDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { tr, trn } from "@/lib/i18n";
+import { Plus } from "lucide-react";
+import { useListOptions, useSuggestions } from "@/app/data";
+import { addMonthsIso, equipmentPrefix, nextInSeries, useLocationSuggestions } from "@/app/smart";
 
 /** Calibration patch with the result and certificate reference. Needs two columns (see report). */
 type CalibrationPatch = Partial<Equipment> & {
@@ -53,7 +56,9 @@ function nextDue(date: string, months: number) {
 }
 
 export function EquipmentPage() {
+  const { can } = useReadySession();
   const rows = useRows("equipment", { order: { column: "next_due_on" } });
+  const [creating, setCreating] = React.useState(false);
   const [filter, setFilter] = React.useState("due");
   const [query, setQuery] = React.useState("");
   const all = rows.data ?? [];
@@ -74,7 +79,16 @@ export function EquipmentPage() {
       <PageHeader
         title={tr("Equipment")}
         description={tr("Measuring equipment and when it needs calibration.")}
+        actions={
+          can("records.edit") ? (
+            <Button onClick={() => setCreating(true)}>
+              <Plus />
+              {tr("Add equipment")}
+            </Button>
+          ) : null
+        }
       />
+      <NewEquipmentSheet open={creating} onOpenChange={setCreating} />
       <ListToolbar
         query={query}
         onQuery={setQuery}
@@ -248,7 +262,7 @@ function CalibrationSheet({
       name: "certificate_ref",
       label: tr("Certificate reference"),
       type: "text",
-      placeholder: "e.g. KAL-2026-118",
+      placeholder: `${tr("e.g.")} KAL-2026-118`,
     },
     {
       name: "passed",
@@ -341,11 +355,13 @@ function EditEquipmentSheet({
   onOpenChange: (o: boolean) => void;
 }) {
   const { update } = useTable("equipment");
+  const kinds = useSuggestions(["equipment", "kind"]);
+  const locations = useLocationSuggestions();
   const fields: FieldDef[] = [
     { name: "name", label: tr("Name"), type: "text", required: true, wide: true },
     { name: "code", label: tr("Code"), type: "text", required: true },
-    { name: "kind", label: tr("Kind"), type: "text", required: true },
-    { name: "location", label: tr("Location"), type: "text" },
+    { name: "kind", label: tr("Kind"), type: "text", required: true, suggestions: kinds },
+    { name: "location", label: tr("Location"), type: "text", suggestions: locations },
     { name: "tolerance", label: tr("Tolerance"), type: "text" },
     {
       name: "interval_months",
@@ -382,6 +398,104 @@ function EditEquipmentSheet({
       onSubmit={async (v) => {
         await update.mutateAsync({ id: equipment.id, patch: v as Partial<Equipment> });
         toast.success(tr("Equipment updated"));
+      }}
+    />
+  );
+}
+
+/** Code for new equipment: the prefix used for this kind so far, or one made from the kind (TH-03). */
+function equipmentCode(kind: string, all: Equipment[]): string {
+  const same = all.find(
+    (e) => e.kind.toLowerCase() === kind.trim().toLowerCase() && /^[A-Z0-9]+-\d+$/i.test(e.code),
+  );
+  const prefix = same ? same.code.split("-")[0].toUpperCase() : equipmentPrefix(kind);
+  return nextInSeries(
+    prefix,
+    "-",
+    all.map((e) => e.code),
+    2,
+  );
+}
+
+function NewEquipmentSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { insert } = useTable("equipment");
+  const all = useRows("equipment").data ?? [];
+  const types = useListOptions("equipment_type");
+  const locations = useLocationSuggestions();
+  const fields: FieldDef[] = [
+    {
+      name: "kind",
+      label: tr("Kind"),
+      type: "text",
+      required: true,
+      suggestions: [...new Set([...types.map((t) => t.label), ...all.map((e) => e.kind)])],
+    },
+    { name: "name", label: tr("Name"), type: "text", required: true, wide: true },
+    { name: "location", label: tr("Location"), type: "text", suggestions: locations },
+    { name: "tolerance", label: tr("Tolerance"), type: "text", placeholder: "± 0.5 °C" },
+    {
+      name: "interval_months",
+      label: tr("Calibration interval (months)"),
+      type: "number",
+      required: true,
+      step: "1",
+    },
+    { name: "last_calibrated_on", label: tr("Last calibrated"), type: "date" },
+    {
+      name: "next_due_on",
+      label: tr("Next due"),
+      type: "date",
+      hint: tr("Calculated from the last calibration and the interval."),
+    },
+  ];
+  return (
+    <FormSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={tr("Add equipment")}
+      fields={fields}
+      initial={{ interval_months: 12, last_calibrated_on: today(), next_due_on: addMonthsIso(today(), 12) }}
+      derive={(v, changed) => {
+        const out: FormValues = {};
+        if (changed === "kind" && typeof v.kind === "string" && !v.name) out.name = v.kind;
+        if (changed === "kind" && typeof v.kind === "string") {
+          // Same kind as before: same interval and tolerance.
+          const same = all.find((e) => e.kind.toLowerCase() === String(v.kind).trim().toLowerCase());
+          if (same) {
+            out.interval_months = same.interval_months;
+            if (!v.tolerance && same.tolerance) out.tolerance = same.tolerance;
+          }
+        }
+        const interval = Number(out.interval_months ?? v.interval_months);
+        if (
+          ["kind", "interval_months", "last_calibrated_on"].includes(changed) &&
+          v.last_calibrated_on &&
+          interval > 0
+        )
+          out.next_due_on = addMonthsIso(String(v.last_calibrated_on), interval);
+        return out;
+      }}
+      children={(v) =>
+        v.kind ? (
+          <p className="mt-4 text-[13.5px] text-muted">
+            {tr("This equipment gets the code {code}.", { code: equipmentCode(String(v.kind), all) })}
+          </p>
+        ) : null
+      }
+      submitLabel={tr("Add equipment")}
+      onSubmit={async (v) => {
+        const row = await insert.mutateAsync({
+          code: equipmentCode(String(v.kind), all),
+          name: String(v.name).trim(),
+          kind: String(v.kind).trim(),
+          location: (v.location as string | null) || null,
+          tolerance: (v.tolerance as string | null) || null,
+          interval_months: Number(v.interval_months) || 12,
+          last_calibrated_on: (v.last_calibrated_on as string | null) || null,
+          next_due_on: (v.next_due_on as string | null) || null,
+          active: true,
+        });
+        toast.success(tr("{code} added", { code: row.code }));
       }}
     />
   );

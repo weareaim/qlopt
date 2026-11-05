@@ -8,6 +8,7 @@ import { ListsTab } from "./lists";
 import { SpecificationsTab } from "./specifications";
 import { AgentTab } from "./agent";
 import { ConnectionsTab } from "./connections";
+import { DocumentCategoriesTab } from "./document-categories";
 import { tr } from "@/lib/i18n";
 
 const TABS = [
@@ -31,6 +32,13 @@ const TABS = [
       return tr("Lists");
     },
     Component: ListsTab,
+  },
+  {
+    value: "documents",
+    get label() {
+      return tr("Documents");
+    },
+    Component: DocumentCategoriesTab,
   },
   {
     value: "specifications",

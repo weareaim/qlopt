@@ -18,6 +18,8 @@ import { StatusDot, StatusPill } from "@/components/ui/status";
 import { formatDateTime, formatShortDate, formatTime, today } from "@/lib/format";
 import { localDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { nextInSeries } from "@/app/smart";
+import { useSuggestions } from "@/app/data";
 import { tr, trn } from "@/lib/i18n";
 
 const TYPES: { type: ControlType; title: string; text: string }[] = [
@@ -207,9 +209,10 @@ function LastResult({ cp, m, ok }: { cp: ControlPoint; m: Measurement; ok: boole
   );
 }
 
-function cpFields(): FieldDef[] {
+function cpFields(isNew: boolean, steps: string[], units: string[]): FieldDef[] {
   return [
-    { name: "code", label: tr("Code"), type: "text", required: true, placeholder: "e.g. CCP 4" },
+    // New points get their code automatically (CCP 4, OPRP 2, ...); existing codes may be corrected.
+    ...(isNew ? [] : [{ name: "code", label: tr("Code"), type: "text", required: true } as FieldDef]),
     {
       name: "type",
       label: tr("Type"),
@@ -222,7 +225,7 @@ function cpFields(): FieldDef[] {
       ],
     },
     { name: "name", label: tr("Name"), type: "text", required: true, wide: true },
-    { name: "process_step", label: tr("Process step"), type: "text", required: true },
+    { name: "process_step", label: tr("Process step"), type: "text", required: true, suggestions: steps },
     { name: "responsible_role", label: tr("Responsible role"), type: "select", options: ROLE_OPTIONS },
     { name: "hazard", label: tr("Hazard"), type: "textarea", required: true },
     {
@@ -232,7 +235,7 @@ function cpFields(): FieldDef[] {
       hint: tr("Leave both limits empty for a pass or fail check."),
     },
     { name: "limit_max", label: tr("Upper limit"), type: "number" },
-    { name: "unit", label: tr("Unit"), type: "text", placeholder: "e.g. °C" },
+    { name: "unit", label: tr("Unit"), type: "text", placeholder: `${tr("e.g.")} °C`, suggestions: units },
     { name: "frequency_per_day", label: tr("Checks per day"), type: "number", step: "1" },
     {
       name: "monitoring",
@@ -262,17 +265,34 @@ function ControlPointSheet({
 }) {
   const { insert, update } = useTable("control_points");
   const navigate = useNavigate();
+  const all = useRows("control_points").data ?? [];
+  const steps = useSuggestions(["control_points", "process_step"]);
+  const units = useSuggestions(["control_points", "unit"]);
+  const codeFor = (type: unknown) =>
+    nextInSeries(
+      String(type || "CCP"),
+      " ",
+      all.map((x) => x.code),
+    );
   return (
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
       title={cp ? tr("Edit control point") : tr("Add control point")}
-      fields={cpFields()}
+      fields={cpFields(!cp, steps, units)}
+      description={cp ? undefined : tr("The code follows from the type and is assigned automatically.")}
+      children={(v) =>
+        cp ? null : (
+          <p className="mt-4 text-[13.5px] text-muted">
+            {tr("This point gets the code {code}.", { code: codeFor(v.type) })}
+          </p>
+        )
+      }
       initial={cp ? { ...cp } : { type: "CCP", active: true, responsible_role: "production" }}
       submitLabel={cp ? tr("Save changes") : tr("Add control point")}
       onSubmit={async (v) => {
         const patch: Partial<ControlPoint> = {
-          code: String(v.code ?? ""),
+          code: cp ? String(v.code ?? "") : codeFor(v.type),
           name: String(v.name ?? ""),
           type: v.type as ControlType,
           process_step: String(v.process_step ?? ""),
@@ -569,7 +589,7 @@ function RecordSheet({
           }}
         >
           <Field label={tr("Batch")} required htmlFor="m-batch">
-            <Input id="m-batch" value={v.batch} onChange={set("batch")} placeholder="e.g. B-1104-01" />
+            <Input id="m-batch" value={v.batch} onChange={set("batch")} placeholder={`${tr("e.g.")} B-1104-01`} />
           </Field>
           <Field label={tr("Product")} htmlFor="m-product">
             <Input id="m-product" value={v.product} onChange={set("product")} />

@@ -36,6 +36,7 @@ import { Route as LabIdRouteImport } from './routes/lab_.$id'
 import { Route as SuppliersIdRouteImport } from './routes/suppliers_.$id'
 import { Route as ApiAgentRunRouteImport } from './routes/api/agent/run'
 import { Route as ApiPeopleLoginRouteImport } from './routes/api/people/login'
+import { Route as DocumentsCategoryIdRouteImport } from './routes/documents_.category.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -172,6 +173,11 @@ const ApiPeopleLoginRoute = ApiPeopleLoginRouteImport.update({
   path: '/api/people/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocumentsCategoryIdRoute = DocumentsCategoryIdRouteImport.update({
+  id: '/documents_/category/$id',
+  path: '/documents/category/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -201,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/suppliers/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
+  '/documents/category/$id': typeof DocumentsCategoryIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -230,6 +237,7 @@ export interface FileRoutesByTo {
   '/suppliers/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
+  '/documents/category/$id': typeof DocumentsCategoryIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -260,6 +268,7 @@ export interface FileRoutesById {
   '/suppliers_/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
+  '/documents_/category/$id': typeof DocumentsCategoryIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -291,6 +300,7 @@ export interface FileRouteTypes {
     | '/suppliers/$id'
     | '/api/agent/run'
     | '/api/people/login'
+    | '/documents/category/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -320,6 +330,7 @@ export interface FileRouteTypes {
     | '/suppliers/$id'
     | '/api/agent/run'
     | '/api/people/login'
+    | '/documents/category/$id'
   id:
     | '__root__'
     | '/'
@@ -349,6 +360,7 @@ export interface FileRouteTypes {
     | '/suppliers_/$id'
     | '/api/agent/run'
     | '/api/people/login'
+    | '/documents_/category/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -379,6 +391,7 @@ export interface RootRouteChildren {
   SuppliersIdRoute: typeof SuppliersIdRoute
   ApiAgentRunRoute: typeof ApiAgentRunRoute
   ApiPeopleLoginRoute: typeof ApiPeopleLoginRoute
+  DocumentsCategoryIdRoute: typeof DocumentsCategoryIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -572,6 +585,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPeopleLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/documents_/category/$id': {
+      id: '/documents_/category/$id'
+      path: '/documents/category/$id'
+      fullPath: '/documents/category/$id'
+      preLoaderRoute: typeof DocumentsCategoryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -603,6 +623,7 @@ const rootRouteChildren: RootRouteChildren = {
   SuppliersIdRoute: SuppliersIdRoute,
   ApiAgentRunRoute: ApiAgentRunRoute,
   ApiPeopleLoginRoute: ApiPeopleLoginRoute,
+  DocumentsCategoryIdRoute: DocumentsCategoryIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

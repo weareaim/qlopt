@@ -17,6 +17,14 @@ import { StatusPill } from "@/components/ui/status";
 import { dueLabel, formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { NewActionSheet } from "@/modules/actions/actions";
+import {
+  useBatchLookup,
+  useBatchSuggestions,
+  useLocationSuggestions,
+  useMaterialSuggestions,
+  useProductSuggestions,
+  useUnitSuggestions,
+} from "@/app/smart";
 import { tr } from "@/lib/i18n";
 
 const KIND_OPTIONS: { value: Hold["item_kind"]; label: string }[] = [
@@ -139,13 +147,39 @@ function NewHoldSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const reasons = useListOptions("hold_reason");
   const { insert } = useTable("holds");
   const navigate = useNavigate();
+  const products = useProductSuggestions();
+  const materials = useMaterialSuggestions();
+  const batches = useBatchSuggestions();
+  const units = useUnitSuggestions();
+  const locations = useLocationSuggestions();
+  const lookup = useBatchLookup();
   const fields: FieldDef[] = [
-    { name: "item", label: tr("Product or material"), type: "text", required: true, wide: true },
+    {
+      name: "batch",
+      label: tr("Batch"),
+      type: "text",
+      required: true,
+      suggestions: batches,
+      hint: tr("Fills in the product when the batch is known."),
+    },
     { name: "item_kind", label: tr("Kind"), type: "select", options: KIND_OPTIONS, required: true },
-    { name: "batch", label: tr("Batch"), type: "text", required: true },
+    {
+      name: "item",
+      label: tr("Product or material"),
+      type: "text",
+      required: true,
+      wide: true,
+      suggestions: [...new Set([...products, ...materials])],
+    },
     { name: "quantity", label: tr("Quantity"), type: "number" },
-    { name: "unit", label: tr("Unit"), type: "text", placeholder: "e.g. bottles, kg" },
-    { name: "location", label: tr("Location"), type: "text", placeholder: tr("e.g. Cold store 1, lane 4") },
+    { name: "unit", label: tr("Unit"), type: "text", suggestions: units },
+    {
+      name: "location",
+      label: tr("Location"),
+      type: "text",
+      placeholder: tr("e.g. Cold store 1, lane 4"),
+      suggestions: locations,
+    },
     { name: "reason", label: tr("Reason"), type: "select", options: reasons, required: true },
   ];
   return (
@@ -156,6 +190,17 @@ function NewHoldSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
       description={tr("The product stays blocked until someone with the right permission decides on it.")}
       fields={fields}
       initial={{ item_kind: "finished" }}
+      derive={(v, changed) => {
+        if (changed !== "batch") return null;
+        const info = lookup(v.batch);
+        if (!info) return null;
+        return {
+          ...(v.item ? {} : { item: info.item }),
+          item_kind: info.kind,
+          ...(v.quantity == null && info.quantity != null ? { quantity: info.quantity } : {}),
+          ...(!v.unit && info.unit ? { unit: info.unit } : {}),
+        };
+      }}
       submitLabel={tr("Place on hold")}
       onSubmit={async (v) => {
         const row = await insert.mutateAsync({

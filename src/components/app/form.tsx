@@ -15,6 +15,8 @@ export type FieldDef =
       hint?: string;
       placeholder?: string;
       wide?: boolean;
+      /** Earlier values offered while typing; anything new may still be typed. */
+      suggestions?: string[];
     }
   | {
       name: string;
@@ -116,16 +118,29 @@ export function FormFields({
               />
             );
             break;
-          default:
+          default: {
+            const list = "suggestions" in f && f.suggestions?.length ? `${id}-list` : undefined;
             control = (
-              <Input
-                {...common}
-                type={f.type}
-                value={String(v ?? "")}
-                placeholder={"placeholder" in f ? f.placeholder : undefined}
-                onChange={(e) => onChange(f.name, e.target.value || null)}
-              />
+              <>
+                <Input
+                  {...common}
+                  type={f.type}
+                  list={list}
+                  autoComplete={list ? "off" : undefined}
+                  value={String(v ?? "")}
+                  placeholder={"placeholder" in f ? f.placeholder : undefined}
+                  onChange={(e) => onChange(f.name, e.target.value || null)}
+                />
+                {list ? (
+                  <datalist id={list}>
+                    {(f as { suggestions: string[] }).suggestions.map((s) => (
+                      <option key={s} value={s} />
+                    ))}
+                  </datalist>
+                ) : null}
+              </>
             );
+          }
         }
         return (
           <Field
@@ -167,6 +182,8 @@ export function FormSheet({
   initial,
   submitLabel,
   onSubmit,
+  derive,
+  children,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -176,6 +193,10 @@ export function FormSheet({
   initial?: FormValues;
   submitLabel: string;
   onSubmit: (values: FormValues) => Promise<void> | void;
+  /** Fills in related fields after a change, e.g. the product that belongs to a batch. Return only what to set. */
+  derive?: (values: FormValues, changed: string) => FormValues | null | undefined;
+  /** Extra content under the fields, such as a preview of the code a record will get. */
+  children?: React.ReactNode | ((values: FormValues) => React.ReactNode);
 }) {
   const [values, setValues] = React.useState<FormValues>(initial ?? {});
   const [errors, setErrors] = React.useState<Record<string, string>>({});
@@ -228,9 +249,16 @@ export function FormSheet({
         <FormFields
           fields={fields}
           values={values}
-          onChange={(n, v) => setValues((p) => ({ ...p, [n]: v }))}
+          onChange={(n, v) =>
+            setValues((p) => {
+              const next = { ...p, [n]: v };
+              const extra = derive?.(next, n);
+              return extra ? { ...next, ...extra } : next;
+            })
+          }
           errors={errors}
         />
+        {typeof children === "function" ? children(values) : children}
         <button type="submit" className="hidden" />
       </form>
     </Sheet>

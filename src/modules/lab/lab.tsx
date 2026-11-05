@@ -19,6 +19,8 @@ import { NewActionSheet } from "@/modules/actions/actions";
 import { describeLimit, evaluateResults, overallVerdict, parseLabValue, type Verdict } from "@/agent/lab";
 import { formatDate, formatShortDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useBatchLookup, useBatchSuggestions, useProductSuggestions } from "@/app/smart";
+import { useSuggestions } from "@/app/data";
 import { tr } from "@/lib/i18n";
 
 const VERDICT: Record<Verdict, { label: string; tone: Tone }> = {
@@ -210,12 +212,24 @@ function RegisterSampleSheet({
   const sampleTypes = useListOptions("sample_type");
   const { insert } = useTable("lab_results");
   const navigate = useNavigate();
+  const earlier = useRows("lab_results", { order: { column: "sampled_on", ascending: false } }).data ?? [];
+  const products = useProductSuggestions();
+  const batches = useBatchSuggestions();
+  const labs = useSuggestions(["lab_results", "laboratory"]);
+  const lookup = useBatchLookup();
   const fields: FieldDef[] = [
+    {
+      name: "product",
+      label: tr("Product or sample point"),
+      type: "text",
+      required: true,
+      suggestions: products,
+      hint: tr("A product sampled before brings its sample type, laboratory and specification."),
+    },
     { name: "sample_type", label: tr("Sample type"), type: "select", options: sampleTypes, required: true },
-    { name: "product", label: tr("Product or sample point"), type: "text", required: true },
-    { name: "batch", label: tr("Batch"), type: "text", placeholder: "e.g. B-1104-01" },
+    { name: "batch", label: tr("Batch"), type: "text", suggestions: batches },
     { name: "sampled_on", label: tr("Sampled on"), type: "date", required: true },
-    { name: "laboratory", label: tr("Laboratory"), type: "text" },
+    { name: "laboratory", label: tr("Laboratory"), type: "text", suggestions: labs },
     {
       name: "limit_set_id",
       label: tr("Specification"),
@@ -231,7 +245,28 @@ function RegisterSampleSheet({
       onOpenChange={onOpenChange}
       title={tr("Register sample")}
       fields={fields}
-      initial={{ sampled_on: today() }}
+      initial={{ sampled_on: today(), laboratory: labs[0] ?? null }}
+      derive={(v, changed) => {
+        if (changed === "product" && typeof v.product === "string") {
+          // The last sample of the same product tells what kind of sample it is and where it goes.
+          const last = earlier.find(
+            (r) => r.product.toLowerCase() === String(v.product).trim().toLowerCase(),
+          );
+          if (!last) return null;
+          return {
+            sample_type: last.sample_type,
+            ...(last.laboratory ? { laboratory: last.laboratory } : {}),
+            ...(last.limit_set_id && sets.some((s) => s.id === last.limit_set_id)
+              ? { limit_set_id: last.limit_set_id }
+              : {}),
+          };
+        }
+        if (changed === "batch" && !v.product) {
+          const info = lookup(v.batch);
+          return info ? { product: info.item } : null;
+        }
+        return null;
+      }}
       submitLabel={tr("Register sample")}
       onSubmit={async (v) => {
         const set = sets.find((s) => s.id === v.limit_set_id);

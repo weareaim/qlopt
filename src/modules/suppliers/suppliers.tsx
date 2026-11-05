@@ -19,6 +19,7 @@ import { StatusDot, StatusPill } from "@/components/ui/status";
 import { formatDate, formatShortDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DELIVERY_STATUS, RISK_LABEL, certHint, certState, scoreCategory } from "./rules";
+import { useSuggestions } from "@/app/data";
 import { tr } from "@/lib/i18n";
 
 const KIND_OPTIONS = ["Raw material", "Packaging", "Ingredient", "Service", "Logistics"].map((v) => ({
@@ -166,6 +167,7 @@ export function SuppliersPage() {
 function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { insert } = useTable("suppliers");
   const navigate = useNavigate();
+  const countries = useSuggestions(["suppliers", "country"]);
   const fields: FieldDef[] = [
     { name: "name", label: tr("Name"), type: "text", required: true, wide: true },
     { name: "kind", label: tr("Kind"), type: "select", options: KIND_OPTIONS, required: true },
@@ -174,11 +176,11 @@ function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
       name: "materials",
       label: tr("Materials"),
       type: "text",
-      placeholder: "e.g. Basil, Paprika",
+      placeholder: `${tr("e.g.")} Basil, Paprika`,
       hint: tr("Separate with commas."),
       wide: true,
     },
-    { name: "country", label: tr("Country"), type: "text" },
+    { name: "country", label: tr("Country"), type: "text", suggestions: countries },
     { name: "contact_email", label: tr("Quality contact email"), type: "email" },
     { name: "specification_valid_until", label: tr("Specification valid until"), type: "date" },
   ];

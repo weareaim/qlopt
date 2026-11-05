@@ -1,8 +1,10 @@
 // Sample data for demo mode: Northfield Foods, a fictional producer of chilled soups and sauces.
 // All dates are relative to today so the demo always looks current.
 import { DEFAULT_ROLES } from "@/domain/permissions";
+import { DEFAULT_CATEGORIES } from "@/domain/document-categories";
 import type {
   Action,
+  DocumentCategory,
   AgentRuleSetting,
   AuditEntry,
   Complaint,
@@ -991,11 +993,17 @@ export function buildSeed() {
     task(8, "Environmental swabs, zone 1 and 2", "Hygiene inspection", 4, tom.id, "planned", "monthly"),
   ];
 
+  const documentCategories: DocumentCategory[] = DEFAULT_CATEGORIES.map((c) => ({
+    ...base(`cat-${c.number}`),
+    ...c,
+    active: true,
+  }));
+  const cat = (n: number) => `cat-${n}`;
   const doc = (
     id: string,
     code: string,
     title: string,
-    section: string,
+    category: string,
     owner: string,
     reviewOff: number,
     current: string | null,
@@ -1004,21 +1012,21 @@ export function buildSeed() {
     ...base(id),
     code,
     title,
-    section,
+    category_id: category,
     owner_id: owner,
     review_due_on: dayOffset(reviewOff),
     current_version: current,
     read_and_understood: rnu,
   });
   const documents: DocumentRow[] = [
-    doc("doc-1", "QM-01", "Food safety and quality policy", "Management system", eva.id, 200, "4", true),
-    doc("doc-2", "QM-04", "Food safety culture plan", "Management system", eva.id, 120, "1", false),
-    doc("doc-3", "HACCP-01", "HACCP plan chilled soups and sauces", "HACCP", eva.id, 75, "6", false),
-    doc("doc-4", "PR-04", "Allergen management", "Procedures", eva.id, -12, "3", true),
-    doc("doc-5", "PR-07", "Cleaning and disinfection", "Procedures", tom.id, 150, "2", true),
-    doc("doc-6", "PR-11", "Traceability and recall", "Procedures", tom.id, 95, "2", false),
-    doc("doc-7", "WI-12", "Metal detector start-up check", "Work instructions", sara.id, 260, "1", true),
-    doc("doc-8", "WI-15", "Core temperature measurement", "Work instructions", sara.id, 30, "2", true),
+    doc("doc-1", "QM-01", "Food safety and quality policy", cat(1), eva.id, 200, "4", true),
+    doc("doc-2", "QM-04", "Food safety culture plan", cat(2), eva.id, 120, "1", false),
+    doc("doc-3", "HACCP-01", "HACCP plan chilled soups and sauces", cat(6), eva.id, 75, "6", false),
+    doc("doc-4", "PR-04", "Allergen management", cat(5), eva.id, -12, "3", true),
+    doc("doc-5", "PR-07", "Cleaning and disinfection", cat(9), tom.id, 150, "2", true),
+    doc("doc-6", "PR-11", "Traceability and recall", cat(10), tom.id, 95, "2", false),
+    doc("doc-7", "WI-12", "Metal detector start-up check", cat(7), sara.id, 260, "1", true),
+    doc("doc-8", "WI-15", "Core temperature measurement", cat(8), sara.id, 30, "2", true),
   ];
   const version = (
     docId: string,
@@ -1162,6 +1170,7 @@ export function buildSeed() {
     deliveries,
     equipment,
     tasks,
+    document_categories: documentCategories,
     documents,
     document_versions: documentVersions,
     findings: [],

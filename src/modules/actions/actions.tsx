@@ -15,6 +15,7 @@ import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status";
 import { dueLabel, formatDate, formatDateTime, today } from "@/lib/format";
+import { inDays } from "@/app/smart";
 import { tr } from "@/lib/i18n";
 
 const SOURCE_OPTIONS = [
@@ -160,13 +161,14 @@ export function NewActionSheet({
   initial?: Partial<Action>;
 }) {
   const { options } = usePeople();
+  const { me } = useReadySession();
   const { insert } = useTable("actions");
   const navigate = useNavigate();
   const fields: FieldDef[] = [
     { name: "title", label: tr("What needs to happen"), type: "text", required: true, wide: true },
     { name: "description", label: tr("Background"), type: "textarea" },
     { name: "source_type", label: tr("Comes from"), type: "select", options: SOURCE_OPTIONS },
-    { name: "source_label", label: tr("Reference"), type: "text", placeholder: "e.g. CMP-2026-004" },
+    { name: "source_label", label: tr("Reference"), type: "text", placeholder: `${tr("e.g.")} CMP-2026-004` },
     { name: "owner_id", label: tr("Owner"), type: "select", options, required: true },
     { name: "due_date", label: tr("Due date"), type: "date", required: true },
     {
@@ -182,7 +184,7 @@ export function NewActionSheet({
       onOpenChange={onOpenChange}
       title={tr("New action")}
       fields={fields}
-      initial={{ food_safety: false, ...initial }}
+      initial={{ food_safety: false, owner_id: me.id, due_date: inDays(14), ...initial }}
       submitLabel={tr("Create action")}
       onSubmit={async (v) => {
         const row = await insert.mutateAsync({

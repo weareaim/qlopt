@@ -1,0 +1,92 @@
+// Dutch translations: quality manual chapters, uploads and smart input.
+export const NL5: Record<string, string> = {
+  "A product sampled before brings its sample type, laboratory and specification.":
+    "Een product dat eerder is bemonsterd, neemt soort monster, laboratorium en specificatie mee.",
+  "Add a file or text to submit.": "Voeg een bestand of tekst toe om in te dienen.",
+  "Add chapter": "Hoofdstuk toevoegen",
+  "Add equipment": "Meetmiddel toevoegen",
+  "All documents": "Alle documenten",
+  "An administrator adds the chapters of the quality manual in Settings, under Documents.":
+    "Een beheerder voegt de hoofdstukken van het handboek toe via Instellingen, onder Documenten.",
+  Appendices: "Bijlagen",
+  "Audits, analyses and verification": "Audits, analyses en verificatie",
+  "Basic conditions for hygienic production": "Basisvoorwaarden voor hygiënisch produceren",
+  "Calculated from the last calibration and the interval.":
+    "Berekend uit de laatste kalibratie en het interval.",
+  "Changing the prefix keeps existing codes; only new documents get the new prefix.":
+    "Bestaande codes blijven bij een andere prefix staan; alleen nieuwe documenten krijgen de nieuwe prefix.",
+  Chapter: "Hoofdstuk",
+  "Chapter saved": "Hoofdstuk opgeslagen",
+  Chapters: "Hoofdstukken",
+  "Choose a chapter to open its documents, or search across all documents.":
+    "Kies een hoofdstuk om de documenten te openen, of zoek in alle documenten.",
+  "Choose a file or drop it here": "Kies een bestand of sleep het hierheen",
+  "Chosen automatically": "Wordt automatisch gekozen",
+  "Codes in this chapter: {example}": "Codes in dit hoofdstuk: {example}",
+  "Contents, changes, definitions and standard reference":
+    "Inhoud, wijzigingen, definities en normreferentie",
+  "Create {code}": "{code} aanmaken",
+  "Critical control points and their monitoring": "Kritische beheerspunten en hun monitoring",
+  Description: "Omschrijving",
+  "e.g.": "bijv.",
+  Download: "Downloaden",
+  "Edit chapter": "Hoofdstuk bewerken",
+  File: "Bestand",
+  "Fills in the product when the batch is known.": "Vult het product in als de batch bekend is.",
+  General: "Algemeen",
+  "Hazard and risk analyses": "Gevaren- en risicoanalyses",
+  "Hazard and risk analysis": "Gevaren- en risicoanalyse",
+  "Hygiene, cleaning, maintenance and training": "Hygiëne, reiniging, onderhoud en training",
+  Icon: "Icoon",
+  "Inactive chapters are hidden from the overview; their documents stay findable.":
+    "Inactieve hoofdstukken zijn verborgen in het overzicht; de documenten blijven vindbaar.",
+  Measures: "Maatregelen",
+  "New documents get the code {prefix}-01, {prefix}-02 and so on.":
+    "Nieuwe documenten krijgen de code {prefix}-01, {prefix}-02, enzovoort.",
+  "No chapters yet": "Nog geen hoofdstukken",
+  "No documents in this chapter yet": "Nog geen documenten in dit hoofdstuk",
+  "Nonconformities, complaints, actions and traceability": "Afwijkingen, klachten, acties en traceerbaarheid",
+  "Now: {name}. Choose a file to replace it.": "Nu: {name}. Kies een bestand om het te vervangen.",
+  Number: "Nummer",
+  "Only for documents that already have a code elsewhere.":
+    "Alleen voor documenten die elders al een code hebben.",
+  "Optional. You can also write the text in the app.": "Optioneel. Je kunt de tekst ook in de app schrijven.",
+  "Organisation, tasks and responsibilities": "Organisatie, taken en verantwoordelijkheden",
+  "Other appendices": "Overige bijlagen",
+  "PDF, Word, Excel or image, up to 25 MB": "PDF, Word, Excel of afbeelding, tot 25 MB",
+  Prefix: "Prefix",
+  "Process flows and descriptions": "Processchema's en beschrijvingen",
+  "Products and services": "Producten en diensten",
+  "Purchasing, production, storage and delivery": "Inkoop, productie, opslag en levering",
+  "Quality manual": "Kwaliteitshandboek",
+  "Realisation processes": "Realisatieprocessen",
+  "Save chapter": "Hoofdstuk opslaan",
+  "Site plan and process flow diagrams": "Plattegrond en processchema's",
+  "Specific control measures": "Specifieke beheersmaatregelen",
+  "Supporting processes": "Ondersteunende processen",
+  "The chapters of the quality manual. Each chapter has a prefix: new documents in it get the code PREFIX-01, PREFIX-02 and so on.":
+    "De hoofdstukken van het kwaliteitshandboek. Elk hoofdstuk heeft een prefix: nieuwe documenten krijgen de code PREFIX-01, PREFIX-02, enzovoort.",
+  "The code follows from the type and is assigned automatically.":
+    "De code volgt uit het type en wordt automatisch toegekend.",
+  "The file could not be opened.": "Het bestand kon niet worden geopend.",
+  "This Word file cannot be shown here. Download it to open it.":
+    "Dit Word-bestand kan hier niet worden getoond. Download het om het te openen.",
+  "This equipment gets the code {code}.": "Dit meetmiddel krijgt de code {code}.",
+  "This file is larger than 25 MB.": "Dit bestand is groter dan 25 MB.",
+  "This file type cannot be shown here. Download it to open it.":
+    "Dit soort bestand kan hier niet worden getoond. Download het om het te openen.",
+  "This point gets the code {code}.": "Dit punt krijgt de code {code}.",
+  "Upload the new version as PDF or Word, or write the text below.":
+    "Upload de nieuwe versie als PDF of Word, of schrijf de tekst hieronder.",
+  "Use 1 to 8 capital letters or digits.": "Gebruik 1 tot 8 hoofdletters of cijfers.",
+  "Use a whole number from 1.": "Gebruik een heel getal vanaf 1.",
+  "Use another code": "Andere code gebruiken",
+  Validation: "Validatie",
+  "Validation of processes and shelf life": "Validatie van processen en houdbaarheid",
+  "Without chapter": "Zonder hoofdstuk",
+  "{code} is already in use": "{code} is al in gebruik",
+  "{n} awaiting approval": "{n} wacht op goedkeuring",
+  "{n} document": "{n} document",
+  "{n} documents": "{n} documenten",
+  "{n} review overdue": "{n} beoordeling te laat",
+};

@@ -16,6 +16,14 @@ import { NativeSelect, Textarea } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status";
 import { dueLabel, formatDate, today } from "@/lib/format";
 import { NewActionSheet } from "@/modules/actions/actions";
+import {
+  useBatchLookup,
+  useBatchSuggestions,
+  useLocationSuggestions,
+  useProductSuggestions,
+  useUnitSuggestions,
+} from "@/app/smart";
+import { useSuggestions } from "@/app/data";
 import { tr } from "@/lib/i18n";
 
 const KIND_OPTIONS: { value: Complaint["kind"]; label: string }[] = [
@@ -142,6 +150,10 @@ export function ComplaintsPage() {
 
 function NewComplaintSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { options } = usePeople();
+  const products = useProductSuggestions();
+  const batches = useBatchSuggestions();
+  const parties = useSuggestions(["complaints", "party"]);
+  const lookup = useBatchLookup();
   const categories = useListOptions("complaint_category");
   const { insert } = useTable("complaints");
   const navigate = useNavigate();
@@ -149,9 +161,15 @@ function NewComplaintSheet({ open, onOpenChange }: { open: boolean; onOpenChange
     { name: "received_on", label: tr("Received on"), type: "date", required: true },
     { name: "kind", label: tr("From"), type: "select", options: KIND_OPTIONS, required: true },
     { name: "category", label: tr("Category"), type: "select", options: categories, required: true },
-    { name: "product", label: tr("Product"), type: "text", required: true },
-    { name: "batch", label: tr("Batch"), type: "text", placeholder: "e.g. B-1025-03" },
-    { name: "party", label: tr("Customer or supplier"), type: "text" },
+    {
+      name: "batch",
+      label: tr("Batch"),
+      type: "text",
+      suggestions: batches,
+      hint: tr("Fills in the product when the batch is known."),
+    },
+    { name: "product", label: tr("Product"), type: "text", required: true, suggestions: products },
+    { name: "party", label: tr("Customer or supplier"), type: "text", suggestions: parties },
     { name: "description", label: tr("What was reported"), type: "textarea", required: true },
     { name: "handler_id", label: tr("Handler"), type: "select", options },
     {
@@ -168,6 +186,11 @@ function NewComplaintSheet({ open, onOpenChange }: { open: boolean; onOpenChange
       title={tr("New complaint")}
       fields={fields}
       initial={{ received_on: today(), kind: "customer", food_safety: false }}
+      derive={(v, changed) => {
+        if (changed !== "batch") return null;
+        const info = lookup(v.batch);
+        return info && !v.product ? { product: info.item } : null;
+      }}
       submitLabel={tr("Register complaint")}
       onSubmit={async (v) => {
         const row = await insert.mutateAsync({ ...(v as Partial<Complaint>), status: "new" });
@@ -493,12 +516,14 @@ function PlaceHoldSheet({
   complaint: Complaint;
   onPlace: (row: Partial<Hold>) => Promise<void>;
 }) {
+  const units = useUnitSuggestions();
+  const locations = useLocationSuggestions();
   const fields: FieldDef[] = [
     { name: "item", label: tr("Product"), type: "text", required: true, wide: true },
     { name: "batch", label: tr("Batch"), type: "text", required: true },
     { name: "quantity", label: tr("Quantity"), type: "number" },
-    { name: "unit", label: tr("Unit"), type: "text", placeholder: "e.g. cups, kg" },
-    { name: "location", label: tr("Location"), type: "text" },
+    { name: "unit", label: tr("Unit"), type: "text", suggestions: units },
+    { name: "location", label: tr("Location"), type: "text", suggestions: locations },
   ];
   return (
     <FormSheet

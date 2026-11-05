@@ -17,6 +17,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { StatusDot, StatusPill } from "@/components/ui/status";
 import { formatDate, formatShortDate, today } from "@/lib/format";
 import { DELIVERY_STATUS, deliveryChecks, type DeliveryCheck } from "../suppliers/rules";
+import { useMaterialSuggestions } from "@/app/smart";
 import { tr, trn } from "@/lib/i18n";
 
 /** Delivery patch with a rejection note. Needs a `status_note` column (see report). */
@@ -153,6 +154,8 @@ function RegisterDeliverySheet({
   const { me } = useReadySession();
   const { list, byId } = useSupplierMap();
   const { insert } = useTable("deliveries");
+  const deliveries = useRows("deliveries").data ?? [];
+  const allMaterials = useMaterialSuggestions();
   const navigate = useNavigate();
   const initial = (): FormValues => ({ received_on: today(), unit: "kg", certificate_received: true });
   const [values, setValues] = React.useState<FormValues>(initial);
@@ -180,7 +183,20 @@ function RegisterDeliverySheet({
       required: true,
       wide: true,
     },
-    { name: "material", label: tr("Material"), type: "text", required: true, wide: true },
+    {
+      name: "material",
+      label: tr("Material"),
+      type: "text",
+      required: true,
+      wide: true,
+      // The chosen supplier's materials first, then everything delivered before.
+      suggestions: [
+        ...new Set([
+          ...(values.supplier_id ? (byId.get(String(values.supplier_id))?.materials ?? []) : []),
+          ...allMaterials,
+        ]),
+      ],
+    },
     { name: "batch", label: tr("Batch"), type: "text", required: true },
     { name: "received_on", label: tr("Received on"), type: "date", required: true },
     { name: "quantity", label: tr("Quantity"), type: "number" },
@@ -249,7 +265,27 @@ function RegisterDeliverySheet({
         <FormFields
           fields={fields}
           values={values}
-          onChange={(n, v) => setValues((p) => ({ ...p, [n]: v }))}
+          onChange={(n, v) =>
+            setValues((p) => {
+              const next = { ...p, [n]: v };
+              // Picking a material fills in the supplier and unit of its last delivery.
+              if (n === "material" && typeof v === "string") {
+                const last = [...deliveries]
+                  .filter((d) => d.material.toLowerCase() === v.trim().toLowerCase())
+                  .sort((a, b) => (a.received_on < b.received_on ? 1 : -1))[0];
+                if (last) {
+                  if (!p.supplier_id) next.supplier_id = last.supplier_id;
+                  if (last.unit) next.unit = last.unit;
+                } else if (!p.supplier_id) {
+                  const supplier = list.find((s) =>
+                    (s.materials ?? []).some((m) => m.toLowerCase() === v.trim().toLowerCase()),
+                  );
+                  if (supplier) next.supplier_id = supplier.id;
+                }
+              }
+              return next;
+            })
+          }
           errors={errors}
         />
         <button type="submit" className="hidden" />
