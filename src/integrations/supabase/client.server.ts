@@ -5,9 +5,10 @@ import type { Database } from "./types";
 
 function createSupabaseAdminClient() {
   const SUPABASE_URL = process.env.SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL;
-  const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // Lovable reserves the SUPABASE_ prefix for secrets it manages itself, so SERVICE_ROLE_KEY is accepted too.
+  const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY;
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-    throw new Error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY. Connect Supabase in Lovable Cloud.");
+    throw new Error("Missing the Supabase service role key. Add it as the secret SERVICE_ROLE_KEY.");
   }
   return createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
