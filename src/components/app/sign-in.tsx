@@ -23,7 +23,15 @@ export function SignIn() {
         </div>
       </div>
       <div className="flex flex-1 items-start justify-center px-6 py-10 md:items-center md:px-14">
-        <div className="w-full max-w-[400px]">{session.demo ? <DemoPicker /> : <PasswordForm />}</div>
+        <div className="w-full max-w-[400px]">
+          {session.demo ? (
+            <DemoPicker />
+          ) : session.status === "needs_organization" ? (
+            <CreateOrganization />
+          ) : (
+            <PasswordForm />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -73,24 +81,52 @@ function DemoPicker() {
 
 function PasswordForm() {
   const session = useSession();
+  const [mode, setMode] = React.useState<"sign_in" | "sign_up">("sign_in");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const signingUp = mode === "sign_up";
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
-        setError(await session.signInWithPassword(email, password));
+        setError(null);
+        setNotice(null);
+        if (signingUp) {
+          const result = await session.signUp(email, password);
+          setError(result.error);
+          if (result.confirm) {
+            setNotice(`We sent a confirmation link to ${email}. Open it, then sign in here.`);
+            setMode("sign_in");
+          }
+        } else {
+          setError(await session.signInWithPassword(email, password));
+        }
         setBusy(false);
       }}
       className="flex flex-col gap-4"
     >
       <div>
-        <h1 className="text-[22px] font-semibold tracking-tight">Sign in</h1>
-        <p className="mt-1 text-[15px] text-muted">Use the account your quality manager created for you.</p>
+        <h1 className="text-[22px] font-semibold tracking-tight">
+          {signingUp ? "Create an account" : "Sign in"}
+        </h1>
+        <p className="mt-1 text-[15px] text-muted">
+          {signingUp
+            ? "Start a new organisation. Colleagues are added from Settings once you are in."
+            : "Use the account your quality manager created for you."}
+        </p>
       </div>
+      {notice ? (
+        <p
+          role="status"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-3 text-[14px]"
+        >
+          {notice}
+        </p>
+      ) : null}
       <Field label="Email" htmlFor="email">
         <Input
           id="email"
@@ -101,19 +137,90 @@ function PasswordForm() {
           required
         />
       </Field>
-      <Field label="Password" htmlFor="password" error={error ?? undefined}>
+      <Field
+        label="Password"
+        htmlFor="password"
+        hint={signingUp ? "At least 8 characters." : undefined}
+        error={error ?? undefined}
+      >
         <Input
           id="password"
           type="password"
-          autoComplete="current-password"
+          autoComplete={signingUp ? "new-password" : "current-password"}
+          minLength={signingUp ? 8 : undefined}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
       </Field>
       <Button size="lg" type="submit" disabled={busy}>
-        {busy ? "Signing in…" : "Sign in"}
+        {busy ? (signingUp ? "Creating account…" : "Signing in…") : signingUp ? "Create account" : "Sign in"}
       </Button>
+      <button
+        type="button"
+        onClick={() => {
+          setMode(signingUp ? "sign_in" : "sign_up");
+          setError(null);
+        }}
+        className="self-start text-[14px] text-primary underline-offset-4 hover:underline"
+      >
+        {signingUp ? "I already have an account" : "New organisation? Create an account"}
+      </button>
+    </form>
+  );
+}
+
+function CreateOrganization() {
+  const session = useSession();
+  const [organization, setOrganization] = React.useState("");
+  const [fullName, setFullName] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(await session.createOrganization(organization, fullName));
+        setBusy(false);
+      }}
+      className="flex flex-col gap-4"
+    >
+      <div>
+        <h1 className="text-[22px] font-semibold tracking-tight">Set up your organisation</h1>
+        <p className="mt-1 text-[15px] text-muted">
+          You become its administrator. Roles, lists and quality agent rules are filled in with sensible
+          defaults that you can change in Settings.
+        </p>
+      </div>
+      <Field label="Organisation name" htmlFor="org">
+        <Input
+          id="org"
+          autoComplete="organization"
+          value={organization}
+          onChange={(e) => setOrganization(e.target.value)}
+          required
+        />
+      </Field>
+      <Field label="Your full name" htmlFor="full-name" error={error ?? undefined}>
+        <Input
+          id="full-name"
+          autoComplete="name"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          required
+        />
+      </Field>
+      <Button size="lg" type="submit" disabled={busy}>
+        {busy ? "Setting up…" : "Create organisation"}
+      </Button>
+      <button
+        type="button"
+        onClick={() => void session.signOut()}
+        className="self-start text-[14px] text-muted underline-offset-4 hover:underline"
+      >
+        Sign out
+      </button>
     </form>
   );
 }

@@ -39,9 +39,10 @@ localStorage; reset it from the account menu.
 ### Supabase mode
 
 1. Apply `supabase/migrations/*` (Lovable Cloud does this when the files are in the repository).
-2. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (browser) and `SUPABASE_URL`,
-   `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `AGENT_CRON_SECRET` (server, 32+ characters).
-3. The first user signs up and calls `bootstrap_organization(org_name, full_name)`; they become admin.
+2. Public configuration lives in `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`). Server secrets:
+   `SUPABASE_SERVICE_ROLE_KEY` and `AGENT_CRON_SECRET` (32+ characters).
+3. The first user chooses "Create an account" on the sign-in screen, then sets up the organisation
+   (this calls `bootstrap_organization`); they become admin.
 4. Schedule the agent: store the secret in Vault and call `schedule_quality_agent('https://your-app')`
    (see `supabase/migrations/20261104000100_agent_schedule.sql`).
 

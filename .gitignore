@@ -7,7 +7,7 @@ dist-demo
 .tanstack/**
 .nitro
 *.local
-.env
+.env.local
 .wrangler/
 .dev.vars
 .DS_Store

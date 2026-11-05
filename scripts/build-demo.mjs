@@ -6,7 +6,9 @@ import { readFileSync, writeFileSync, rmSync, readdirSync } from "node:fs";
 rmSync("dist", { recursive: true, force: true });
 execSync("npx vite build --config vite.demo.config.ts", { stdio: "inherit" });
 const file = "dist/client/index.html";
-const html = readFileSync(file, "utf8").replaceAll("/./assets/", "./assets/").replaceAll('"/assets/', '"./assets/');
+const html = readFileSync(file, "utf8")
+  .replaceAll("/./assets/", "./assets/")
+  .replaceAll('"/assets/', '"./assets/');
 writeFileSync(file, html);
 // Some hosts reject a literal U+FFFD or NUL in text files; write them as escapes (same meaning in JS strings).
 for (const name of readdirSync("dist/client/assets").filter((f) => f.endsWith(".js"))) {

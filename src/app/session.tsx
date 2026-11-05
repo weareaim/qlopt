@@ -7,7 +7,7 @@ import { DemoRepo, getDemoRepo } from "@/data/demo-repo";
 import { DEFAULT_ROLES } from "@/domain/permissions";
 
 interface SessionState {
-  status: "loading" | "signed_out" | "ready";
+  status: "loading" | "signed_out" | "needs_organization" | "ready";
   demo: boolean;
   repo: Repo | null;
   organization: Organization | null;
@@ -21,6 +21,9 @@ interface SessionApi extends SessionState {
   actor: Actor;
   signInDemo: (personId: string) => Promise<void>;
   signInWithPassword: (email: string, password: string) => Promise<string | null>;
+  /** Returns an error message, or null when signed up. `confirm` is true when the user must confirm by email first. */
+  signUp: (email: string, password: string) => Promise<{ error: string | null; confirm: boolean }>;
+  createOrganization: (organizationName: string, fullName: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   resetDemo: () => void;
   refresh: () => Promise<void>;
@@ -102,8 +105,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     // Membership decides the organisation; RLS limits every query to it.
     const { data: person } = await supabase.from("people").select("*").eq("user_id", uid).maybeSingle();
     if (!person) {
+      // Signed in, but not a member of any organisation yet: offer to create one.
       setState({
-        status: "signed_out",
+        status: "needs_organization",
         demo,
         repo: null,
         organization: null,
@@ -141,6 +145,29 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         const { supabase } = await import("@/integrations/supabase/client");
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) return error.message;
+        await boot();
+        return null;
+      },
+      signUp: async (email, password) => {
+        const { supabase } = await import("@/integrations/supabase/client");
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin },
+        });
+        if (error) return { error: error.message, confirm: false };
+        if (!data.session) return { error: null, confirm: true };
+        await boot();
+        return { error: null, confirm: false };
+      },
+      createOrganization: async (organizationName, fullName) => {
+        const { supabase } = await import("@/integrations/supabase/client");
+        const { error } = await supabase.rpc("bootstrap_organization", {
+          org_name: organizationName.trim(),
+          admin_name: fullName.trim(),
+        });
+        if (error) return error.message;
+        queryClient.clear();
         await boot();
         return null;
       },

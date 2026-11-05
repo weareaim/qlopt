@@ -60,7 +60,7 @@ function RootComponent() {
 function Gate() {
   const session = useSession();
   if (session.status === "loading") return <Splash />;
-  if (session.status === "signed_out") return <SignIn />;
+  if (session.status === "signed_out" || session.status === "needs_organization") return <SignIn />;
   return <SignedIn />;
 }
 
