@@ -46,7 +46,15 @@ Gebouwd in de nacht van 4 op 5 november 2026. Werktitel "Verity", te wijzigen in
 4. **Geen echte AI-aanroepen in v1:** de agent werkt met vaste, testbare regels. Een taalmodel (documenten lezen, teksten opstellen) komt achter één interface in een volgende stap.
 5. **Weg en later:** B Corp is weggelaten. Michelle (chat/spraak) komt later.
 
-## Naar Lovable
+## Stand 5 november 2026
+
+- **Code:** GitHub `weareaim/github-project-space` (main), gekoppeld aan Lovable-project "Quality AI App".
+- **Database:** eigen Supabase-project `nqjygffxlhbskjlvdukt`, gekoppeld via Lovable-instellingen (geen Lovable Cloud). Migraties toegepast, inclusief `20261105000000_harden_functions_and_grants.sql` (na de Supabase-beveiligingscheck).
+- **Secrets in Lovable:** `SERVICE_ROLE_KEY` (Lovable reserveert het voorvoegsel SUPABASE_) en `AGENT_CRON_SECRET`.
+- **Aanmelden:** account aanmaken en organisatie opzetten kan nu in de app. Eerste organisatie: we are AIM.
+- **Nog te doen:** publiceren, daarna geheim in Vault en `schedule_quality_agent` aanroepen; collega's uitnodigen (nog niet gebouwd, nu alleen via Settings → People zonder login-uitnodiging).
+
+## Naar Lovable (oorspronkelijke stappen)
 
 1. Maak in de workspace van we are AIM een nieuw, leeg Lovable-project.
 2. Koppel GitHub in Lovable (Lovable maakt de repository).
