@@ -36,7 +36,7 @@ export function ListToolbar({
               type="button"
               onClick={() => onFilter?.(f.value)}
               className={cn(
-                "h-8 shrink-0 rounded-full border px-3.5 text-[13.5px] transition-colors",
+                "h-8 shrink-0 rounded-[var(--radius-control)] border px-3 text-[13.5px] transition-colors",
                 filter === f.value
                   ? "border-primary bg-primary text-white"
                   : "border-line-strong bg-surface text-foreground hover:border-faint",
@@ -60,7 +60,7 @@ export function ListToolbar({
           value={query}
           onChange={(e) => onQuery(e.target.value)}
           placeholder={placeholder}
-          className="h-10 w-full rounded-full border border-line-strong bg-surface pl-9 pr-4 text-[14px] placeholder:text-faint focus:border-primary focus:outline-none"
+          className="h-10 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface pl-9 pr-4 text-[14px] placeholder:text-faint focus:border-primary focus:outline-none"
         />
       </label>
     </div>

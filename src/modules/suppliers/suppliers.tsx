@@ -342,7 +342,7 @@ export function SupplierDetailPage({ id }: { id: string }) {
               <div className="flex flex-col gap-3">
                 {s.score !== null ? (
                   <div className="flex items-baseline gap-2">
-                    <span className="font-display text-[36px] leading-none">{category}</span>
+                    <span className="font-display text-[32px] leading-none">{category}</span>
                     <span className="num text-[14px] text-muted">{s.score} of 40</span>
                   </div>
                 ) : (

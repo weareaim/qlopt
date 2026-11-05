@@ -116,7 +116,7 @@ export function OrganisationTab() {
                 aria-pressed={on}
                 onClick={() => toggleStandard(s)}
                 className={cn(
-                  "inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-[14px] transition-colors disabled:cursor-not-allowed",
+                  "inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] border px-4 text-[14px] transition-colors disabled:cursor-not-allowed",
                   on
                     ? "border-primary bg-primary-tint text-primary"
                     : "border-line-strong bg-surface text-foreground hover:border-faint",

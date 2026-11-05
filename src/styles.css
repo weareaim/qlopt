@@ -1,37 +1,37 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/geist";
-@import "@fontsource/instrument-serif/400.css";
-@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/geist-mono";
 
 /* Verity design tokens.
-   Palette: porcelain, ink, spruce. Status colours carry meaning only. */
+   Modern and crisp: cool neutrals, near-black ink, one deep teal accent.
+   Status colours carry meaning only. */
 :root {
-  --porcelain: #f5f6f4;
+  --porcelain: #f6f7f8;
   --paper: #ffffff;
-  --ink: #16201d;
-  --stone: #66726e;
-  --mist: #9aa5a1;
-  --hairline: #e1e5e2;
-  --hairline-strong: #cdd3cf;
-  --spruce: #1e4a40;
-  --spruce-hover: #163a32;
-  --spruce-tint: #e7efec;
-  --sage: #3d7a57;
-  --sage-tint: #e6f1ea;
-  --ochre: #b07d22;
-  --ochre-tint: #f7efdd;
-  --bordeaux: #a8322b;
-  --bordeaux-tint: #f6e4e2;
+  --ink: #0c1214;
+  --stone: #5d6670;
+  --mist: #98a0a8;
+  --hairline: #e5e7ea;
+  --hairline-strong: #d3d7dc;
+  --spruce: #0b5d50;
+  --spruce-hover: #084a40;
+  --spruce-tint: #e6f2ef;
+  --sage: #18794e;
+  --sage-tint: #e5f4ec;
+  --ochre: #a96a00;
+  --ochre-tint: #fbf0dc;
+  --bordeaux: #c22d26;
+  --bordeaux-tint: #fbe8e6;
 
-  --radius-control: 10px;
-  --radius-panel: 16px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
   --tabbar-h: 64px;
 }
 
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
 
   --color-background: var(--porcelain);
   --color-surface: var(--paper);
@@ -66,9 +66,9 @@
     background: var(--porcelain);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: 14.5px;
     line-height: 1.5;
-    font-feature-settings: "ss01", "cv11";
+    letter-spacing: -0.006em;
     -webkit-font-smoothing: antialiased;
   }
   ::selection {
@@ -90,10 +90,21 @@
 
 @layer components {
   .font-display {
-    font-family: var(--font-serif);
-    font-weight: 400;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+  }
+  .font-mono {
+    font-family: var(--font-mono);
     letter-spacing: -0.01em;
-    line-height: 1.08;
+  }
+  /* Subtle grid for brand panels. */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+    background-size: 32px 32px;
   }
   .num {
     font-variant-numeric: tabular-nums;

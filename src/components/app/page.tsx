@@ -39,8 +39,8 @@ export function PageHeader({
       ) : null}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          {eyebrow ? <div className="mb-2 text-[13.5px] text-muted">{eyebrow}</div> : null}
-          <h1 className="font-display text-[34px] text-foreground md:text-[44px]">{title}</h1>
+          {eyebrow ? <div className="mb-2 text-[12px] font-medium uppercase tracking-[0.08em] text-muted">{eyebrow}</div> : null}
+          <h1 className="font-display text-[28px] text-foreground md:text-[34px]">{title}</h1>
           {description ? <p className="mt-2 max-w-[62ch] text-[15px] text-muted">{description}</p> : null}
         </div>
         {actions ? <div className="no-print flex shrink-0 flex-wrap gap-2">{actions}</div> : null}

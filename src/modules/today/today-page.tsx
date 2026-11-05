@@ -96,7 +96,7 @@ export function TodayPage() {
         <p className="text-[14px] text-muted">
           {greeting()}, {me.full_name.split(" ")[0]}. It is {format(new Date(), "EEEE d MMMM")}.
         </p>
-        <h1 className="mt-3 max-w-[18ch] font-display text-[40px] leading-[1.04] md:text-[64px]">
+        <h1 className="mt-3 max-w-[18ch] font-display text-[34px] leading-[1.04] md:text-[52px]">
           {headline}
         </h1>
         <p className="mt-4 max-w-[60ch] text-[15px] text-muted">
@@ -204,7 +204,7 @@ export function TodayPage() {
             >
               <dd
                 className={cn(
-                  "num font-display text-[34px] leading-none",
+                  "num font-display text-[30px] leading-none",
                   s.bad && Number(s.value) > 0 && "text-bad",
                 )}
               >

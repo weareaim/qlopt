@@ -3,7 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { LogOut, RotateCcw, UserRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
-import { APP_NAME } from "@/app/brand";
+import { Wordmark } from "@/components/app/wordmark";
 import { PLAN, PRIMARY, RECORDS, SETTINGS, TABS, type NavItem } from "@/app/nav";
 import { useReadySession } from "@/app/session";
 import { initials } from "@/lib/format";
@@ -59,9 +59,9 @@ function Sidebar({ pathname }: { pathname: string }) {
 
   return (
     <aside className="no-print sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-surface md:flex">
-      <div className="px-6 pb-6 pt-7">
-        <div className="font-display text-[28px] leading-none text-primary">{APP_NAME}</div>
-        <div className="mt-1.5 truncate text-[13px] text-muted">{organization.name}</div>
+      <div className="px-5 pb-5 pt-6">
+        <Wordmark />
+        <div className="mt-2 truncate pl-[38px] text-[12.5px] text-muted">{organization.name}</div>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
         <NavGroup items={primary} pathname={pathname} badge={{ "/agent": open }} />
@@ -79,7 +79,7 @@ function Sidebar({ pathname }: { pathname: string }) {
 }
 
 function NavHeading({ children }: { children: React.ReactNode }) {
-  return <div className="px-3 pb-1.5 pt-6 text-[12.5px] text-faint">{children}</div>;
+  return <div className="px-3 pb-1.5 pt-6 text-[11px] font-medium uppercase tracking-[0.08em] text-faint">{children}</div>;
 }
 
 function NavGroup({
@@ -102,18 +102,18 @@ function NavGroup({
             <Link
               to={item.to}
               className={cn(
-                "flex h-9 items-center gap-3 rounded-[9px] px-3 text-[14px] transition-colors",
+                "flex h-9 items-center gap-3 rounded-[var(--radius-control)] px-3 text-[14px] transition-colors",
                 active
-                  ? "bg-primary-tint font-medium text-primary"
-                  : "text-foreground/80 hover:bg-background hover:text-foreground",
+                  ? "bg-foreground/[0.06] font-medium text-foreground"
+                  : "text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground",
               )}
             >
               <Icon
-                className={cn("size-[18px]", active ? "text-primary" : "text-muted")}
+                className={cn("size-[18px]", active ? "text-foreground" : "text-muted")}
                 strokeWidth={1.75}
               />
               <span className="flex-1">{item.label}</span>
-              {count > 0 ? <span className="num text-[12.5px] font-medium text-bad">{count}</span> : null}
+              {count > 0 ? <span className="num rounded-[5px] bg-bad-tint px-1.5 text-[11.5px] font-semibold text-bad">{count}</span> : null}
             </Link>
           </li>
         );
@@ -126,7 +126,7 @@ function UserMenu() {
   const { me, role, demo, signOut, resetDemo } = useReadySession();
   return (
     <Dropdown>
-      <DropdownTrigger className="mt-1 flex w-full items-center gap-3 rounded-[9px] px-3 py-2 text-left hover:bg-background">
+      <DropdownTrigger className="mt-1 flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-left hover:bg-foreground/[0.04]">
         <span className="flex size-8 items-center justify-center rounded-full bg-primary-tint text-[12px] font-semibold text-primary">
           {initials(me.full_name)}
         </span>
@@ -199,7 +199,7 @@ function TabBar({ pathname }: { pathname: string }) {
 function ModuleOff({ label }: { label: string }) {
   return (
     <main className="mx-auto max-w-md px-6 py-24 text-center">
-      <h1 className="font-display text-[36px]">{label} is switched off</h1>
+      <h1 className="font-display text-[30px]">{label} is switched off</h1>
       <p className="mt-2 text-muted">An administrator can switch it on in Settings, under Organisation.</p>
       <Link to="/" className="mt-6 inline-block text-primary hover:underline">
         Go to Today

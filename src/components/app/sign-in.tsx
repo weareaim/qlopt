@@ -1,7 +1,8 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/app/session";
-import { APP_NAME, APP_TAGLINE } from "@/app/brand";
+import { APP_TAGLINE } from "@/app/brand";
+import { Wordmark } from "@/components/app/wordmark";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -12,11 +13,15 @@ export function SignIn() {
   const session = useSession();
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <div className="flex flex-col justify-between bg-primary px-6 pb-8 pt-10 text-white md:w-[44%] md:px-14 md:py-14">
-        <div className="font-display text-[34px] leading-none md:text-[40px]">{APP_NAME}</div>
-        <div className="mt-16 md:mt-0">
-          <p className="font-display text-[38px] leading-[1.05] md:text-[56px]">{APP_TAGLINE}.</p>
-          <p className="mt-4 max-w-[38ch] text-[15px] text-white/70">
+      <div className="bg-grid relative flex flex-col justify-between overflow-hidden bg-foreground px-6 pb-8 pt-10 text-white md:w-[44%] md:px-14 md:py-14">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-40 -left-24 size-[520px] rounded-full bg-primary opacity-60 blur-[120px]"
+        />
+        <Wordmark inverted className="relative" />
+        <div className="relative mt-16 md:mt-0">
+          <p className="font-display max-w-[14ch] text-[36px] leading-[1.02] md:text-[52px]">{APP_TAGLINE}.</p>
+          <p className="mt-5 max-w-[40ch] text-[15px] text-white/65">
             Records, checks and reports for food producers. A quality agent reviews every result and tells you
             what needs attention.
           </p>

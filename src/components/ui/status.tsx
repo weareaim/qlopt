@@ -35,7 +35,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium whitespace-nowrap",
+        "inline-flex h-6 items-center gap-1.5 rounded-[6px] px-2 text-[12px] font-medium whitespace-nowrap",
         pill[tone],
         className,
       )}

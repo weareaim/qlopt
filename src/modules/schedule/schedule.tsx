@@ -149,7 +149,7 @@ export function SchedulePage() {
 function ViewToggle({ view, onView }: { view: View; onView: (v: View) => void }) {
   return (
     <div
-      className="inline-flex h-10 rounded-full border border-line-strong bg-surface p-1"
+      className="inline-flex h-10 rounded-[var(--radius-control)] border border-line-strong bg-surface p-1"
       role="tablist"
       aria-label="View"
     >
@@ -166,7 +166,7 @@ function ViewToggle({ view, onView }: { view: View; onView: (v: View) => void })
           aria-selected={view === v}
           onClick={() => onView(v)}
           className={cn(
-            "rounded-full px-3.5 text-[13.5px] transition-colors",
+            "rounded-[6px] px-3.5 text-[13.5px] transition-colors",
             view === v ? "bg-primary-tint font-medium text-primary" : "text-muted hover:text-foreground",
           )}
         >
