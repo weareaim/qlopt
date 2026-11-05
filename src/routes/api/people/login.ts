@@ -12,6 +12,22 @@ export const Route = createFileRoute("/api/people/login")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        try {
+          return await handle(request);
+        } catch (e) {
+          const detail = e instanceof Error ? e.message : String(e);
+          console.error("[api/people/login]", detail);
+          return fail("failed", 500, detail);
+        }
+      },
+    },
+  },
+});
+
+async function handle(request: Request): Promise<Response> {
+  {
+    {
+      {
         const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
         if (!token) return fail("unauthorized", 401);
         const body = (await request.json().catch(() => null)) as {
@@ -77,7 +93,7 @@ export const Route = createFileRoute("/api/people/login")({
           return fail("failed", 500, linkError.message);
         }
         return Response.json({ ok: true, created: true });
-      },
-    },
-  },
-});
+      }
+    }
+  }
+}
