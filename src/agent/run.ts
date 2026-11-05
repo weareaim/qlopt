@@ -2,7 +2,8 @@ import type { Action, AgentRuleSetting, Finding, Hold, Task } from "@/domain/typ
 import type { Actor, Repo } from "@/data/repo";
 import { describeEffect, planAgentRun } from "./engine";
 import { localDate } from "@/lib/format";
-import type { Effect, Snapshot } from "./rules";
+import { T, type Effect, type Snapshot } from "./rules";
+import { isLocale, tr } from "@/lib/i18n";
 
 export const AGENT_ACTOR: Actor = { id: null, name: "Quality agent", kind: "agent" };
 
@@ -22,6 +23,7 @@ export async function loadSnapshot(repo: Repo, today = localDate()): Promise<Sna
     document_versions,
     tasks,
     people,
+    organizations,
   ] = await Promise.all([
     repo.list("lab_results"),
     repo.list("limit_sets"),
@@ -37,9 +39,12 @@ export async function loadSnapshot(repo: Repo, today = localDate()): Promise<Sna
     repo.list("document_versions"),
     repo.list("tasks"),
     repo.list("people"),
+    repo.list("organizations"),
   ]);
+  const language = organizations[0]?.language;
   return {
     today,
+    locale: isLocale(language) ? language : "en",
     lab_results,
     limit_sets,
     control_points,
@@ -172,7 +177,7 @@ async function doRun(repo: Repo, trigger: "schedule" | "manual"): Promise<RunRes
       f.id,
       {
         status: "resolved",
-        outcome: f.outcome ? `${f.outcome}. Condition cleared.` : "Condition cleared",
+        outcome: f.outcome ? `${f.outcome}. ${T("Condition cleared.")}` : T("Condition cleared"),
         handled_by: AGENT_ACTOR.name,
         handled_at: new Date().toISOString(),
       },
@@ -198,7 +203,7 @@ async function doRun(repo: Repo, trigger: "schedule" | "manual"): Promise<RunRes
 /** A person confirms what the agent prepared. */
 export async function acceptProposal(repo: Repo, finding: Finding, actor: Actor): Promise<string> {
   const p = finding.proposal;
-  let outcome = "Accepted";
+  let outcome = tr("Accepted");
   if (p?.kind === "hold") {
     const batch = String(p.fields.batch ?? "unknown");
     const holds = await repo.list("holds");
@@ -213,20 +218,20 @@ export async function acceptProposal(repo: Repo, finding: Finding, actor: Actor)
         finding.id,
         {
           status: "accepted",
-          outcome: `Already on hold as ${existing.number}`,
+          outcome: tr("Already on hold as {number}", { number: existing.number }),
           handled_by: actor.name,
           handled_at: new Date().toISOString(),
         },
         actor,
       );
-      return `Already on hold as ${existing.number}`;
+      return tr("Already on hold as {number}", { number: existing.number });
     }
     await applyEffect(
       repo,
       {
         kind: "create_hold",
         fields: {
-          item: String(p.fields.item ?? "Unknown"),
+          item: String(p.fields.item ?? tr("Unknown")),
           batch,
           item_kind: (p.fields.item_kind as Hold["item_kind"]) ?? "finished",
           quantity: (p.fields.quantity as number | null | undefined) ?? null,
@@ -239,7 +244,7 @@ export async function acceptProposal(repo: Repo, finding: Finding, actor: Actor)
       },
       actor,
     );
-    outcome = `${actor.name} placed the batch on hold`;
+    outcome = tr("{name} placed the batch on hold", { name: actor.name });
   } else if (p?.kind === "action") {
     await applyEffect(
       repo,
@@ -259,9 +264,12 @@ export async function acceptProposal(repo: Repo, finding: Finding, actor: Actor)
       },
       actor,
     );
-    outcome = `${actor.name} opened an action`;
+    outcome = tr("{name} opened an action", { name: actor.name });
   } else if (p?.kind === "message") {
-    outcome = `${actor.name} approved the message to ${String(p.fields.to ?? "the supplier")}`;
+    outcome = tr("{name} approved the message to {to}", {
+      name: actor.name,
+      to: String(p.fields.to ?? tr("the supplier")),
+    });
   }
   await repo.update(
     "findings",
@@ -270,4 +278,38 @@ export async function acceptProposal(repo: Repo, finding: Finding, actor: Actor)
     actor,
   );
   return outcome;
+}
+
+/** Rewrites the texts of open findings in the organisation's current language, without acting again.
+ *  Used when the language changes, so nothing is placed on hold or scheduled twice. */
+export async function retranslateOpenFindings(repo: Repo): Promise<number> {
+  await inflight; // let a run that is already going finish first
+  const [snapshot, settings, existing] = await Promise.all([
+    loadSnapshot(repo),
+    repo.list("agent_rules") as Promise<AgentRuleSetting[]>,
+    repo.list("findings", { eq: { status: "open" } }) as Promise<Finding[]>,
+  ]);
+  const fresh = new Map(
+    planAgentRun(snapshot, settings, []).newFindings.map((p) => [p.candidate.fingerprint, p]),
+  );
+  let changed = 0;
+  for (const f of existing) {
+    const p = fresh.get(f.fingerprint);
+    if (!p) continue;
+    const c = p.candidate;
+    await repo.update(
+      "findings",
+      f.id,
+      {
+        title: c.title,
+        detail: c.detail,
+        evidence: c.evidence,
+        proposal: f.proposal && c.proposal ? c.proposal : f.proposal,
+        outcome: f.outcome && p.effect ? describeEffect(p.effect) : f.outcome,
+      },
+      AGENT_ACTOR,
+    );
+    changed++;
+  }
+  return changed;
 }

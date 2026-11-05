@@ -240,7 +240,7 @@ export function buildSeed() {
       null,
       null,
       null,
-      "Weekly check against the breakables register",
+      "Weekly check of the breakables register",
       null,
       "Quarantine product in the area and investigate",
     ),
@@ -821,7 +821,7 @@ export function buildSeed() {
     ),
     action(
       3,
-      "Check all scrapers and spatulas against breakables register",
+      "Check all scrapers and spatulas with the breakables register",
       "complaints",
       "cmp-3",
       "CMP-003",

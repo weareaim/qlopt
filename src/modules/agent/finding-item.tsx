@@ -11,7 +11,9 @@ import { useReadySession } from "@/app/session";
 import { acceptProposal } from "@/agent/run";
 import { ago } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
+// English; translated where shown.
 const PROPOSAL_VERB: Record<string, string> = {
   hold: "Place on hold",
   action: "Open action",
@@ -60,7 +62,7 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
 
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
             <span>
-              Source:{" "}
+              {tr("Source:")}{" "}
               <SourceLink type={finding.source_type} id={finding.source_id} label={finding.source_label} />
             </span>
             <button
@@ -69,10 +71,12 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
               className="inline-flex items-center gap-0.5 hover:text-foreground"
               aria-expanded={open}
             >
-              Evidence
+              {tr("Evidence")}
               <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
             </button>
-            {!isOpen && finding.handled_by ? <span>Handled by {finding.handled_by}</span> : null}
+            {!isOpen && finding.handled_by ? (
+              <span>{tr("Handled by {name}", { name: tr(finding.handled_by) })}</span>
+            ) : null}
           </div>
 
           {open ? (
@@ -95,7 +99,7 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
                   onClick={() => handle(() => acceptProposal(repo, finding, actor))}
                 >
                   <Check />
-                  {PROPOSAL_VERB[finding.proposal.kind] ?? "Accept"}
+                  {tr(PROPOSAL_VERB[finding.proposal.kind] ?? "Accept")}
                 </Button>
               ) : null}
               <Button
@@ -110,11 +114,11 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
                       { status: "resolved", handled_by: me.full_name, handled_at: new Date().toISOString() },
                       actor,
                     );
-                    return "Marked as handled";
+                    return tr("Marked as handled");
                   })
                 }
               >
-                Mark as handled
+                {tr("Mark as handled")}
               </Button>
               <Button
                 size="sm"
@@ -128,12 +132,12 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
                       { status: "dismissed", handled_by: me.full_name, handled_at: new Date().toISOString() },
                       actor,
                     );
-                    return "Finding dismissed";
+                    return tr("Finding dismissed");
                   })
                 }
               >
                 <X />
-                Dismiss
+                {tr("Dismiss")}
               </Button>
             </div>
           ) : null}

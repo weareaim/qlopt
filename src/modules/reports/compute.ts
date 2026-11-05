@@ -10,6 +10,7 @@ import type {
   Severity,
   Supplier,
 } from "@/domain/types";
+import { getLocale, trn } from "@/lib/i18n";
 
 const DAY = 86_400_000;
 
@@ -29,7 +30,7 @@ export function monthRange(key: string, todayIso: string): MonthRange {
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const end = `${key}-${String(last).padStart(2, "0")}`;
   const running = todayIso >= start && todayIso <= end;
-  const label = new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-GB", {
+  const label = new Date(Date.UTC(y, m - 1, 1)).toLocaleString(getLocale() === "nl" ? "nl-NL" : "en-GB", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -200,4 +201,4 @@ export function computeReport(d: ReportInput, r: MonthRange): ReportData {
 }
 
 /** "1 complaint", "3 complaints" */
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const plural = (n: number, one: string, many = `${one}s`) => trn(n, `{n} ${one}`, `{n} ${many}`);

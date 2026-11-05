@@ -30,12 +30,33 @@ import { Sheet } from "@/components/ui/sheet";
 import { StatusDot, StatusPill, type Tone } from "@/components/ui/status";
 import { dueLabel, formatDate, formatDateTime, formatShortDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { dateLocale, tr, trn } from "@/lib/i18n";
 
 const RECURRENCE_OPTIONS = [
-  { value: "weekly", label: "Every week" },
-  { value: "monthly", label: "Every month" },
-  { value: "quarterly", label: "Every quarter" },
-  { value: "yearly", label: "Every year" },
+  {
+    value: "weekly",
+    get label() {
+      return tr("Every week");
+    },
+  },
+  {
+    value: "monthly",
+    get label() {
+      return tr("Every month");
+    },
+  },
+  {
+    value: "quarterly",
+    get label() {
+      return tr("Every quarter");
+    },
+  },
+  {
+    value: "yearly",
+    get label() {
+      return tr("Every year");
+    },
+  },
 ];
 const recurrenceLabel = (r: string | null) => RECURRENCE_OPTIONS.find((o) => o.value === r)?.label ?? null;
 
@@ -91,15 +112,15 @@ export function SchedulePage() {
   return (
     <Page>
       <PageHeader
-        title="Schedule"
-        description="Planned quality activities: inspections, audits, mock recalls and reviews."
+        title={tr("Schedule")}
+        description={tr("Planned quality activities: inspections, audits, mock recalls and reviews.")}
         actions={
           <>
             <ViewToggle view={view} onView={setView} />
             {can("records.edit") ? (
               <Button onClick={() => setCreating(true)}>
                 <Plus />
-                Plan activity
+                {tr("Plan activity")}
               </Button>
             ) : null}
           </>
@@ -111,11 +132,11 @@ export function SchedulePage() {
         filter={filter}
         onFilter={setFilter}
         filters={[
-          { value: "mine", label: "Mine", count: all.filter(groups.mine).length },
-          { value: "all", label: "All", count: all.filter(groups.all).length },
-          { value: "done", label: "Done" },
+          { value: "mine", label: tr("Mine"), count: all.filter(groups.mine).length },
+          { value: "all", label: tr("All"), count: all.filter(groups.all).length },
+          { value: "done", label: tr("Done") },
         ]}
-        placeholder="Search activities"
+        placeholder={tr("Search activities")}
       />
 
       {rows.isLoading ? (
@@ -132,8 +153,8 @@ export function SchedulePage() {
           />
         ) : (
           <EmptyState
-            title="Nothing completed yet"
-            text="Activities you mark as done or skip are kept here."
+            title={tr("Nothing completed yet")}
+            text={tr("Activities you mark as done or skip are kept here.")}
           />
         )
       ) : (
@@ -151,7 +172,7 @@ function ViewToggle({ view, onView }: { view: View; onView: (v: View) => void })
     <div
       className="inline-flex h-10 rounded-[var(--radius-control)] border border-line-strong bg-surface p-1"
       role="tablist"
-      aria-label="View"
+      aria-label={tr("View")}
     >
       {(
         [
@@ -170,7 +191,7 @@ function ViewToggle({ view, onView }: { view: View; onView: (v: View) => void })
             view === v ? "bg-primary-tint font-medium text-primary" : "text-muted hover:text-foreground",
           )}
         >
-          {label}
+          {tr(label)}
         </button>
       ))}
     </div>
@@ -182,20 +203,20 @@ function Agenda({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => void
   const endThisWeek = iso(endOfWeek(parseISO(t0), weekOpts));
   const endNextWeeks = iso(addWeeks(parseISO(endThisWeek), 4));
   const buckets: { title: string; items: Task[] }[] = [
-    { title: "Overdue", items: tasks.filter((t) => t.due_date < t0) },
-    { title: "This week", items: tasks.filter((t) => t.due_date >= t0 && t.due_date <= endThisWeek) },
+    { title: tr("Overdue"), items: tasks.filter((t) => t.due_date < t0) },
+    { title: tr("This week"), items: tasks.filter((t) => t.due_date >= t0 && t.due_date <= endThisWeek) },
     {
-      title: "Next weeks",
+      title: tr("Next weeks"),
       items: tasks.filter((t) => t.due_date > endThisWeek && t.due_date <= endNextWeeks),
     },
-    { title: "Later", items: tasks.filter((t) => t.due_date > endNextWeeks) },
+    { title: tr("Later"), items: tasks.filter((t) => t.due_date > endNextWeeks) },
   ].filter((b) => b.items.length);
 
   if (!buckets.length)
     return (
       <EmptyState
-        title="Nothing planned"
-        text="Plan inspections, audits and reviews here, or let the quality agent suggest them."
+        title={tr("Nothing planned")}
+        text={tr("Plan inspections, audits and reviews here, or let the quality agent suggest them.")}
       />
     );
   return (
@@ -222,7 +243,7 @@ function TaskList({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => vo
 function TaskRow({ task: t, onOpen }: { task: Task; onOpen: (id: string) => void }) {
   const { nameOf } = usePeople();
   const overdue = isOverdue(t);
-  const meta = [t.kind, nameOf(t.assignee_id), recurrenceLabel(t.recurrence)].filter(Boolean).join(", ");
+  const meta = [tr(t.kind), nameOf(t.assignee_id), recurrenceLabel(t.recurrence)].filter(Boolean).join(", ");
   const dateText =
     t.status === "planned"
       ? formatShortDate(t.due_date)
@@ -238,9 +259,9 @@ function TaskRow({ task: t, onOpen }: { task: Task; onOpen: (id: string) => void
           <div className="line-clamp-2 text-[15px] font-medium leading-snug sm:truncate">{t.title}</div>
           <div className="mt-0.5 flex items-center gap-1.5 text-[13.5px] text-muted">
             {t.created_by_agent ? (
-              <span title="Planned by the agent" className="inline-flex shrink-0 text-primary">
+              <span title={tr("Planned by the agent")} className="inline-flex shrink-0 text-primary">
                 <Bot className="size-3.5" aria-hidden />
-                <span className="sr-only">Planned by the agent, </span>
+                <span className="sr-only">{tr("Planned by the agent,")} </span>
               </span>
             ) : null}
             <span className="truncate">{meta}</span>
@@ -286,12 +307,14 @@ function MonthView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => v
       {/* Phones: compact week strip */}
       <div className="md:hidden">
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-[14px] font-medium">{format(weekStart, "MMMM yyyy")}</span>
+          <span className="text-[14px] font-medium">
+            {format(weekStart, "MMMM yyyy", { locale: dateLocale() })}
+          </span>
           <div className="flex">
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Previous week"
+              aria-label={tr("Previous week")}
               onClick={() => select(iso(addDays(parseISO(selected), -7)))}
             >
               <ChevronLeft />
@@ -299,7 +322,7 @@ function MonthView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => v
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Next week"
+              aria-label={tr("Next week")}
               onClick={() => select(iso(addDays(parseISO(selected), 7)))}
             >
               <ChevronRight />
@@ -311,7 +334,7 @@ function MonthView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => v
             <DayCell
               key={iso(d)}
               date={d}
-              label={WEEKDAYS[i]}
+              label={tr(WEEKDAYS[i])}
               tasks={byDay.get(iso(d)) ?? []}
               selected={iso(d) === selected}
               onSelect={select}
@@ -324,15 +347,17 @@ function MonthView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => v
       {/* Desktop: month grid */}
       <div className="hidden md:block">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-[16px] font-semibold tracking-tight">{format(month, "MMMM yyyy")}</span>
+          <span className="text-[16px] font-semibold tracking-tight">
+            {format(month, "MMMM yyyy", { locale: dateLocale() })}
+          </span>
           <div className="flex items-center gap-1">
             <Button variant="quiet" size="sm" onClick={() => select(today())}>
-              Today
+              {tr("Today")}
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Previous month"
+              aria-label={tr("Previous month")}
               onClick={() => setMonth(addMonths(month, -1))}
             >
               <ChevronLeft />
@@ -340,7 +365,7 @@ function MonthView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => v
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Next month"
+              aria-label={tr("Next month")}
               onClick={() => setMonth(addMonths(month, 1))}
             >
               <ChevronRight />
@@ -349,7 +374,7 @@ function MonthView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => v
         </div>
         <div className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
           <div className="grid grid-cols-7 border-b border-line">
-            {WEEKDAYS.map((w) => (
+            {WEEKDAYS.map((w) => tr(w)).map((w) => (
               <div key={w} className="px-3 py-2 text-[12.5px] text-muted">
                 {w}
               </div>
@@ -375,14 +400,14 @@ function MonthView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => v
       </div>
 
       <Section
-        title={format(parseISO(selected), "EEEE d MMMM")}
+        title={format(parseISO(selected), "EEEE d MMMM", { locale: dateLocale() })}
         aside={dayTasks.length || undefined}
         className="mt-6"
       >
         {dayTasks.length ? (
           <TaskList tasks={dayTasks} onOpen={onOpen} />
         ) : (
-          <p className="text-[14px] text-muted">Nothing planned on this day.</p>
+          <p className="text-[14px] text-muted">{tr("Nothing planned on this day.")}</p>
         )}
       </Section>
     </>
@@ -413,7 +438,7 @@ function DayCell({
       type="button"
       onClick={() => onSelect(d)}
       aria-pressed={selected}
-      aria-label={`${format(date, "d MMMM")}, ${tasks.length} ${tasks.length === 1 ? "activity" : "activities"}`}
+      aria-label={`${format(date, "d MMMM", { locale: dateLocale() })}, ${trn(tasks.length, "{n} activity", "{n} activities")}`}
       className={cn(
         "flex w-full flex-col transition-colors",
         compact
@@ -469,7 +494,9 @@ function TaskSheet({ task, onClose }: { task: Task | null; onClose: () => void }
           status,
           completed_at: new Date().toISOString(),
           ...(status === "skipped"
-            ? { note: `${t.note ? t.note + "\n\n" : ""}Skipped by ${me.full_name}: ${note.trim()}` }
+            ? {
+                note: `${t.note ? t.note + "\n\n" : ""}${tr("Skipped by {name}", { name: me.full_name })}: ${note.trim()}`,
+              }
             : {}),
         },
       });
@@ -488,7 +515,7 @@ function TaskSheet({ task, onClose }: { task: Task | null; onClose: () => void }
         });
       }
       toast.success(
-        `${status === "done" ? "Marked as done" : "Skipped"}${next ? `, next one planned for ${formatDate(next)}` : ""}`,
+        `${status === "done" ? tr("Marked as done") : tr("Skipped")}${next ? tr(", next one planned for {date}", { date: formatDate(next) }) : ""}`,
       );
       onClose();
     } finally {
@@ -503,10 +530,10 @@ function TaskSheet({ task, onClose }: { task: Task | null; onClose: () => void }
       <Sheet
         open={!!task}
         onOpenChange={(o) => !o && onClose()}
-        title={t?.title ?? "Activity"}
+        title={t?.title ?? tr("Activity")}
         description={
           t
-            ? `${t.kind}, ${t.status === "planned" ? dueLabel(t.due_date).toLowerCase() : TASK_STATUS[t.status].label.toLowerCase()}`
+            ? `${tr(t.kind)}, ${t.status === "planned" ? dueLabel(t.due_date).toLowerCase() : TASK_STATUS[t.status].label.toLowerCase()}`
             : undefined
         }
         footer={
@@ -514,16 +541,16 @@ function TaskSheet({ task, onClose }: { task: Task | null; onClose: () => void }
             skipping ? (
               <>
                 <Button variant="secondary" onClick={() => setSkipping(false)}>
-                  Cancel
+                  {tr("Cancel")}
                 </Button>
                 <Button disabled={!note.trim() || busy} onClick={() => finish("skipped")}>
-                  Skip activity
+                  {tr("Skip activity")}
                 </Button>
               </>
             ) : (
               <>
                 <Button variant="quiet" onClick={() => setSkipping(true)}>
-                  Skip
+                  {tr("Skip")}
                 </Button>
                 <Button
                   variant="secondary"
@@ -533,10 +560,10 @@ function TaskSheet({ task, onClose }: { task: Task | null; onClose: () => void }
                     onClose();
                   }}
                 >
-                  Edit
+                  {tr("Edit")}
                 </Button>
                 <Button disabled={busy} onClick={() => finish("done")}>
-                  Mark as done
+                  {tr("Mark as done")}
                 </Button>
               </>
             )
@@ -547,35 +574,35 @@ function TaskSheet({ task, onClose }: { task: Task | null; onClose: () => void }
           <div className="flex flex-col gap-6">
             <div>
               <StatusPill tone={toneOf(t) === "bad" ? "bad" : TASK_STATUS[t.status].tone}>
-                {isOverdue(t) ? "Overdue" : TASK_STATUS[t.status].label}
+                {isOverdue(t) ? tr("Overdue") : TASK_STATUS[t.status].label}
               </StatusPill>
             </div>
             <Facts
               items={[
-                { label: "Due", value: formatDate(t.due_date) },
-                { label: "Assignee", value: nameOf(t.assignee_id) },
-                { label: "Kind", value: t.kind },
-                { label: "Repeats", value: recurrenceLabel(t.recurrence) ?? "Does not repeat" },
+                { label: tr("Due"), value: formatDate(t.due_date) },
+                { label: tr("Assignee"), value: nameOf(t.assignee_id) },
+                { label: tr("Kind"), value: tr(t.kind) },
+                { label: tr("Repeats"), value: recurrenceLabel(t.recurrence) ?? tr("Does not repeat") },
                 ...(t.completed_at
                   ? [
                       {
-                        label: t.status === "skipped" ? "Skipped" : "Completed",
+                        label: t.status === "skipped" ? tr("Skipped") : tr("Completed"),
                         value: formatDateTime(t.completed_at),
                       },
                     ]
                   : []),
-                ...(t.note ? [{ label: "Note", value: t.note, wide: true }] : []),
+                ...(t.note ? [{ label: tr("Note"), value: t.note, wide: true }] : []),
                 ...(t.created_by_agent
-                  ? [{ label: "Origin", value: "Planned by the agent", wide: true }]
+                  ? [{ label: tr("Origin"), value: tr("Planned by the agent"), wide: true }]
                   : []),
               ]}
             />
             {skipping ? (
               <Field
-                label="Why is it skipped"
+                label={tr("Why is it skipped")}
                 htmlFor="skip-note"
                 required
-                hint={t.recurrence ? "The next occurrence is still planned." : undefined}
+                hint={t.recurrence ? tr("The next occurrence is still planned.") : undefined}
               >
                 <Textarea id="skip-note" autoFocus value={note} onChange={(e) => setNote(e.target.value)} />
               </Field>
@@ -607,36 +634,36 @@ function TaskFormSheet({
   const { insert, update } = useTable("tasks");
   const kindOptions =
     task && !kinds.some((k) => k.value === task.kind)
-      ? [...kinds, { value: task.kind, label: task.kind }]
+      ? [...kinds, { value: task.kind, label: tr(task.kind) }]
       : kinds;
   const fields: FieldDef[] = [
     {
       name: "title",
-      label: "Activity",
+      label: tr("Activity"),
       type: "text",
       required: true,
       wide: true,
-      placeholder: "e.g. Hygiene inspection, packing area",
+      placeholder: tr("e.g. Hygiene inspection, packing area"),
     },
-    { name: "kind", label: "Kind", type: "select", options: kindOptions, required: true },
-    { name: "due_date", label: "Date", type: "date", required: true },
-    { name: "assignee_id", label: "Assignee", type: "select", options, required: true },
+    { name: "kind", label: tr("Kind"), type: "select", options: kindOptions, required: true },
+    { name: "due_date", label: tr("Date"), type: "date", required: true },
+    { name: "assignee_id", label: tr("Assignee"), type: "select", options, required: true },
     {
       name: "recurrence",
-      label: "Repeats",
+      label: tr("Repeats"),
       type: "select",
       options: RECURRENCE_OPTIONS,
-      hint: "Leave empty for a one-off.",
+      hint: tr("Leave empty for a one-off."),
     },
   ];
   return (
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={task ? "Edit activity" : "Plan activity"}
+      title={task ? tr("Edit activity") : tr("Plan activity")}
       fields={fields}
       initial={task ? { ...task } : { assignee_id: me.id, due_date: today(), recurrence: null }}
-      submitLabel={task ? "Save changes" : "Plan activity"}
+      submitLabel={task ? tr("Save changes") : tr("Plan activity")}
       onSubmit={async (v) => {
         const patch: Partial<Task> = {
           title: String(v.title),
@@ -647,7 +674,7 @@ function TaskFormSheet({
         };
         if (task) {
           await update.mutateAsync({ id: task.id, patch });
-          toast.success("Activity updated");
+          toast.success(tr("Activity updated"));
         } else {
           await insert.mutateAsync({
             ...patch,
@@ -656,7 +683,7 @@ function TaskFormSheet({
             note: null,
             created_by_agent: false,
           });
-          toast.success(`Planned for ${formatDate(patch.due_date)}`);
+          toast.success(tr("Planned for {date}", { date: formatDate(patch.due_date) }));
         }
       }}
     />

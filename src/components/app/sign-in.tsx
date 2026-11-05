@@ -3,11 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/app/session";
 import { APP_TAGLINE } from "@/app/brand";
 import { Wordmark } from "@/components/app/wordmark";
+import { LanguageSwitch } from "@/components/app/language-switch";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { initials } from "@/lib/format";
 import { DEFAULT_ROLES } from "@/domain/permissions";
+import { tr } from "@/lib/i18n";
 
 export function SignIn() {
   const session = useSession();
@@ -18,12 +20,18 @@ export function SignIn() {
           aria-hidden
           className="pointer-events-none absolute -bottom-40 -left-24 size-[520px] rounded-full bg-primary opacity-60 blur-[120px]"
         />
-        <Wordmark inverted className="relative" />
+        <div className="relative flex items-center justify-between gap-4">
+          <Wordmark inverted />
+          <LanguageSwitch inverted />
+        </div>
         <div className="relative mt-16 md:mt-0">
-          <p className="font-display max-w-[14ch] text-[36px] leading-[1.02] md:text-[52px]">{APP_TAGLINE}.</p>
+          <p className="font-display max-w-[14ch] text-[36px] leading-[1.02] md:text-[52px]">
+            {tr(APP_TAGLINE)}.
+          </p>
           <p className="mt-5 max-w-[40ch] text-[15px] text-white/65">
-            Records, checks and reports for food producers. A quality agent reviews every result and tells you
-            what needs attention.
+            {tr(
+              "Records, checks and reports for food producers. A quality agent reviews every result and tells you what needs attention.",
+            )}
           </p>
         </div>
       </div>
@@ -52,9 +60,11 @@ function DemoPicker() {
   const roleName = (key: string) => DEFAULT_ROLES.find((r) => r.key === key)?.name ?? key;
   return (
     <div>
-      <h1 className="text-[22px] font-semibold tracking-tight">Open the demo</h1>
+      <h1 className="text-[22px] font-semibold tracking-tight">{tr("Open the demo")}</h1>
       <p className="mt-1 text-[15px] text-muted">
-        Northfield Foods is a sample company. Choose who you are; each role sees and may do different things.
+        {tr(
+          "Northfield Foods is a sample company. Choose who you are; each role sees and may do different things.",
+        )}
       </p>
       <ul className="mt-6 divide-y divide-line overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
         {(people ?? [])
@@ -71,14 +81,14 @@ function DemoPicker() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-medium">{p.full_name}</span>
-                  <span className="block text-[13.5px] text-muted">{roleName(p.role_key)}</span>
+                  <span className="block text-[13.5px] text-muted">{tr(roleName(p.role_key))}</span>
                 </span>
               </button>
             </li>
           ))}
       </ul>
       <p className="mt-4 text-[13px] text-muted">
-        Changes stay in this browser. You can reset the demo from the account menu.
+        {tr("Changes stay in this browser. You can reset the demo from the account menu.")}
       </p>
     </div>
   );
@@ -104,7 +114,7 @@ function PasswordForm() {
           const result = await session.signUp(email, password);
           setError(result.error);
           if (result.confirm) {
-            setNotice(`We sent a confirmation link to ${email}. Open it, then sign in here.`);
+            setNotice(tr("We sent a confirmation link to {email}. Open it, then sign in here.", { email }));
             setMode("sign_in");
           }
         } else {
@@ -116,12 +126,12 @@ function PasswordForm() {
     >
       <div>
         <h1 className="text-[22px] font-semibold tracking-tight">
-          {signingUp ? "Create an account" : "Sign in"}
+          {signingUp ? tr("Create an account") : tr("Sign in")}
         </h1>
         <p className="mt-1 text-[15px] text-muted">
           {signingUp
-            ? "Start a new organisation. Colleagues are added from Settings once you are in."
-            : "Use the account your quality manager created for you."}
+            ? tr("Start a new organisation. Colleagues are added from Settings once you are in.")
+            : tr("Use the account your quality manager created for you.")}
         </p>
       </div>
       {notice ? (
@@ -132,7 +142,7 @@ function PasswordForm() {
           {notice}
         </p>
       ) : null}
-      <Field label="Email" htmlFor="email">
+      <Field label={tr("Email")} htmlFor="email">
         <Input
           id="email"
           type="email"
@@ -143,9 +153,9 @@ function PasswordForm() {
         />
       </Field>
       <Field
-        label="Password"
+        label={tr("Password")}
         htmlFor="password"
-        hint={signingUp ? "At least 8 characters." : undefined}
+        hint={signingUp ? tr("At least 8 characters.") : undefined}
         error={error ?? undefined}
       >
         <Input
@@ -159,7 +169,13 @@ function PasswordForm() {
         />
       </Field>
       <Button size="lg" type="submit" disabled={busy}>
-        {busy ? (signingUp ? "Creating account…" : "Signing in…") : signingUp ? "Create account" : "Sign in"}
+        {busy
+          ? signingUp
+            ? tr("Creating account…")
+            : tr("Signing in…")
+          : signingUp
+            ? tr("Create account")
+            : tr("Sign in")}
       </Button>
       <button
         type="button"
@@ -169,7 +185,7 @@ function PasswordForm() {
         }}
         className="self-start text-[14px] text-primary underline-offset-4 hover:underline"
       >
-        {signingUp ? "I already have an account" : "New organisation? Create an account"}
+        {signingUp ? tr("I already have an account") : tr("New organisation? Create an account")}
       </button>
     </form>
   );
@@ -192,13 +208,14 @@ function CreateOrganization() {
       className="flex flex-col gap-4"
     >
       <div>
-        <h1 className="text-[22px] font-semibold tracking-tight">Set up your organisation</h1>
+        <h1 className="text-[22px] font-semibold tracking-tight">{tr("Set up your organisation")}</h1>
         <p className="mt-1 text-[15px] text-muted">
-          You become its administrator. Roles, lists and quality agent rules are filled in with sensible
-          defaults that you can change in Settings.
+          {tr(
+            "You become its administrator. Roles, lists and quality agent rules are filled in with sensible defaults that you can change in Settings.",
+          )}
         </p>
       </div>
-      <Field label="Organisation name" htmlFor="org">
+      <Field label={tr("Organisation name")} htmlFor="org">
         <Input
           id="org"
           autoComplete="organization"
@@ -207,7 +224,7 @@ function CreateOrganization() {
           required
         />
       </Field>
-      <Field label="Your full name" htmlFor="full-name" error={error ?? undefined}>
+      <Field label={tr("Your full name")} htmlFor="full-name" error={error ?? undefined}>
         <Input
           id="full-name"
           autoComplete="name"
@@ -217,14 +234,14 @@ function CreateOrganization() {
         />
       </Field>
       <Button size="lg" type="submit" disabled={busy}>
-        {busy ? "Setting up…" : "Create organisation"}
+        {busy ? tr("Setting up…") : tr("Create organisation")}
       </Button>
       <button
         type="button"
         onClick={() => void session.signOut()}
         className="self-start text-[14px] text-muted underline-offset-4 hover:underline"
       >
-        Sign out
+        {tr("Sign out")}
       </button>
     </form>
   );

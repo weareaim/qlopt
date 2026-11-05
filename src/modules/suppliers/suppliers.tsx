@@ -19,20 +19,53 @@ import { StatusDot, StatusPill } from "@/components/ui/status";
 import { formatDate, formatShortDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DELIVERY_STATUS, RISK_LABEL, certHint, certState, scoreCategory } from "./rules";
+import { tr } from "@/lib/i18n";
 
 const KIND_OPTIONS = ["Raw material", "Packaging", "Ingredient", "Service", "Logistics"].map((v) => ({
   value: v,
-  label: v,
+  get label() {
+    return tr(v);
+  },
 }));
 const RISK_OPTIONS = [
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
+  {
+    value: "low",
+    get label() {
+      return tr("Low");
+    },
+  },
+  {
+    value: "medium",
+    get label() {
+      return tr("Medium");
+    },
+  },
+  {
+    value: "high",
+    get label() {
+      return tr("High");
+    },
+  },
 ];
 const STATUS_OPTIONS: { value: SupplierStatus; label: string }[] = [
-  { value: "approved", label: "Approved" },
-  { value: "conditional", label: "Conditional" },
-  { value: "blocked", label: "Blocked" },
+  {
+    value: "approved",
+    get label() {
+      return tr("Approved");
+    },
+  },
+  {
+    value: "conditional",
+    get label() {
+      return tr("Conditional");
+    },
+  },
+  {
+    value: "blocked",
+    get label() {
+      return tr("Blocked");
+    },
+  },
 ];
 
 /** Supplier patch with the reason for a status change. Needs a `status_note` column (see report). */
@@ -47,7 +80,7 @@ const toneText = {
 } as const;
 
 function supplierMeta(s: Supplier) {
-  return [s.kind, s.materials.join(", "), s.country, RISK_LABEL[s.risk].toLowerCase()]
+  return [tr(s.kind), s.materials.join(", "), s.country, RISK_LABEL[s.risk].toLowerCase()]
     .filter(Boolean)
     .join(", ");
 }
@@ -70,13 +103,13 @@ export function SuppliersPage() {
   return (
     <Page>
       <PageHeader
-        title="Suppliers"
-        description="Approved suppliers, their certificates and how they perform."
+        title={tr("Suppliers")}
+        description={tr("Approved suppliers, their certificates and how they perform.")}
         actions={
           can("records.edit") ? (
             <Button onClick={() => setCreating(true)}>
               <Plus />
-              Add supplier
+              {tr("Add supplier")}
             </Button>
           ) : null
         }
@@ -87,12 +120,12 @@ export function SuppliersPage() {
         filter={filter}
         onFilter={setFilter}
         filters={[
-          { value: "approved", label: "Approved", count: count("approved") },
-          { value: "conditional", label: "Conditional", count: count("conditional") },
-          { value: "blocked", label: "Blocked", count: count("blocked") },
-          { value: "all", label: "All", count: all.length },
+          { value: "approved", label: tr("Approved"), count: count("approved") },
+          { value: "conditional", label: tr("Conditional"), count: count("conditional") },
+          { value: "blocked", label: tr("Blocked"), count: count("blocked") },
+          { value: "all", label: tr("All"), count: all.length },
         ]}
-        placeholder="Search suppliers"
+        placeholder={tr("Search suppliers")}
       />
       {rows.isLoading ? (
         <Loading />
@@ -121,8 +154,8 @@ export function SuppliersPage() {
         </RecordList>
       ) : (
         <EmptyState
-          title="No suppliers here"
-          text="Suppliers you add appear in this list with their approval status."
+          title={tr("No suppliers here")}
+          text={tr("Suppliers you add appear in this list with their approval status.")}
         />
       )}
       <NewSupplierSheet open={creating} onOpenChange={setCreating} />
@@ -134,30 +167,30 @@ function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
   const { insert } = useTable("suppliers");
   const navigate = useNavigate();
   const fields: FieldDef[] = [
-    { name: "name", label: "Name", type: "text", required: true, wide: true },
-    { name: "kind", label: "Kind", type: "select", options: KIND_OPTIONS, required: true },
-    { name: "risk", label: "Risk", type: "select", options: RISK_OPTIONS, required: true },
+    { name: "name", label: tr("Name"), type: "text", required: true, wide: true },
+    { name: "kind", label: tr("Kind"), type: "select", options: KIND_OPTIONS, required: true },
+    { name: "risk", label: tr("Risk"), type: "select", options: RISK_OPTIONS, required: true },
     {
       name: "materials",
-      label: "Materials",
+      label: tr("Materials"),
       type: "text",
       placeholder: "e.g. Basil, Paprika",
-      hint: "Separate with commas.",
+      hint: tr("Separate with commas."),
       wide: true,
     },
-    { name: "country", label: "Country", type: "text" },
-    { name: "contact_email", label: "Quality contact email", type: "email" },
-    { name: "specification_valid_until", label: "Specification valid until", type: "date" },
+    { name: "country", label: tr("Country"), type: "text" },
+    { name: "contact_email", label: tr("Quality contact email"), type: "email" },
+    { name: "specification_valid_until", label: tr("Specification valid until"), type: "date" },
   ];
   return (
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Add supplier"
-      description="New suppliers start as conditional until quality approves them."
+      title={tr("Add supplier")}
+      description={tr("New suppliers start as conditional until quality approves them.")}
       fields={fields}
       initial={{ kind: "Raw material", risk: "medium" }}
-      submitLabel="Add supplier"
+      submitLabel={tr("Add supplier")}
       onSubmit={async (v) => {
         const materials = String(v.materials ?? "")
           .split(",")
@@ -191,7 +224,7 @@ export function SupplierDetailPage({ id }: { id: string }) {
   const s = q.data;
 
   if (q.isLoading) return <Loading />;
-  if (!s) return <NotFound what="Supplier" back={{ to: "/suppliers", label: "Suppliers" }} />;
+  if (!s) return <NotFound what={tr("Supplier")} back={{ to: "/suppliers", label: tr("Suppliers") }} />;
 
   const category = scoreCategory(s.score);
   const related = (complaints.data ?? []).filter((c) => c.party === s.name);
@@ -202,7 +235,7 @@ export function SupplierDetailPage({ id }: { id: string }) {
   return (
     <Page>
       <PageHeader
-        back={{ to: "/suppliers", label: "Suppliers" }}
+        back={{ to: "/suppliers", label: tr("Suppliers") }}
         title={s.name}
         actions={
           <StatusPill tone={SUPPLIER_STATUS[s.status].tone}>{SUPPLIER_STATUS[s.status].label}</StatusPill>
@@ -214,12 +247,12 @@ export function SupplierDetailPage({ id }: { id: string }) {
             <Section>
               <Facts
                 items={[
-                  { label: "Kind", value: s.kind },
-                  { label: "Materials", value: s.materials.join(", ") || "-" },
-                  { label: "Country", value: s.country ?? "-" },
-                  { label: "Risk", value: RISK_LABEL[s.risk] },
+                  { label: tr("Kind"), value: tr(s.kind) },
+                  { label: tr("Materials"), value: s.materials.join(", ") || "-" },
+                  { label: tr("Country"), value: s.country ?? "-" },
+                  { label: tr("Risk"), value: RISK_LABEL[s.risk] },
                   {
-                    label: "Contact",
+                    label: tr("Contact"),
                     value: s.contact_email ? (
                       <a
                         href={`mailto:${s.contact_email}`}
@@ -231,17 +264,17 @@ export function SupplierDetailPage({ id }: { id: string }) {
                       "-"
                     ),
                   },
-                  { label: "Specification valid until", value: formatDate(s.specification_valid_until) },
-                  { label: "Last assessed", value: formatDate(s.last_assessed_on) },
-                  { label: "Next review", value: formatDate(s.next_review_on) },
+                  { label: tr("Specification valid until"), value: formatDate(s.specification_valid_until) },
+                  { label: tr("Last assessed"), value: formatDate(s.last_assessed_on) },
+                  { label: tr("Next review"), value: formatDate(s.next_review_on) },
                   {
-                    label: "Score",
+                    label: tr("Score"),
                     value:
                       s.score === null ? (
-                        "Not assessed"
+                        tr("Not assessed")
                       ) : (
                         <span className="num">
-                          {s.score} of 40, category {category}
+                          {tr("{score} of 40, category {category}", { score: s.score, category })}
                         </span>
                       ),
                   },
@@ -250,12 +283,12 @@ export function SupplierDetailPage({ id }: { id: string }) {
             </Section>
 
             <Section
-              title="Certificates"
+              title={tr("Certificates")}
               aside={
                 can("records.edit") ? (
                   <Button variant="ghost" size="sm" onClick={() => setSheet("cert")}>
                     <Plus />
-                    Add certificate
+                    {tr("Add certificate")}
                   </Button>
                 ) : null
               }
@@ -275,8 +308,8 @@ export function SupplierDetailPage({ id }: { id: string }) {
                             )}
                           >
                             {st.tone === "bad"
-                              ? `Expired on ${formatDate(c.valid_until)}`
-                              : `Valid until ${formatDate(c.valid_until)}`}
+                              ? tr("Expired on {date}", { date: formatDate(c.valid_until) })
+                              : tr("Valid until {date}", { date: formatDate(c.valid_until) })}
                           </div>
                         </div>
                         <StatusPill tone={st.tone}>{st.label}</StatusPill>
@@ -286,15 +319,15 @@ export function SupplierDetailPage({ id }: { id: string }) {
                 </ul>
               ) : (
                 <EmptyState
-                  title="No certificates on file"
-                  text="Add the supplier's food safety certificate so goods in can check it."
+                  title={tr("No certificates on file")}
+                  text={tr("Add the supplier's food safety certificate so goods in can check it.")}
                 />
               )}
             </Section>
 
             <Section
-              title="Deliveries"
-              aside={deliveries.data?.length ? `${deliveries.data.length} recorded` : undefined}
+              title={tr("Deliveries")}
+              aside={deliveries.data?.length ? tr("{n} recorded", { n: deliveries.data.length }) : undefined}
             >
               {deliveries.data?.length ? (
                 <RecordList>
@@ -305,17 +338,19 @@ export function SupplierDetailPage({ id }: { id: string }) {
                       params={{ id: d.id }}
                       reference={d.number}
                       title={d.material}
-                      meta={[`Batch ${d.batch}`, formatShortDate(d.received_on)].join(", ")}
+                      meta={[tr("Batch {batch}", { batch: d.batch }), formatShortDate(d.received_on)].join(
+                        ", ",
+                      )}
                       status={DELIVERY_STATUS[d.status]}
                     />
                   ))}
                 </RecordList>
               ) : (
-                <p className="text-[14px] text-muted">No deliveries from this supplier yet.</p>
+                <p className="text-[14px] text-muted">{tr("No deliveries from this supplier yet.")}</p>
               )}
             </Section>
 
-            <Section title="Complaints">
+            <Section title={tr("Complaints")}>
               {related.length ? (
                 <RecordList>
                   {related.map((c) => (
@@ -325,48 +360,50 @@ export function SupplierDetailPage({ id }: { id: string }) {
                       params={{ id: c.id }}
                       reference={c.number}
                       title={c.product}
-                      meta={[c.category, formatShortDate(c.received_on)].join(", ")}
+                      meta={[tr(c.category), formatShortDate(c.received_on)].join(", ")}
                       status={COMPLAINT_STATUS[c.status]}
                     />
                   ))}
                 </RecordList>
               ) : (
-                <p className="text-[14px] text-muted">No complaints about this supplier.</p>
+                <p className="text-[14px] text-muted">{tr("No complaints about this supplier.")}</p>
               )}
             </Section>
           </>
         }
         side={
           <>
-            <SideBlock title="Assessment">
+            <SideBlock title={tr("Assessment")}>
               <div className="flex flex-col gap-3">
                 {s.score !== null ? (
                   <div className="flex items-baseline gap-2">
                     <span className="font-display text-[32px] leading-none">{category}</span>
-                    <span className="num text-[14px] text-muted">{s.score} of 40</span>
+                    <span className="num text-[14px] text-muted">
+                      {tr("{score} of 40", { score: s.score })}
+                    </span>
                   </div>
                 ) : (
-                  <p className="text-[14px] text-muted">Not assessed yet.</p>
+                  <p className="text-[14px] text-muted">{tr("Not assessed yet.")}</p>
                 )}
                 {s.next_review_on ? (
                   <p className={cn("text-[14px]", s.next_review_on < today() ? "text-bad" : "text-muted")}>
-                    {s.next_review_on < today() ? "Review overdue since" : "Next review"}{" "}
+                    {s.next_review_on < today() ? tr("Review overdue since") : tr("Next review")}{" "}
                     {formatDate(s.next_review_on)}
                   </p>
                 ) : null}
                 {canApprove ? (
                   <div className="flex flex-col gap-2">
                     <Button variant="secondary" onClick={() => setSheet("assess")}>
-                      Record assessment
+                      {tr("Record assessment")}
                     </Button>
                     <Button variant="secondary" onClick={() => setSheet("status")}>
-                      Change status
+                      {tr("Change status")}
                     </Button>
                   </div>
                 ) : null}
               </div>
             </SideBlock>
-            <SideBlock title="History">
+            <SideBlock title={tr("History")}>
               <AuditTrail table="suppliers" id={s.id} />
             </SideBlock>
           </>
@@ -380,10 +417,30 @@ export function SupplierDetailPage({ id }: { id: string }) {
 }
 
 const CRITERIA = [
-  { key: "quality", label: "Quality of deliveries" },
-  { key: "reliability", label: "Reliability" },
-  { key: "documentation", label: "Documentation up to date" },
-  { key: "communication", label: "Communication" },
+  {
+    key: "quality",
+    get label() {
+      return tr("Quality of deliveries");
+    },
+  },
+  {
+    key: "reliability",
+    get label() {
+      return tr("Reliability");
+    },
+  },
+  {
+    key: "documentation",
+    get label() {
+      return tr("Documentation up to date");
+    },
+  },
+  {
+    key: "communication",
+    get label() {
+      return tr("Communication");
+    },
+  },
 ] as const;
 type Scores = Record<(typeof CRITERIA)[number]["key"], string>;
 
@@ -421,7 +478,7 @@ function AssessmentSheet({
         id: supplier.id,
         patch: { score: total, last_assessed_on: today(), next_review_on: next || null },
       });
-      toast.success(`Assessment recorded, category ${scoreCategory(total)}`);
+      toast.success(tr("Assessment recorded, category {category}", { category: scoreCategory(total) }));
       onOpenChange(false);
     } finally {
       setBusy(false);
@@ -432,15 +489,15 @@ function AssessmentSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Record assessment"
-      description={`Score ${supplier.name} from 0 to 10 on each point.`}
+      title={tr("Record assessment")}
+      description={tr("Score {name} from 0 to 10 on each point.", { name: supplier.name })}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tr("Cancel")}
           </Button>
           <Button disabled={!complete || !next || busy} onClick={submit}>
-            {busy ? "Saving…" : "Save assessment"}
+            {busy ? tr("Saving…") : tr("Save assessment")}
           </Button>
         </>
       }
@@ -467,14 +524,21 @@ function AssessmentSheet({
           ))}
         </div>
         <div className="flex items-baseline justify-between rounded-[var(--radius-control)] bg-background px-4 py-3">
-          <span className="text-[14px] text-muted">Total</span>
+          <span className="text-[14px] text-muted">{tr("Total")}</span>
           <span className="text-[15px]">
-            <span className="num font-medium">{total}</span> <span className="text-muted">of 40</span>
-            {complete ? <span className="ml-2 font-medium">Category {scoreCategory(total)}</span> : null}
+            <span className="num font-medium">{total}</span>{" "}
+            <span className="text-muted">{tr("of {max}", { max: 40 })}</span>
+            {complete ? (
+              <span className="ml-2 font-medium">
+                {tr("Category")} {scoreCategory(total)}
+              </span>
+            ) : null}
           </span>
         </div>
-        <p className="text-[13px] text-muted">Category A from 38, B from 34, C from 30, D below 30.</p>
-        <Field label="Next review" htmlFor="sc-next" required>
+        <p className="text-[13px] text-muted">
+          {tr("Category A from 38, B from 34, C from 30, D below 30.")}
+        </p>
+        <Field label={tr("Next review")} htmlFor="sc-next" required>
           <Input id="sc-next" type="date" value={next} onChange={(e) => setNext(e.target.value)} />
         </Field>
       </div>
@@ -509,7 +573,12 @@ function StatusSheet({
     try {
       const patch: SupplierPatch = { status, status_note: reason.trim() };
       await update.mutateAsync({ id: supplier.id, patch: patch as Partial<Supplier> });
-      toast.success(`${supplier.name} is now ${SUPPLIER_STATUS[status].label.toLowerCase()}`);
+      toast.success(
+        tr("{name} is now {status}", {
+          name: supplier.name,
+          status: SUPPLIER_STATUS[status].label.toLowerCase(),
+        }),
+      );
       onOpenChange(false);
     } finally {
       setBusy(false);
@@ -520,25 +589,25 @@ function StatusSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Change status"
-      description="The reason is kept in the history of this supplier."
+      title={tr("Change status")}
+      description={tr("The reason is kept in the history of this supplier.")}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tr("Cancel")}
           </Button>
           <Button
             variant={status === "blocked" ? "danger" : "primary"}
             disabled={!changed || !reason.trim() || busy}
             onClick={submit}
           >
-            {busy ? "Saving…" : status === "blocked" ? "Block supplier" : "Save status"}
+            {busy ? tr("Saving…") : status === "blocked" ? tr("Block supplier") : tr("Save status")}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2" role="radiogroup" aria-label="Status">
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label={tr("Status")}>
           {STATUS_OPTIONS.map((o) => (
             <button
               key={o.value}
@@ -555,16 +624,18 @@ function StatusSheet({
             >
               <StatusDot tone={SUPPLIER_STATUS[o.value].tone} />
               <span className="flex-1">{o.label}</span>
-              {o.value === supplier.status ? <span className="text-[13px] text-muted">Current</span> : null}
+              {o.value === supplier.status ? (
+                <span className="text-[13px] text-muted">{tr("Current")}</span>
+              ) : null}
             </button>
           ))}
         </div>
-        <Field label="Reason" htmlFor="st-reason" required>
+        <Field label={tr("Reason")} htmlFor="st-reason" required>
           <Textarea
             id="st-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Certificate renewed and audit report received"
+            placeholder={tr("e.g. Certificate renewed and audit report received")}
           />
         </Field>
       </div>
@@ -585,28 +656,28 @@ function CertificateSheet({
   const fields: FieldDef[] = [
     {
       name: "scheme",
-      label: "Scheme",
+      label: tr("Scheme"),
       type: "text",
       required: true,
-      placeholder: "e.g. BRCGS Food 9",
+      placeholder: tr("e.g. BRCGS Food 9"),
       wide: true,
     },
-    { name: "valid_until", label: "Valid until", type: "date", required: true },
+    { name: "valid_until", label: tr("Valid until"), type: "date", required: true },
   ];
   return (
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Add certificate"
+      title={tr("Add certificate")}
       fields={fields}
-      submitLabel="Add certificate"
+      submitLabel={tr("Add certificate")}
       onSubmit={async (v) => {
         const cert: Certificate = { scheme: String(v.scheme).trim(), valid_until: String(v.valid_until) };
         await update.mutateAsync({
           id: supplier.id,
           patch: { certificates: [...(supplier.certificates ?? []), cert] },
         });
-        toast.success(`${cert.scheme} added`);
+        toast.success(tr("{scheme} added", { scheme: cert.scheme }));
       }}
     />
   );

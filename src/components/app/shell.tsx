@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LogOut, RotateCcw, UserRound } from "lucide-react";
+import { Check, Languages, LogOut, RotateCcw, UserRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "@/components/app/wordmark";
@@ -14,6 +14,7 @@ import {
   DropdownSeparator,
   DropdownTrigger,
 } from "@/components/ui/dropdown";
+import { LOCALES, tr } from "@/lib/i18n";
 
 function isActive(pathname: string, to: string) {
   if (to === "/") return pathname === "/";
@@ -65,9 +66,9 @@ function Sidebar({ pathname }: { pathname: string }) {
       </div>
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
         <NavGroup items={primary} pathname={pathname} badge={{ "/agent": open }} />
-        <NavHeading>Records</NavHeading>
+        <NavHeading>{tr("Records")}</NavHeading>
         <NavGroup items={records} pathname={pathname} />
-        <NavHeading>Plan and report</NavHeading>
+        <NavHeading>{tr("Plan and report")}</NavHeading>
         <NavGroup items={plan} pathname={pathname} />
       </nav>
       <div className="border-t border-line px-3 py-3">
@@ -79,7 +80,11 @@ function Sidebar({ pathname }: { pathname: string }) {
 }
 
 function NavHeading({ children }: { children: React.ReactNode }) {
-  return <div className="px-3 pb-1.5 pt-6 text-[11px] font-medium uppercase tracking-[0.08em] text-faint">{children}</div>;
+  return (
+    <div className="px-3 pb-1.5 pt-6 text-[11px] font-medium uppercase tracking-[0.08em] text-faint">
+      {children}
+    </div>
+  );
 }
 
 function NavGroup({
@@ -113,7 +118,11 @@ function NavGroup({
                 strokeWidth={1.75}
               />
               <span className="flex-1">{item.label}</span>
-              {count > 0 ? <span className="num rounded-[5px] bg-bad-tint px-1.5 text-[11.5px] font-semibold text-bad">{count}</span> : null}
+              {count > 0 ? (
+                <span className="num rounded-[5px] bg-bad-tint px-1.5 text-[11.5px] font-semibold text-bad">
+                  {count}
+                </span>
+              ) : null}
             </Link>
           </li>
         );
@@ -123,7 +132,7 @@ function NavGroup({
 }
 
 function UserMenu() {
-  const { me, role, demo, signOut, resetDemo } = useReadySession();
+  const { me, role, demo, signOut, resetDemo, locale, changeLocale } = useReadySession();
   return (
     <Dropdown>
       <DropdownTrigger className="mt-1 flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-left hover:bg-foreground/[0.04]">
@@ -132,20 +141,31 @@ function UserMenu() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] font-medium">{me.full_name}</span>
-          <span className="block truncate text-[12.5px] text-muted">{role?.name}</span>
+          <span className="block truncate text-[12.5px] text-muted">{role ? tr(role.name) : null}</span>
         </span>
       </DropdownTrigger>
       <DropdownContent align="start" side="top" className="w-56">
+        <div className="flex items-center gap-2 px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-muted">
+          <Languages className="size-3.5" />
+          {tr("Language")}
+        </div>
+        {LOCALES.map((l) => (
+          <DropdownItem key={l.value} onSelect={() => void changeLocale(l.value)}>
+            <span className="flex-1">{l.label}</span>
+            {locale === l.value ? <Check className="!text-primary" /> : null}
+          </DropdownItem>
+        ))}
+        <DropdownSeparator />
         <DropdownItem onSelect={() => void signOut()}>
           {demo ? <UserRound /> : <LogOut />}
-          {demo ? "Switch person" : "Sign out"}
+          {demo ? tr("Switch person") : tr("Sign out")}
         </DropdownItem>
         {demo ? (
           <>
             <DropdownSeparator />
             <DropdownItem onSelect={resetDemo}>
               <RotateCcw />
-              Reset demo data
+              {tr("Reset demo data")}
             </DropdownItem>
           </>
         ) : null}
@@ -199,10 +219,12 @@ function TabBar({ pathname }: { pathname: string }) {
 function ModuleOff({ label }: { label: string }) {
   return (
     <main className="mx-auto max-w-md px-6 py-24 text-center">
-      <h1 className="font-display text-[30px]">{label} is switched off</h1>
-      <p className="mt-2 text-muted">An administrator can switch it on in Settings, under Organisation.</p>
+      <h1 className="font-display text-[30px]">{tr("{module} is switched off", { module: label })}</h1>
+      <p className="mt-2 text-muted">
+        {tr("An administrator can switch it on in Settings, under Organisation.")}
+      </p>
       <Link to="/" className="mt-6 inline-block text-primary hover:underline">
-        Go to Today
+        {tr("Go to Today")}
       </Link>
     </main>
   );

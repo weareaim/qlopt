@@ -13,6 +13,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { StatusPill, type Tone } from "@/components/ui/status";
 import { daysFromToday, formatDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { tr, trn } from "@/lib/i18n";
 
 /** Calibration patch with the result and certificate reference. Needs two columns (see report). */
 type CalibrationPatch = Partial<Equipment> & {
@@ -33,18 +34,18 @@ const isDueSoon = (e: Equipment) => {
 
 function calibrationLabel(e: Equipment) {
   const d = dueDays(e);
-  if (d === null) return "No calibration planned";
-  if (d < 0) return `${-d} ${d === -1 ? "day" : "days"} overdue`;
-  if (d === 0) return "Calibration due today";
-  if (d === 1) return "Calibration due tomorrow";
-  return `Calibration due in ${d} days`;
+  if (d === null) return tr("No calibration planned");
+  if (d < 0) return trn(-d, "{n} day overdue", "{n} days overdue");
+  if (d === 0) return tr("Calibration due today");
+  if (d === 1) return tr("Calibration due tomorrow");
+  return tr("Calibration due in {n} days", { n: d });
 }
 
 function calibrationState(e: Equipment): { label: string; tone: Tone } {
-  if (!e.active) return { label: "Out of use", tone: "neutral" };
-  if (isOverdue(e)) return { label: "Overdue", tone: "bad" };
-  if (isDueSoon(e)) return { label: "Due soon", tone: "warn" };
-  return { label: "Calibrated", tone: "good" };
+  if (!e.active) return { label: tr("Out of use"), tone: "neutral" };
+  if (isOverdue(e)) return { label: tr("Overdue"), tone: "bad" };
+  if (isDueSoon(e)) return { label: tr("Due soon"), tone: "warn" };
+  return { label: tr("Calibrated"), tone: "good" };
 }
 
 function nextDue(date: string, months: number) {
@@ -70,18 +71,21 @@ export function EquipmentPage() {
 
   return (
     <Page>
-      <PageHeader title="Equipment" description="Measuring equipment and when it needs calibration." />
+      <PageHeader
+        title={tr("Equipment")}
+        description={tr("Measuring equipment and when it needs calibration.")}
+      />
       <ListToolbar
         query={query}
         onQuery={setQuery}
         filter={filter}
         onFilter={setFilter}
         filters={[
-          { value: "due", label: "Due soon", count: all.filter(isDueSoon).length },
-          { value: "overdue", label: "Overdue", count: all.filter(isOverdue).length },
-          { value: "all", label: "All", count: all.length },
+          { value: "due", label: tr("Due soon"), count: all.filter(isDueSoon).length },
+          { value: "overdue", label: tr("Overdue"), count: all.filter(isOverdue).length },
+          { value: "all", label: tr("All"), count: all.length },
         ]}
-        placeholder="Search equipment"
+        placeholder={tr("Search equipment")}
       />
       {rows.isLoading ? (
         <Loading />
@@ -96,14 +100,14 @@ export function EquipmentPage() {
               title={e.name}
               meta={
                 <>
-                  {[e.kind, e.location, e.tolerance].filter(Boolean).join(", ")}
+                  {[tr(e.kind), e.location, e.tolerance].filter(Boolean).join(", ")}
                   <span
                     className={cn(
                       "block truncate",
                       isOverdue(e) ? "text-bad" : isDueSoon(e) ? "text-warn" : undefined,
                     )}
                   >
-                    {e.active ? calibrationLabel(e) : "Out of use"}
+                    {e.active ? calibrationLabel(e) : tr("Out of use")}
                   </span>
                 </>
               }
@@ -115,12 +119,12 @@ export function EquipmentPage() {
         <EmptyState
           title={
             filter === "overdue"
-              ? "Nothing overdue"
+              ? tr("Nothing overdue")
               : filter === "due"
-                ? "Nothing due in the next 30 days"
-                : "No equipment yet"
+                ? tr("Nothing due in the next 30 days")
+                : tr("No equipment yet")
           }
-          text="Equipment that needs calibration appears here when it is due."
+          text={tr("Equipment that needs calibration appears here when it is due.")}
         />
       )}
     </Page>
@@ -134,7 +138,7 @@ export function EquipmentDetailPage({ id }: { id: string }) {
   const e = q.data;
 
   if (q.isLoading) return <Loading />;
-  if (!e) return <NotFound what="Equipment" back={{ to: "/equipment", label: "Equipment" }} />;
+  if (!e) return <NotFound what={tr("Equipment")} back={{ to: "/equipment", label: tr("Equipment") }} />;
 
   const state = calibrationState(e);
   const extra = e as CalibrationPatch;
@@ -143,7 +147,7 @@ export function EquipmentDetailPage({ id }: { id: string }) {
   return (
     <Page>
       <PageHeader
-        back={{ to: "/equipment", label: "Equipment" }}
+        back={{ to: "/equipment", label: tr("Equipment") }}
         eyebrow={<span className="num">{e.code}</span>}
         title={e.name}
         actions={<StatusPill tone={state.tone}>{state.label}</StatusPill>}
@@ -153,16 +157,16 @@ export function EquipmentDetailPage({ id }: { id: string }) {
           <Section>
             <Facts
               items={[
-                { label: "Kind", value: e.kind },
-                { label: "Location", value: e.location ?? "-" },
-                { label: "Tolerance", value: e.tolerance ?? "-" },
+                { label: tr("Kind"), value: tr(e.kind) },
+                { label: tr("Location"), value: e.location ?? "-" },
+                { label: tr("Tolerance"), value: e.tolerance ?? "-" },
                 {
-                  label: "Calibration interval",
-                  value: `Every ${e.interval_months} ${e.interval_months === 1 ? "month" : "months"}`,
+                  label: tr("Calibration interval"),
+                  value: trn(e.interval_months, "Every month", "Every {n} months"),
                 },
-                { label: "Last calibrated", value: formatDate(e.last_calibrated_on) },
+                { label: tr("Last calibrated"), value: formatDate(e.last_calibrated_on) },
                 {
-                  label: "Next due",
+                  label: tr("Next due"),
                   value: e.next_due_on ? (
                     <span className={isOverdue(e) ? "text-bad" : undefined}>
                       {formatDate(e.next_due_on)} ({calibrationLabel(e).toLowerCase()})
@@ -172,12 +176,17 @@ export function EquipmentDetailPage({ id }: { id: string }) {
                   ),
                 },
                 ...(extra.last_calibration_passed !== undefined
-                  ? [{ label: "Last result", value: extra.last_calibration_passed ? "Passed" : "Failed" }]
+                  ? [
+                      {
+                        label: tr("Last result"),
+                        value: extra.last_calibration_passed ? tr("Passed") : tr("Failed"),
+                      },
+                    ]
                   : []),
                 ...(extra.last_certificate_ref
-                  ? [{ label: "Certificate", value: extra.last_certificate_ref }]
+                  ? [{ label: tr("Certificate"), value: extra.last_certificate_ref }]
                   : []),
-                { label: "In use", value: e.active ? "Yes" : "No" },
+                { label: tr("In use"), value: e.active ? tr("Yes") : tr("No") },
               ]}
             />
           </Section>
@@ -185,19 +194,21 @@ export function EquipmentDetailPage({ id }: { id: string }) {
         side={
           <>
             {can("records.edit") ? (
-              <SideBlock title="Calibration">
+              <SideBlock title={tr("Calibration")}>
                 <div className="flex flex-col gap-2">
                   <p className={cn("mb-1 text-[14px]", isOverdue(e) && "text-bad")}>
-                    {isOverdue(e) ? `Calibration ${calibrationLabel(e)}.` : `${calibrationLabel(e)}.`}
+                    {isOverdue(e)
+                      ? tr("Calibration {label}.", { label: calibrationLabel(e) })
+                      : `${calibrationLabel(e)}.`}
                   </p>
-                  <Button onClick={() => setSheet("calibrate")}>Record calibration</Button>
+                  <Button onClick={() => setSheet("calibrate")}>{tr("Record calibration")}</Button>
                   <Button variant="secondary" onClick={() => setSheet("edit")}>
-                    Edit details
+                    {tr("Edit details")}
                   </Button>
                 </div>
               </SideBlock>
             ) : null}
-            <SideBlock title="History">
+            <SideBlock title={tr("History")}>
               <AuditTrail table="equipment" id={e.id} />
             </SideBlock>
           </>
@@ -232,18 +243,18 @@ function CalibrationSheet({
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fields: FieldDef[] = [
-    { name: "date", label: "Calibrated on", type: "date", required: true },
+    { name: "date", label: tr("Calibrated on"), type: "date", required: true },
     {
       name: "certificate_ref",
-      label: "Certificate reference",
+      label: tr("Certificate reference"),
       type: "text",
       placeholder: "e.g. KAL-2026-118",
     },
     {
       name: "passed",
-      label: "Within tolerance",
+      label: tr("Within tolerance"),
       type: "switch",
-      hint: `Tolerance ${equipment.tolerance ?? "not set"}.`,
+      hint: tr("Tolerance {tolerance}.", { tolerance: equipment.tolerance ?? tr("not set") }),
     },
   ];
   const date = values.date ? String(values.date) : null;
@@ -262,10 +273,11 @@ function CalibrationSheet({
         last_certificate_ref: values.certificate_ref ? String(values.certificate_ref) : null,
       };
       await update.mutateAsync({ id: equipment.id, patch: patch as Partial<Equipment> });
-      if (passed) toast.success(`Calibration recorded, next due ${formatDate(patch.next_due_on)}`);
+      if (passed)
+        toast.success(tr("Calibration recorded, next due {date}", { date: formatDate(patch.next_due_on) }));
       else
         toast.warning(
-          "Calibration recorded as failed. Take the equipment out of use and check recent measurements.",
+          tr("Calibration recorded as failed. Take the equipment out of use and check recent measurements."),
         );
       onOpenChange(false);
     } finally {
@@ -277,15 +289,15 @@ function CalibrationSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Record calibration"
+      title={tr("Record calibration")}
       description={`${equipment.code}, ${equipment.name}`}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tr("Cancel")}
           </Button>
           <Button onClick={submit} disabled={busy}>
-            {busy ? "Saving…" : "Save calibration"}
+            {busy ? tr("Saving…") : tr("Save calibration")}
           </Button>
         </>
       }
@@ -307,8 +319,12 @@ function CalibrationSheet({
       {date ? (
         <p className={cn("mt-5 text-[14px]", passed ? "text-muted" : "text-bad")}>
           {passed
-            ? `Next calibration due ${formatDate(nextDue(date, equipment.interval_months))}.`
-            : "A failed calibration means measurements since the last check may be wrong. Consider a hold and an action."}
+            ? tr("Next calibration due {date}.", {
+                date: formatDate(nextDue(date, equipment.interval_months)),
+              })
+            : tr(
+                "A failed calibration means measurements since the last check may be wrong. Consider a hold and an action.",
+              )}
         </p>
       ) : null}
     </Sheet>
@@ -326,31 +342,31 @@ function EditEquipmentSheet({
 }) {
   const { update } = useTable("equipment");
   const fields: FieldDef[] = [
-    { name: "name", label: "Name", type: "text", required: true, wide: true },
-    { name: "code", label: "Code", type: "text", required: true },
-    { name: "kind", label: "Kind", type: "text", required: true },
-    { name: "location", label: "Location", type: "text" },
-    { name: "tolerance", label: "Tolerance", type: "text" },
+    { name: "name", label: tr("Name"), type: "text", required: true, wide: true },
+    { name: "code", label: tr("Code"), type: "text", required: true },
+    { name: "kind", label: tr("Kind"), type: "text", required: true },
+    { name: "location", label: tr("Location"), type: "text" },
+    { name: "tolerance", label: tr("Tolerance"), type: "text" },
     {
       name: "interval_months",
-      label: "Calibration interval (months)",
+      label: tr("Calibration interval (months)"),
       type: "number",
       required: true,
       step: "1",
     },
-    { name: "next_due_on", label: "Next due", type: "date" },
+    { name: "next_due_on", label: tr("Next due"), type: "date" },
     {
       name: "active",
-      label: "In use",
+      label: tr("In use"),
       type: "switch",
-      hint: "Equipment out of use is not planned for calibration.",
+      hint: tr("Equipment out of use is not planned for calibration."),
     },
   ];
   return (
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Edit equipment"
+      title={tr("Edit equipment")}
       fields={fields}
       initial={{
         name: equipment.name,
@@ -362,10 +378,10 @@ function EditEquipmentSheet({
         next_due_on: equipment.next_due_on,
         active: equipment.active,
       }}
-      submitLabel="Save changes"
+      submitLabel={tr("Save changes")}
       onSubmit={async (v) => {
         await update.mutateAsync({ id: equipment.id, patch: v as Partial<Equipment> });
-        toast.success("Equipment updated");
+        toast.success(tr("Equipment updated"));
       }}
     />
   );

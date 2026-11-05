@@ -16,6 +16,7 @@ import {
   type MonthRange,
   type ReportData,
 } from "./compute";
+import { tr, trn } from "@/lib/i18n";
 
 export function ReportsPage() {
   const { organization } = useReadySession();
@@ -63,13 +64,13 @@ export function ReportsPage() {
     <Page>
       <PageHeader
         eyebrow={organization.name}
-        title="Quality report"
+        title={tr("Quality report")}
         description={`${range.label}${range.running ? `, up to ${formatDate(range.asOf)}` : ""}`}
         actions={
           <>
             <div className="w-full sm:w-48">
               <label htmlFor="report-month" className="sr-only">
-                Month
+                {tr("Month")}
               </label>
               <NativeSelect
                 id="report-month"
@@ -86,7 +87,7 @@ export function ReportsPage() {
             </div>
             <Button variant="secondary" onClick={() => window.print()}>
               <Printer />
-              Print or save as PDF
+              {tr("Print or save as PDF")}
             </Button>
           </>
         }
@@ -102,103 +103,124 @@ function ReportBody({ data, range }: { data: ReportData; range: MonthRange }) {
 
   return (
     <article className="rounded-[var(--radius-panel)] border border-line bg-surface px-5 py-6 md:px-10 md:py-9 print:rounded-none print:border-0 print:p-0">
-      <ReportSection title="Summary" lead={summaryLead(data)}>
+      <ReportSection title={tr("Summary")} lead={summaryLead(data)}>
         <p className="max-w-[68ch] text-[15px] leading-relaxed">{summaryText(data, range)}</p>
       </ReportSection>
 
       <ReportSection
-        title="Quality agent"
+        title={tr("Quality agent")}
         lead={
           agent.total
-            ? `The agent raised ${plural(agent.total, "finding")} and handled ${agent.byAgent} of them itself (${pct(agent.byAgent, agent.total)}%).`
-            : "The agent raised no findings this month."
+            ? tr("The agent raised {findings} and handled {n} of them itself ({pct}%).", {
+                findings: plural(agent.total, "finding"),
+                n: agent.byAgent,
+                pct: pct(agent.byAgent, agent.total),
+              })
+            : tr("The agent raised no findings this month.")
         }
       >
         <Figures
           items={[
             {
-              label: "Critical",
+              label: tr("Critical"),
               value: agent.bySeverity.critical,
               tone: agent.bySeverity.critical ? "bad" : undefined,
             },
-            { label: "Attention", value: agent.bySeverity.warning },
-            { label: "For information", value: agent.bySeverity.info },
-            { label: "Handled by the agent", value: agent.byAgent },
-            { label: "Accepted or resolved by people", value: agent.byPeople },
-            { label: "Still open", value: agent.open },
+            { label: tr("Attention"), value: agent.bySeverity.warning },
+            { label: tr("For information"), value: agent.bySeverity.info },
+            { label: tr("Handled by the agent"), value: agent.byAgent },
+            { label: tr("Accepted or resolved by people"), value: agent.byPeople },
+            { label: tr("Still open"), value: agent.open },
           ]}
         />
       </ReportSection>
 
       <ReportSection
-        title="Actions"
-        lead={`${plural(actions.opened, "action")} opened and ${actions.closed} closed, ${actions.overdue.length} overdue at ${range.running ? "the report date" : "month end"}.`}
+        title={tr("Actions")}
+        lead={tr(
+          range.running
+            ? "{actions} opened and {closed} closed, {overdue} overdue at the report date."
+            : "{actions} opened and {closed} closed, {overdue} overdue at month end.",
+          {
+            actions: plural(actions.opened, "action"),
+            closed: actions.closed,
+            overdue: actions.overdue.length,
+          },
+        )}
       >
         <Figures
           items={[
-            { label: "Opened", value: actions.opened },
-            { label: "Closed", value: actions.closed },
+            { label: tr("Opened"), value: actions.opened },
+            { label: tr("Closed"), value: actions.closed },
             {
-              label: "Overdue",
+              label: tr("Overdue"),
               value: actions.overdue.length,
               tone: actions.overdue.length ? "bad" : undefined,
             },
-            { label: "Average days to close", value: actions.avgDaysToClose ?? "-" },
+            { label: tr("Average days to close"), value: actions.avgDaysToClose ?? "-" },
           ]}
         />
         {actions.overdue.length ? (
           <ItemList
-            title="Overdue"
+            title={tr("Overdue")}
             items={actions.overdue.map((a) => ({
               key: a.id,
               ref: a.number,
               text: a.title,
-              meta: `due ${formatShortDate(a.due_date)}${a.food_safety ? ", food safety" : ""}`,
+              meta: `${tr("due {date}", { date: formatShortDate(a.due_date) })}${a.food_safety ? tr(", food safety") : ""}`,
             }))}
           />
         ) : null}
       </ReportSection>
 
       <ReportSection
-        title="Complaints"
+        title={tr("Complaints")}
         lead={
           complaints.total
-            ? `${plural(complaints.total, "complaint")} received, ${complaints.foodSafety} related to food safety.`
-            : "No complaints were received this month."
+            ? tr("{complaints} received, {n} related to food safety.", {
+                complaints: plural(complaints.total, "complaint"),
+                n: complaints.foodSafety,
+              })
+            : tr("No complaints were received this month.")
         }
       >
         {complaints.total ? <CategoryChart rows={complaints.byCategory} /> : null}
       </ReportSection>
 
       <ReportSection
-        title="Lab results"
+        title={tr("Lab results")}
         lead={
           lab.evaluated
-            ? `${lab.within} of ${plural(lab.evaluated, "lab result")} ${lab.evaluated === 1 ? "was" : "were"} within specification (${pct(lab.within, lab.evaluated)}%).`
-            : "No lab results were evaluated this month."
+            ? trn(
+                lab.evaluated,
+                "{within} of {n} lab result was within specification ({pct}%).",
+                "{within} of {n} lab results were within specification ({pct}%).",
+                { within: lab.within, pct: pct(lab.within, lab.evaluated) },
+              )
+            : tr("No lab results were evaluated this month.")
         }
       >
         <Figures
           items={[
-            { label: "Within specification", value: lab.within },
+            { label: tr("Within specification"), value: lab.within },
             {
-              label: "Out of specification",
+              label: tr("Out of specification"),
               value: lab.outOfSpec.length,
               tone: lab.outOfSpec.length ? "bad" : undefined,
             },
-            { label: "Still to evaluate", value: lab.pending },
+            { label: tr("Still to evaluate"), value: lab.pending },
           ]}
         />
         {lab.outOfSpec.length ? (
           <ItemList
-            title="Out of specification"
+            title={tr("Out of specification")}
             items={lab.outOfSpec.map((l) => ({
               key: l.id,
               ref: l.number,
               text: l.product,
               meta: [
-                l.batch ? `batch ${l.batch}` : null,
-                `sampled ${formatShortDate(l.sampled_on)}`,
+                l.batch ? tr("batch {batch}", { batch: l.batch }) : null,
+                tr("sampled {date}", { date: formatShortDate(l.sampled_on) }),
                 l.laboratory,
               ]
                 .filter(Boolean)
@@ -209,37 +231,45 @@ function ReportBody({ data, range }: { data: ReportData; range: MonthRange }) {
       </ReportSection>
 
       <ReportSection
-        title="HACCP monitoring"
+        title={tr("HACCP monitoring")}
         lead={
           haccp.expected
-            ? `${haccp.recorded} of ${haccp.expected} expected monitoring records were made (${haccpShare}%), with ${plural(haccp.deviations.length, "deviation")}.`
-            : "No monitoring records were made this month."
+            ? tr(
+                "{recorded} of {expected} expected monitoring records were made ({pct}%), with {deviations}.",
+                {
+                  recorded: haccp.recorded,
+                  expected: haccp.expected,
+                  pct: haccpShare,
+                  deviations: plural(haccp.deviations.length, "deviation"),
+                },
+              )
+            : tr("No monitoring records were made this month.")
         }
       >
         <Figures
           items={[
-            { label: "Recorded", value: haccp.recorded },
-            { label: "Expected", value: haccp.expected },
-            { label: "Production days", value: haccp.days },
+            { label: tr("Recorded"), value: haccp.recorded },
+            { label: tr("Expected"), value: haccp.expected },
+            { label: tr("Production days"), value: haccp.days },
             {
-              label: "Deviations",
+              label: tr("Deviations"),
               value: haccp.deviations.length,
               tone: haccp.deviations.length ? "bad" : undefined,
             },
           ]}
         />
         <p className="mt-3 text-[13px] text-muted">
-          Expected is the required frequency per day times the days with any records.
+          {tr("Expected is the required frequency per day times the days with any records.")}
         </p>
         {haccp.deviations.length ? (
           <ItemList
-            title="Deviations"
+            title={tr("Deviations")}
             items={haccp.deviations.map(({ measurement: m, point: cp }) => ({
               key: m.id,
               ref: cp.code,
-              text: `${cp.name}, batch ${m.batch}`,
+              text: tr("{name}, batch {batch}", { name: cp.name, batch: m.batch }),
               meta: [
-                m.value !== null ? `${m.value} ${cp.unit ?? ""}`.trim() : "failed",
+                m.value !== null ? `${m.value} ${cp.unit ?? ""}`.trim() : tr("failed"),
                 formatShortDate(m.measured_at.slice(0, 10)),
                 m.measured_by,
               ].join(", "),
@@ -249,43 +279,53 @@ function ReportBody({ data, range }: { data: ReportData; range: MonthRange }) {
       </ReportSection>
 
       <ReportSection
-        title="Suppliers and equipment"
-        lead={`${suppliers.expired.length ? `${plural(suppliers.expired.length, "supplier certificate")} ${suppliers.expired.length === 1 ? "has" : "have"} expired, ` : ""}${plural(suppliers.expiring.length, "supplier certificate")} ${suppliers.expiring.length === 1 ? "expires" : "expire"} in the next 60 days and ${plural(equipment.overdue.length, "calibration")} ${equipment.overdue.length === 1 ? "is" : "are"} overdue.`}
+        title={tr("Suppliers and equipment")}
+        lead={`${
+          suppliers.expired.length
+            ? trn(
+                suppliers.expired.length,
+                "{n} supplier certificate has expired, ",
+                "{n} supplier certificates have expired, ",
+              )
+            : ""
+        }${trn(suppliers.expiring.length, "{n} supplier certificate expires in the next 60 days", "{n} supplier certificates expire in the next 60 days")}${trn(equipment.overdue.length, " and {n} calibration is overdue.", " and {n} calibrations are overdue.")}`}
         last
       >
         {suppliers.expired.length ? (
           <ItemList
-            title="Certificates expired"
+            title={tr("Certificates expired")}
             items={suppliers.expired.map((c) => ({
               key: `x-${c.supplier.id}-${c.scheme}`,
               text: c.supplier.name,
-              meta: `${c.scheme}, expired ${formatDate(c.valid_until)}`,
+              meta: tr("{scheme}, expired {date}", { scheme: c.scheme, date: formatDate(c.valid_until) }),
             }))}
           />
         ) : null}
         {suppliers.expiring.length ? (
           <ItemList
-            title="Certificates expiring"
+            title={tr("Certificates expiring")}
             items={suppliers.expiring.map((c) => ({
               key: `${c.supplier.id}-${c.scheme}`,
               text: c.supplier.name,
-              meta: `${c.scheme}, valid until ${formatDate(c.valid_until)}`,
+              meta: tr("{scheme}, valid until {date}", { scheme: c.scheme, date: formatDate(c.valid_until) }),
             }))}
           />
         ) : null}
         {equipment.overdue.length ? (
           <ItemList
-            title="Calibrations overdue"
+            title={tr("Calibrations overdue")}
             items={equipment.overdue.map((e) => ({
               key: e.id,
               ref: e.code,
               text: e.name,
-              meta: [`due ${formatDate(e.next_due_on)}`, e.location].filter(Boolean).join(", "),
+              meta: [tr("due {date}", { date: formatDate(e.next_due_on) }), e.location]
+                .filter(Boolean)
+                .join(", "),
             }))}
           />
         ) : null}
         {!suppliers.expiring.length && !suppliers.expired.length && !equipment.overdue.length ? (
-          <p className="text-[14px] text-muted">Nothing to follow up.</p>
+          <p className="text-[14px] text-muted">{tr("Nothing to follow up.")}</p>
         ) : null}
       </ReportSection>
     </article>
@@ -301,38 +341,60 @@ function summaryLead(d: ReportData) {
     d.suppliers.expiring.length +
     d.suppliers.expired.length;
   return open
-    ? `${plural(open, "point")} need${open === 1 ? "s" : ""} follow-up.`
-    : "Nothing needs follow-up.";
+    ? trn(open, "{n} point needs follow-up.", "{n} points need follow-up.")
+    : tr("Nothing needs follow-up.");
 }
 
 function summaryText(d: ReportData, r: MonthRange) {
   const parts: string[] = [];
   parts.push(
-    `In ${r.label} the team received ${plural(d.complaints.total, "complaint")}${d.complaints.total ? ` (${d.complaints.foodSafety} related to food safety)` : ""}, opened ${plural(d.actions.opened, "action")} and closed ${d.actions.closed}.`,
+    tr(
+      d.complaints.total
+        ? "In {month} the team received {complaints} ({foodSafety} related to food safety), opened {actions} and closed {closed}."
+        : "In {month} the team received {complaints}, opened {actions} and closed {closed}.",
+      {
+        month: r.label,
+        complaints: plural(d.complaints.total, "complaint"),
+        foodSafety: d.complaints.foodSafety,
+        actions: plural(d.actions.opened, "action"),
+        closed: d.actions.closed,
+      },
+    ),
   );
   if (d.lab.evaluated)
-    parts.push(`${d.lab.within} of ${d.lab.evaluated} lab results were within specification.`);
+    parts.push(
+      tr("{within} of {n} lab results were within specification.", {
+        within: d.lab.within,
+        n: d.lab.evaluated,
+      }),
+    );
   if (d.haccp.expected)
     parts.push(
-      `HACCP monitoring reached ${pct(d.haccp.recorded, d.haccp.expected)}% of the required records, with ${plural(d.haccp.deviations.length, "deviation")}.`,
+      tr("HACCP monitoring reached {pct}% of the required records, with {deviations}.", {
+        pct: pct(d.haccp.recorded, d.haccp.expected),
+        deviations: plural(d.haccp.deviations.length, "deviation"),
+      }),
     );
   if (d.agent.total)
     parts.push(
-      `The quality agent raised ${plural(d.agent.total, "finding")}, of which it handled ${d.agent.byAgent} itself.`,
+      tr("The quality agent raised {findings}, of which it handled {n} itself.", {
+        findings: plural(d.agent.total, "finding"),
+        n: d.agent.byAgent,
+      }),
     );
   const follow: string[] = [];
   if (d.actions.overdue.length) follow.push(plural(d.actions.overdue.length, "overdue action"));
   if (d.equipment.overdue.length) follow.push(plural(d.equipment.overdue.length, "overdue calibration"));
   if (d.suppliers.expired.length) follow.push(plural(d.suppliers.expired.length, "expired certificate"));
   if (d.suppliers.expiring.length) follow.push(plural(d.suppliers.expiring.length, "expiring certificate"));
-  if (follow.length) parts.push(`To follow up: ${joinAnd(follow)}.`);
+  if (follow.length) parts.push(tr("To follow up: {items}.", { items: joinAnd(follow) }));
   return parts.join(" ");
 }
 
 function joinAnd(items: string[]) {
   return items.length < 2
     ? items.join("")
-    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+    : `${items.slice(0, -1).join(", ")}${tr(" and ")}${items[items.length - 1]}`;
 }
 
 function ReportSection({
@@ -410,7 +472,7 @@ function CategoryChart({ rows }: { rows: { label: string; count: number }[] }) {
     <figure>
       <svg
         role="img"
-        aria-label={`Complaints by category: ${rows.map((r) => `${r.label} ${r.count}`).join(", ")}`}
+        aria-label={`${tr("Complaints by category")}: ${rows.map((r) => `${tr(r.label)} ${r.count}`).join(", ")}`}
         width="100%"
         height={rows.length * rowH}
         className="block overflow-visible text-[13.5px]"
@@ -421,7 +483,7 @@ function CategoryChart({ rows }: { rows: { label: string; count: number }[] }) {
           return (
             <g key={r.label}>
               <text x="0" y={y + 14} fill="var(--ink)">
-                {r.label}
+                {tr(r.label)}
               </text>
               <text
                 x="100%"
@@ -445,7 +507,7 @@ function CategoryChart({ rows }: { rows: { label: string; count: number }[] }) {
           );
         })}
       </svg>
-      <figcaption className="sr-only">Complaints by category</figcaption>
+      <figcaption className="sr-only">{tr("Complaints by category")}</figcaption>
     </figure>
   );
 }

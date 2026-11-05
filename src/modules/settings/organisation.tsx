@@ -8,10 +8,11 @@ import { PLAN, PRIMARY, RECORDS } from "@/app/nav";
 import { Section } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input, NativeSelect } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { ReadOnlyNote, RowList } from "./parts";
+import { LOCALES, tr, type Locale } from "@/lib/i18n";
 
 export const STANDARDS = ["IFS Food 8", "BRCGS Food 9", "FSSC 22000", "ISO 22000", "Organic"];
 
@@ -34,7 +35,7 @@ export function OrganisationTab() {
 
   const save = async () => {
     if (!draft.name.trim()) {
-      toast.error("Add the organisation name");
+      toast.error(tr("Add the organisation name"));
       return;
     }
     setBusy(true);
@@ -50,10 +51,11 @@ export function OrganisationTab() {
             .filter(Boolean),
           standards: draft.standards,
           modules: draft.modules,
+          language: draft.language,
         } satisfies Partial<Organization>,
       });
       await refresh();
-      toast.success("Organisation saved");
+      toast.success(tr("Organisation saved"));
     } finally {
       setBusy(false);
     }
@@ -68,11 +70,11 @@ export function OrganisationTab() {
   return (
     <div className="max-w-[720px]">
       {!editable ? (
-        <ReadOnlyNote>Only people who manage organisation settings can change this.</ReadOnlyNote>
+        <ReadOnlyNote>{tr("Only people who manage organisation settings can change this.")}</ReadOnlyNote>
       ) : null}
-      <Section title="Details">
+      <Section title={tr("Details")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Name" htmlFor="org-name" required>
+          <Field label={tr("Name")} htmlFor="org-name" required>
             <Input
               id="org-name"
               disabled={!editable}
@@ -80,7 +82,7 @@ export function OrganisationTab() {
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             />
           </Field>
-          <Field label="Legal name" htmlFor="org-legal">
+          <Field label={tr("Legal name")} htmlFor="org-legal">
             <Input
               id="org-legal"
               disabled={!editable}
@@ -89,9 +91,9 @@ export function OrganisationTab() {
             />
           </Field>
           <Field
-            label="Sites"
+            label={tr("Sites")}
             htmlFor="org-sites"
-            hint="Separate sites with commas."
+            hint={tr("Separate sites with commas.")}
             className="sm:col-span-2"
           >
             <Input
@@ -104,7 +106,32 @@ export function OrganisationTab() {
         </div>
       </Section>
 
-      <Section title="Standards in scope">
+      <Section title={tr("Language")}>
+        <Field
+          label={tr("Organisation language")}
+          htmlFor="org-language"
+          hint={tr(
+            "The quality agent writes its findings in this language, and new people start in it. Everyone can still choose their own language in the account menu.",
+          )}
+        >
+          <div className="sm:max-w-[260px]">
+            <NativeSelect
+              id="org-language"
+              disabled={!editable}
+              value={draft.language}
+              onChange={(e) => setDraft({ ...draft, language: e.target.value as Locale })}
+            >
+              {LOCALES.map((l) => (
+                <option key={l.value} value={l.value}>
+                  {l.label}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        </Field>
+      </Section>
+
+      <Section title={tr("Standards in scope")}>
         <div className="flex flex-wrap gap-2">
           {STANDARDS.map((s) => {
             const on = draft.standards.includes(s);
@@ -124,14 +151,14 @@ export function OrganisationTab() {
                 )}
               >
                 {on ? <Check className="size-4" /> : null}
-                {s}
+                {tr(s)}
               </button>
             );
           })}
         </div>
       </Section>
 
-      <Section title="Modules" aside="Off hides it from the menu">
+      <Section title={tr("Modules")} aside={tr("Off hides it from the menu")}>
         <RowList>
           {MODULES.map((m) => (
             <li key={m.module} className="flex items-center justify-between gap-4 px-4 py-3 md:px-5">
@@ -153,11 +180,11 @@ export function OrganisationTab() {
       {editable ? (
         <div className="mt-6 flex items-center gap-3">
           <Button onClick={save} disabled={busy || !dirty}>
-            {busy ? "Saving…" : "Save organisation"}
+            {busy ? tr("Saving…") : tr("Save organisation")}
           </Button>
           {dirty ? (
             <Button variant="quiet" onClick={() => setDraft(toDraft(organization))}>
-              Discard changes
+              {tr("Discard changes")}
             </Button>
           ) : null}
         </div>
@@ -173,5 +200,6 @@ function toDraft(o: Organization) {
     sites: (o.sites ?? []).join(", "),
     standards: [...(o.standards ?? [])],
     modules: { ...o.modules },
+    language: o.language ?? "en",
   };
 }

@@ -39,7 +39,7 @@ describe("lab value parsing", () => {
     expect(parseLabValue("cloudy").kind).toBe("unknown");
   });
 
-  it("evaluates against maximum and absence criteria", () => {
+  it("evaluates with maximum and absence criteria", () => {
     const max = { parameter: "E", unit: "cfu/g", max: 100, min: null, absent: false };
     expect(evaluateParameter("<10", max)).toBe("pass");
     expect(evaluateParameter("100", max)).toBe("pass");

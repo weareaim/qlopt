@@ -11,16 +11,18 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { ReadOnlyNote, RowList, TabIntro } from "./parts";
+import { tr } from "@/lib/i18n";
 
 const fmt = (n: number) => n.toLocaleString("en", { maximumFractionDigits: 3 });
 
 export function describeParameter(p: LimitParameter) {
-  if (p.absent) return `absent${p.unit ? ` in ${p.unit}` : ""}`;
+  if (p.absent) return p.unit ? tr("absent in {unit}", { unit: p.unit }) : tr("absent");
   const u = p.unit ? ` ${p.unit}` : "";
-  if (p.min !== null && p.max !== null) return `${fmt(p.min)} to ${fmt(p.max)}${u}`;
-  if (p.max !== null) return `at most ${fmt(p.max)}${u}`;
-  if (p.min !== null) return `at least ${fmt(p.min)}${u}`;
-  return "no limit";
+  if (p.min !== null && p.max !== null)
+    return `${tr("{from} to {to}", { from: fmt(p.min), to: fmt(p.max) })}${u}`;
+  if (p.max !== null) return `${tr("at most {value}", { value: fmt(p.max) })}${u}`;
+  if (p.min !== null) return `${tr("at least {value}", { value: fmt(p.min) })}${u}`;
+  return tr("no limit");
 }
 
 export function SpecificationsTab() {
@@ -33,16 +35,18 @@ export function SpecificationsTab() {
   return (
     <div className="max-w-[720px]">
       {!editable ? (
-        <ReadOnlyNote>Only people who manage the HACCP register can change specifications.</ReadOnlyNote>
+        <ReadOnlyNote>
+          {tr("Only people who manage the HACCP register can change specifications.")}
+        </ReadOnlyNote>
       ) : null}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <TabIntro>
-          Limit sets that lab results are checked against, one per product or material group.
+          {tr("Limit sets that lab results are compared with, one per product or material group.")}
         </TabIntro>
         {editable ? (
           <Button className="shrink-0 self-start" onClick={() => setOpen("new")}>
             <Plus />
-            New limit set
+            {tr("New limit set")}
           </Button>
         ) : null}
       </div>
@@ -59,9 +63,10 @@ export function SpecificationsTab() {
               >
                 <span className="text-[15px] font-medium">{s.name}</span>
                 <span className="line-clamp-2 text-[13.5px] text-muted">
-                  {[s.sample_type, ...s.parameters.map((p) => `${p.parameter} ${describeParameter(p)}`)].join(
-                    ", ",
-                  )}
+                  {[
+                    tr(s.sample_type),
+                    ...s.parameters.map((p) => `${p.parameter} ${describeParameter(p)}`),
+                  ].join(", ")}
                 </span>
               </button>
             </li>
@@ -69,8 +74,8 @@ export function SpecificationsTab() {
         </RowList>
       ) : (
         <EmptyState
-          title="No limit sets yet"
-          text="Add a limit set so lab results can be checked automatically."
+          title={tr("No limit sets yet")}
+          text={tr("Add a limit set so lab results can be checked automatically.")}
         />
       )}
       <LimitSetSheet value={open} editable={editable} onClose={() => setOpen(null)} />
@@ -118,16 +123,19 @@ function LimitSetSheet({
     const clean = params
       .filter((p) => p.parameter.trim())
       .map((p) => ({ ...p, parameter: p.parameter.trim(), unit: p.unit.trim() }));
-    if (!name.trim()) return void toast.error("Give the limit set a name");
-    if (!clean.length) return void toast.error("Add at least one parameter");
+    if (!name.trim()) return void toast.error(tr("Give the limit set a name"));
+    if (!clean.length) return void toast.error(tr("Add at least one parameter"));
     const bad = clean.find((p) => !p.absent && p.min !== null && p.max !== null && p.min > p.max);
-    if (bad) return void toast.error(`${bad.parameter}: the minimum is above the maximum`);
+    if (bad)
+      return void toast.error(
+        tr("{parameter}: the minimum is above the maximum", { parameter: bad.parameter }),
+      );
     setBusy(true);
     try {
       const patch = { name: name.trim(), sample_type: sampleType, parameters: clean };
       if (isNew) await insert.mutateAsync(patch);
       else if (value) await update.mutateAsync({ id: value.id, patch });
-      toast.success(isNew ? "Limit set added" : "Limit set saved");
+      toast.success(isNew ? tr("Limit set added") : tr("Limit set saved"));
       onClose();
     } finally {
       setBusy(false);
@@ -144,25 +152,25 @@ function LimitSetSheet({
       open={value !== null}
       onOpenChange={(o) => !o && onClose()}
       wide
-      title={isNew ? "New limit set" : editable ? "Edit limit set" : "Limit set"}
+      title={isNew ? tr("New limit set") : editable ? tr("Edit limit set") : tr("Limit set")}
       footer={
         editable ? (
           <>
             <Button variant="secondary" onClick={onClose}>
-              Cancel
+              {tr("Cancel")}
             </Button>
             <Button onClick={save} disabled={busy}>
-              {busy ? "Saving…" : isNew ? "Add limit set" : "Save limit set"}
+              {busy ? tr("Saving…") : isNew ? tr("Add limit set") : tr("Save limit set")}
             </Button>
           </>
         ) : undefined
       }
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Name" htmlFor="ls-name" required>
+        <Field label={tr("Name")} htmlFor="ls-name" required>
           <Input id="ls-name" disabled={!editable} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label="Sample type" htmlFor="ls-type">
+        <Field label={tr("Sample type")} htmlFor="ls-type">
           <NativeSelect
             id="ls-type"
             disabled={!editable}
@@ -178,21 +186,21 @@ function LimitSetSheet({
         </Field>
       </div>
 
-      <h3 className="mb-2 mt-6 text-[14px] font-medium">Parameters</h3>
+      <h3 className="mb-2 mt-6 text-[14px] font-medium">{tr("Parameters")}</h3>
       <div className="flex flex-col gap-3">
         {params.map((p, i) => (
           <div key={i} className="rounded-[var(--radius-control)] border border-line p-3">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1.6fr_1fr_0.8fr_0.8fr]">
-              <Field label="Parameter" htmlFor={`p-${i}-name`} className="col-span-2 sm:col-span-1">
+              <Field label={tr("Parameter")} htmlFor={`p-${i}-name`} className="col-span-2 sm:col-span-1">
                 <Input
                   id={`p-${i}-name`}
                   disabled={!editable}
                   value={p.parameter}
-                  placeholder="e.g. Listeria monocytogenes"
+                  placeholder={tr("e.g. Listeria monocytogenes")}
                   onChange={(e) => setParam(i, { parameter: e.target.value })}
                 />
               </Field>
-              <Field label="Unit" htmlFor={`p-${i}-unit`} className="col-span-2 sm:col-span-1">
+              <Field label={tr("Unit")} htmlFor={`p-${i}-unit`} className="col-span-2 sm:col-span-1">
                 <Input
                   id={`p-${i}-unit`}
                   disabled={!editable}
@@ -201,7 +209,7 @@ function LimitSetSheet({
                   onChange={(e) => setParam(i, { unit: e.target.value })}
                 />
               </Field>
-              <Field label="Minimum" htmlFor={`p-${i}-min`}>
+              <Field label={tr("Minimum")} htmlFor={`p-${i}-min`}>
                 <NumberInput
                   id={`p-${i}-min`}
                   disabled={!editable || p.absent}
@@ -209,7 +217,7 @@ function LimitSetSheet({
                   onChange={(min) => setParam(i, { min })}
                 />
               </Field>
-              <Field label="Maximum" htmlFor={`p-${i}-max`}>
+              <Field label={tr("Maximum")} htmlFor={`p-${i}-max`}>
                 <NumberInput
                   id={`p-${i}-max`}
                   disabled={!editable || p.absent}
@@ -227,7 +235,7 @@ function LimitSetSheet({
                     setParam(i, absent ? { absent, min: null, max: null } : { absent })
                   }
                 />
-                Must be absent
+                {tr("Must be absent")}
               </label>
               {editable ? (
                 <Button
@@ -236,7 +244,7 @@ function LimitSetSheet({
                   onClick={() => setParams((ps) => ps.filter((_, j) => j !== i))}
                 >
                   <Trash2 />
-                  Remove
+                  {tr("Remove")}
                 </Button>
               ) : (
                 <span className="num text-[13.5px] text-muted">{describeParameter(p)}</span>
@@ -248,7 +256,7 @@ function LimitSetSheet({
       {editable ? (
         <Button variant="secondary" className="mt-3" onClick={() => setParams((ps) => [...ps, emptyParam()])}>
           <Plus />
-          Add parameter
+          {tr("Add parameter")}
         </Button>
       ) : null}
     </Sheet>

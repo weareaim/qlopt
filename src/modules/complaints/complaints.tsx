@@ -16,12 +16,33 @@ import { NativeSelect, Textarea } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status";
 import { dueLabel, formatDate, today } from "@/lib/format";
 import { NewActionSheet } from "@/modules/actions/actions";
+import { tr } from "@/lib/i18n";
 
 const KIND_OPTIONS: { value: Complaint["kind"]; label: string }[] = [
-  { value: "customer", label: "Customer" },
-  { value: "consumer", label: "Consumer" },
-  { value: "supplier", label: "Supplier" },
-  { value: "internal", label: "Internal" },
+  {
+    value: "customer",
+    get label() {
+      return tr("Customer");
+    },
+  },
+  {
+    value: "consumer",
+    get label() {
+      return tr("Consumer");
+    },
+  },
+  {
+    value: "supplier",
+    get label() {
+      return tr("Supplier");
+    },
+  },
+  {
+    value: "internal",
+    get label() {
+      return tr("Internal");
+    },
+  },
 ];
 const kindLabel = (k: Complaint["kind"]) => KIND_OPTIONS.find((o) => o.value === k)?.label ?? k;
 
@@ -54,13 +75,15 @@ export function ComplaintsPage() {
   return (
     <Page>
       <PageHeader
-        title="Complaints"
-        description="Complaints from customers, consumers, suppliers and your own team, investigated to a root cause."
+        title={tr("Complaints")}
+        description={tr(
+          "Complaints from customers, consumers, suppliers and your own team, investigated to a root cause.",
+        )}
         actions={
           can("records.edit") ? (
             <Button onClick={() => setCreating(true)}>
               <Plus />
-              New complaint
+              {tr("New complaint")}
             </Button>
           ) : null
         }
@@ -71,12 +94,16 @@ export function ComplaintsPage() {
         filter={filter}
         onFilter={setFilter}
         filters={[
-          { value: "new", label: "New", count: all.filter(groups.new).length },
-          { value: "investigating", label: "Investigating", count: all.filter(groups.investigating).length },
-          { value: "closed", label: "Closed", count: all.filter(groups.closed).length },
-          { value: "all", label: "All", count: all.length },
+          { value: "new", label: tr("New"), count: all.filter(groups.new).length },
+          {
+            value: "investigating",
+            label: tr("Investigating"),
+            count: all.filter(groups.investigating).length,
+          },
+          { value: "closed", label: tr("Closed"), count: all.filter(groups.closed).length },
+          { value: "all", label: tr("All"), count: all.length },
         ]}
-        placeholder="Search complaints"
+        placeholder={tr("Search complaints")}
       />
       {rows.isLoading ? (
         <Loading />
@@ -91,9 +118,9 @@ export function ComplaintsPage() {
               title={c.product}
               meta={[
                 kindLabel(c.kind),
-                c.category,
-                `Received ${formatDate(c.received_on)}`,
-                c.food_safety ? "Food safety" : null,
+                tr(c.category),
+                tr("Received {date}", { date: formatDate(c.received_on) }),
+                c.food_safety ? tr("Food safety") : null,
               ]
                 .filter(Boolean)
                 .join(", ")}
@@ -103,7 +130,10 @@ export function ComplaintsPage() {
           ))}
         </RecordList>
       ) : (
-        <EmptyState title="No complaints here" text="Complaints you register will appear in this list." />
+        <EmptyState
+          title={tr("No complaints here")}
+          text={tr("Complaints you register will appear in this list.")}
+        />
       )}
       <NewComplaintSheet open={creating} onOpenChange={setCreating} />
     </Page>
@@ -116,32 +146,32 @@ function NewComplaintSheet({ open, onOpenChange }: { open: boolean; onOpenChange
   const { insert } = useTable("complaints");
   const navigate = useNavigate();
   const fields: FieldDef[] = [
-    { name: "received_on", label: "Received on", type: "date", required: true },
-    { name: "kind", label: "From", type: "select", options: KIND_OPTIONS, required: true },
-    { name: "category", label: "Category", type: "select", options: categories, required: true },
-    { name: "product", label: "Product", type: "text", required: true },
-    { name: "batch", label: "Batch", type: "text", placeholder: "e.g. B-1025-03" },
-    { name: "party", label: "Customer or supplier", type: "text" },
-    { name: "description", label: "What was reported", type: "textarea", required: true },
-    { name: "handler_id", label: "Handler", type: "select", options },
+    { name: "received_on", label: tr("Received on"), type: "date", required: true },
+    { name: "kind", label: tr("From"), type: "select", options: KIND_OPTIONS, required: true },
+    { name: "category", label: tr("Category"), type: "select", options: categories, required: true },
+    { name: "product", label: tr("Product"), type: "text", required: true },
+    { name: "batch", label: tr("Batch"), type: "text", placeholder: "e.g. B-1025-03" },
+    { name: "party", label: tr("Customer or supplier"), type: "text" },
+    { name: "description", label: tr("What was reported"), type: "textarea", required: true },
+    { name: "handler_id", label: tr("Handler"), type: "select", options },
     {
       name: "food_safety",
-      label: "Food safety related",
+      label: tr("Food safety related"),
       type: "switch",
-      hint: "Requires a root cause before it can be closed.",
+      hint: tr("Requires a root cause before it can be closed."),
     },
   ];
   return (
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="New complaint"
+      title={tr("New complaint")}
       fields={fields}
       initial={{ received_on: today(), kind: "customer", food_safety: false }}
-      submitLabel="Register complaint"
+      submitLabel={tr("Register complaint")}
       onSubmit={async (v) => {
         const row = await insert.mutateAsync({ ...(v as Partial<Complaint>), status: "new" });
-        toast.success(`${row.number} registered`);
+        toast.success(tr("{number} registered", { number: row.number }));
         void navigate({ to: "/complaints/$id", params: { id: row.id } });
       }}
     />
@@ -172,7 +202,7 @@ export function ComplaintDetailPage({ id }: { id: string }) {
   }, [c?.id, c?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (q.isLoading) return <Loading />;
-  if (!c) return <NotFound what="Complaint" back={{ to: "/complaints", label: "Complaints" }} />;
+  if (!c) return <NotFound what={tr("Complaint")} back={{ to: "/complaints", label: tr("Complaints") }} />;
 
   const canEdit = can("records.edit");
   const editable = c.status === "investigating" && canEdit;
@@ -180,8 +210,8 @@ export function ComplaintDetailPage({ id }: { id: string }) {
   const isSubmitter = c.submitted_by === me.full_name;
   const canReview = c.status === "in_review" && can("actions.verify") && !isHandler && !isSubmitter;
   const missing: string[] = [];
-  if (!draft.action_taken.trim()) missing.push("the action taken");
-  if (c.food_safety && !draft.root_cause.trim()) missing.push("the root cause");
+  if (!draft.action_taken.trim()) missing.push(tr("the action taken"));
+  if (c.food_safety && !draft.root_cause.trim()) missing.push(tr("the root cause"));
 
   const save = async (patch: Partial<Complaint>, message: string) => {
     await update.mutateAsync({ id: c.id, patch });
@@ -194,7 +224,7 @@ export function ComplaintDetailPage({ id }: { id: string }) {
   return (
     <Page>
       <PageHeader
-        back={{ to: "/complaints", label: "Complaints" }}
+        back={{ to: "/complaints", label: tr("Complaints") }}
         eyebrow={<span className="num">{c.number}</span>}
         title={c.product}
         actions={
@@ -207,14 +237,17 @@ export function ComplaintDetailPage({ id }: { id: string }) {
             <Section>
               <Facts
                 items={[
-                  { label: "Received", value: formatDate(c.received_on) },
-                  { label: "Kind", value: kindLabel(c.kind) },
-                  { label: "Customer or supplier", value: c.party ?? "-" },
-                  { label: "Category", value: c.category },
-                  { label: "Batch", value: c.batch ?? "-" },
-                  { label: "Handler", value: c.handler_id ? nameOf(c.handler_id) : "Not assigned" },
-                  { label: "Food safety", value: c.food_safety ? "Yes, root cause required" : "No" },
-                  { label: "What was reported", value: c.description, wide: true },
+                  { label: tr("Received"), value: formatDate(c.received_on) },
+                  { label: tr("Kind"), value: kindLabel(c.kind) },
+                  { label: tr("Customer or supplier"), value: c.party ?? "-" },
+                  { label: tr("Category"), value: tr(c.category) },
+                  { label: tr("Batch"), value: c.batch ?? "-" },
+                  { label: tr("Handler"), value: c.handler_id ? nameOf(c.handler_id) : tr("Not assigned") },
+                  {
+                    label: tr("Food safety"),
+                    value: c.food_safety ? tr("Yes, root cause required") : tr("No"),
+                  },
+                  { label: tr("What was reported"), value: c.description, wide: true },
                 ]}
               />
             </Section>
@@ -222,27 +255,29 @@ export function ComplaintDetailPage({ id }: { id: string }) {
             {canEdit && c.status !== "closed" ? (
               <div className="mt-6 flex flex-wrap gap-2">
                 <Button variant="secondary" onClick={() => setCreatingAction(true)}>
-                  Create action
+                  {tr("Create action")}
                 </Button>
                 <Button variant="secondary" onClick={() => setPlacingHold(true)}>
-                  Place batch on hold
+                  {tr("Place batch on hold")}
                 </Button>
               </div>
             ) : null}
 
-            <Section title="Investigation">
+            <Section title={tr("Investigation")}>
               {c.status === "new" ? (
                 <div className="flex flex-col gap-3">
-                  <p className="text-[14px] text-muted">Assign a handler to start the investigation.</p>
+                  <p className="text-[14px] text-muted">
+                    {tr("Assign a handler to start the investigation.")}
+                  </p>
                   {canEdit ? (
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                      <Field label="Handler" htmlFor="handler" className="sm:w-64">
+                      <Field label={tr("Handler")} htmlFor="handler" className="sm:w-64">
                         <NativeSelect
                           id="handler"
                           value={handler}
                           onChange={(e) => setHandler(e.target.value)}
                         >
-                          <option value="">Choose…</option>
+                          <option value="">{tr("Choose…")}</option>
                           {options.map((o) => (
                             <option key={o.value} value={o.value}>
                               {o.label}
@@ -253,52 +288,54 @@ export function ComplaintDetailPage({ id }: { id: string }) {
                       <Button
                         disabled={!handler}
                         onClick={() =>
-                          save({ handler_id: handler, status: "investigating" }, "Investigation started")
+                          save({ handler_id: handler, status: "investigating" }, tr("Investigation started"))
                         }
                       >
-                        Start investigation
+                        {tr("Start investigation")}
                       </Button>
                     </div>
                   ) : null}
                 </div>
               ) : (
                 <div className="flex flex-col gap-4">
-                  <Field label={c.food_safety ? "Root cause" : "Root cause (optional)"} htmlFor="rc">
+                  <Field label={c.food_safety ? tr("Root cause") : tr("Root cause (optional)")} htmlFor="rc">
                     <Textarea
                       id="rc"
                       disabled={!editable}
                       value={draft.root_cause}
                       onChange={(e) => setDraft({ ...draft, root_cause: e.target.value })}
-                      placeholder="Why did it happen? Ask why until you reach a cause you can remove."
+                      placeholder={tr("Why did it happen? Ask why until you reach a cause you can remove.")}
                     />
                   </Field>
-                  <Field label="Action taken" htmlFor="at">
+                  <Field label={tr("Action taken")} htmlFor="at">
                     <Textarea
                       id="at"
                       disabled={!editable}
                       value={draft.action_taken}
                       onChange={(e) => setDraft({ ...draft, action_taken: e.target.value })}
-                      placeholder="What you did for this complaint and for the customer."
+                      placeholder={tr("What you did for this complaint and for the customer.")}
                     />
                   </Field>
                   {editable ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      <Button variant="secondary" onClick={() => save(draft, "Progress saved")}>
-                        Save progress
+                      <Button variant="secondary" onClick={() => save(draft, tr("Progress saved"))}>
+                        {tr("Save progress")}
                       </Button>
                       <Button
                         disabled={missing.length > 0}
                         onClick={() =>
                           save(
                             { ...draft, status: "in_review", submitted_by: me.full_name },
-                            "Submitted for review",
+                            tr("Submitted for review"),
                           )
                         }
                       >
-                        Submit for review
+                        {tr("Submit for review")}
                       </Button>
                       {missing.length ? (
-                        <span className="text-[13px] text-muted">Add {missing.join(" and ")} to submit.</span>
+                        <span className="text-[13px] text-muted">
+                          {tr("Add {fields} to submit.", { fields: missing.join(tr(" and ")) })}
+                        </span>
                       ) : null}
                     </div>
                   ) : null}
@@ -306,7 +343,10 @@ export function ComplaintDetailPage({ id }: { id: string }) {
               )}
             </Section>
 
-            <Section title="Actions" aside={linkedActions.length ? String(linkedActions.length) : undefined}>
+            <Section
+              title={tr("Actions")}
+              aside={linkedActions.length ? String(linkedActions.length) : undefined}
+            >
               {linkedActions.length ? (
                 <RecordList>
                   {linkedActions.map((a) => (
@@ -316,19 +356,20 @@ export function ComplaintDetailPage({ id }: { id: string }) {
                       params={{ id: a.id }}
                       reference={a.number}
                       title={a.title}
-                      meta={[nameOf(a.owner_id), a.status === "closed" ? "Done" : dueLabel(a.due_date)].join(
-                        ", ",
-                      )}
+                      meta={[
+                        nameOf(a.owner_id),
+                        a.status === "closed" ? tr("Done") : dueLabel(a.due_date),
+                      ].join(", ")}
                       status={ACTION_STATUS[a.status]}
                     />
                   ))}
                 </RecordList>
               ) : (
-                <p className="text-[14px] text-muted">No actions linked to this complaint yet.</p>
+                <p className="text-[14px] text-muted">{tr("No actions linked to this complaint yet.")}</p>
               )}
             </Section>
 
-            <Section title="Holds" aside={linkedHolds.length ? String(linkedHolds.length) : undefined}>
+            <Section title={tr("Holds")} aside={linkedHolds.length ? String(linkedHolds.length) : undefined}>
               {linkedHolds.length ? (
                 <RecordList>
                   {linkedHolds.map((h) => (
@@ -339,7 +380,7 @@ export function ComplaintDetailPage({ id }: { id: string }) {
                       reference={h.number}
                       title={h.item}
                       meta={[
-                        `Batch ${h.batch}`,
+                        tr("Batch {batch}", { batch: h.batch }),
                         h.quantity != null ? `${h.quantity} ${h.unit ?? ""}`.trim() : null,
                         h.location,
                       ]
@@ -350,7 +391,7 @@ export function ComplaintDetailPage({ id }: { id: string }) {
                   ))}
                 </RecordList>
               ) : (
-                <p className="text-[14px] text-muted">No product on hold for this complaint.</p>
+                <p className="text-[14px] text-muted">{tr("No product on hold for this complaint.")}</p>
               )}
             </Section>
           </>
@@ -358,17 +399,21 @@ export function ComplaintDetailPage({ id }: { id: string }) {
         side={
           <>
             {c.status === "in_review" ? (
-              <SideBlock title="Review">
+              <SideBlock title={tr("Review")}>
                 {canReview ? (
                   <div className="flex flex-col gap-3">
-                    <p className="text-[14px]">Check the root cause and the action taken before closing.</p>
+                    <p className="text-[14px]">
+                      {tr("Check the root cause and the action taken before closing.")}
+                    </p>
                     <Textarea
-                      placeholder="Note (required when reopening)"
+                      placeholder={tr("Note (required when reopening)")}
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                     />
-                    <Button onClick={() => save({ status: "closed" }, `${c.number} closed`)}>
-                      Close complaint
+                    <Button
+                      onClick={() => save({ status: "closed" }, tr("{number} closed", { number: c.number }))}
+                    >
+                      {tr("Close complaint")}
                     </Button>
                     <Button
                       variant="secondary"
@@ -377,33 +422,33 @@ export function ComplaintDetailPage({ id }: { id: string }) {
                         await save(
                           {
                             status: "investigating",
-                            description: `${c.description}\n\nReopened by ${me.full_name}: ${note.trim()}`,
+                            description: `${c.description}\n\n${tr("Reopened by {name}", { name: me.full_name })}: ${note.trim()}`,
                           },
-                          "Reopened for the handler",
+                          tr("Reopened for the handler"),
                         );
                         setNote("");
                       }}
                     >
-                      Reopen
+                      {tr("Reopen")}
                     </Button>
                   </div>
                 ) : (
                   <p className="text-[14px] text-muted">
                     {isHandler
-                      ? "Someone other than the handler reviews this complaint."
-                      : "Waiting for review by quality."}
+                      ? tr("Someone other than the handler reviews this complaint.")
+                      : tr("Waiting for review by quality.")}
                   </p>
                 )}
               </SideBlock>
             ) : null}
             {c.status === "closed" ? (
-              <SideBlock title="Closed">
+              <SideBlock title={tr("Closed")}>
                 <p className="text-[14px] text-muted">
-                  This complaint is closed. The history shows who closed it and when.
+                  {tr("This complaint is closed. The history shows who closed it and when.")}
                 </p>
               </SideBlock>
             ) : null}
-            <SideBlock title="History">
+            <SideBlock title={tr("History")}>
               <AuditTrail table="complaints" id={c.id} />
             </SideBlock>
           </>
@@ -425,9 +470,9 @@ export function ComplaintDetailPage({ id }: { id: string }) {
         complaint={c}
         onPlace={async (patch) => {
           const row = await holdsTable.insert.mutateAsync(patch);
-          toast.success(`${row.number} placed on hold`, {
+          toast.success(tr("{number} placed on hold", { number: row.number }), {
             action: {
-              label: "Open hold",
+              label: tr("Open hold"),
               onClick: () => void navigate({ to: "/holds/$id", params: { id: row.id } }),
             },
           });
@@ -449,26 +494,26 @@ function PlaceHoldSheet({
   onPlace: (row: Partial<Hold>) => Promise<void>;
 }) {
   const fields: FieldDef[] = [
-    { name: "item", label: "Product", type: "text", required: true, wide: true },
-    { name: "batch", label: "Batch", type: "text", required: true },
-    { name: "quantity", label: "Quantity", type: "number" },
-    { name: "unit", label: "Unit", type: "text", placeholder: "e.g. cups, kg" },
-    { name: "location", label: "Location", type: "text" },
+    { name: "item", label: tr("Product"), type: "text", required: true, wide: true },
+    { name: "batch", label: tr("Batch"), type: "text", required: true },
+    { name: "quantity", label: tr("Quantity"), type: "number" },
+    { name: "unit", label: tr("Unit"), type: "text", placeholder: "e.g. cups, kg" },
+    { name: "location", label: tr("Location"), type: "text" },
   ];
   return (
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Place batch on hold"
-      description="The batch stays blocked until someone with the right permission decides on it."
+      title={tr("Place batch on hold")}
+      description={tr("The batch stays blocked until someone with the right permission decides on it.")}
       fields={fields}
       initial={{ item: complaint.product, batch: complaint.batch ?? "" }}
-      submitLabel="Place on hold"
+      submitLabel={tr("Place on hold")}
       onSubmit={async (v) => {
         await onPlace({
           ...(v as Partial<Hold>),
           item_kind: "finished",
-          reason: "Customer complaint",
+          reason: tr("Customer complaint"),
           source_type: "complaints",
           source_id: complaint.id,
           source_label: complaint.number,

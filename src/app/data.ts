@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { tr } from "@/lib/i18n";
 import type { ID, TableName, Tables } from "@/domain/types";
 import type { ListOptions } from "@/data/repo";
 import { useReadySession } from "./session";
@@ -52,7 +53,8 @@ export function useTable<T extends TableName>(table: T) {
 
 export function useListOptions(listKey: string) {
   const q = useRows("list_items", { eq: { list_key: listKey }, order: { column: "sort" } });
-  return (q.data ?? []).filter((i) => i.active).map((i) => ({ value: i.label, label: i.label }));
+  // Values are stored as written; seeded default labels are shown in the viewer's language.
+  return (q.data ?? []).filter((i) => i.active).map((i) => ({ value: i.label, label: tr(i.label) }));
 }
 
 /** People in the organisation. Names resolve for everyone (also inactive people, so history stays readable);

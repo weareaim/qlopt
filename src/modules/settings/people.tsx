@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status";
 import { cn } from "@/lib/utils";
 import { ReadOnlyNote, RowList } from "./parts";
+import { tr } from "@/lib/i18n";
 
 const PERMISSIONS = Object.keys(PERMISSION_LABELS) as Permission[];
 /** The administrator role always keeps every permission, so nobody locks the organisation out. */
@@ -29,18 +30,18 @@ export function PeopleTab() {
   return (
     <div>
       {!editable ? (
-        <ReadOnlyNote>Only people who manage people and roles can change this.</ReadOnlyNote>
+        <ReadOnlyNote>{tr("Only people who manage people and roles can change this.")}</ReadOnlyNote>
       ) : null}
       <Section
-        title="People"
+        title={tr("People")}
         aside={
           editable ? (
             <Button size="sm" onClick={() => setEditing("new")}>
               <Plus />
-              Add person
+              {tr("Add person")}
             </Button>
           ) : (
-            `${all.filter((p) => p.active).length} active`
+            tr("{n} active", { n: all.filter((p) => p.active).length })
           )
         }
       >
@@ -60,7 +61,7 @@ export function PeopleTab() {
                     <div className={cn("truncate text-[15px] font-medium", !p.active && "text-muted")}>
                       {p.full_name}
                       {p.id === me.id ? (
-                        <span className="ml-2 text-[13px] font-normal text-muted">You</span>
+                        <span className="ml-2 text-[13px] font-normal text-muted">{tr("You")}</span>
                       ) : null}
                     </div>
                     <div className="truncate text-[13.5px] text-muted">
@@ -69,13 +70,13 @@ export function PeopleTab() {
                         .join(", ")}
                     </div>
                   </div>
-                  {!p.active ? <StatusPill tone="neutral">Inactive</StatusPill> : null}
+                  {!p.active ? <StatusPill tone="neutral">{tr("Inactive")}</StatusPill> : null}
                 </button>
               </li>
             ))}
           </RowList>
         ) : (
-          <EmptyState title="No people yet" />
+          <EmptyState title={tr("No people yet")} />
         )}
       </Section>
 
@@ -107,18 +108,18 @@ function PersonSheet({
   const isNew = person === "new";
   const self = !isNew && person?.id === selfId;
   const fields: FieldDef[] = [
-    { name: "full_name", label: "Full name", type: "text", required: true },
-    { name: "email", label: "Email", type: "email", required: true },
+    { name: "full_name", label: tr("Full name"), type: "text", required: true },
+    { name: "email", label: tr("Email"), type: "email", required: true },
     {
       name: "role_key",
-      label: "Role",
+      label: tr("Role"),
       type: "select",
       required: true,
-      options: roles.map((r) => ({ value: r.key, label: r.name })),
+      options: roles.map((r) => ({ value: r.key, label: tr(r.name) })),
     },
     {
       name: "department",
-      label: "Department",
+      label: tr("Department"),
       type: "select",
       options: withCurrent(
         departments.map((d) => ({ value: d.label.toLowerCase(), label: d.label })),
@@ -129,9 +130,9 @@ function PersonSheet({
       ? [
           {
             name: "active",
-            label: "Active",
+            label: tr("Active"),
             type: "switch",
-            hint: "Inactive people cannot sign in and leave the pick lists.",
+            hint: tr("Inactive people cannot sign in and leave the pick lists."),
           } as FieldDef,
         ]
       : []),
@@ -142,11 +143,11 @@ function PersonSheet({
     <FormSheet
       open={person !== null}
       onOpenChange={(o) => !o && onClose()}
-      title={isNew ? "Add person" : "Edit person"}
-      description={self ? "You cannot deactivate yourself." : undefined}
+      title={isNew ? tr("Add person") : tr("Edit person")}
+      description={self ? tr("You cannot deactivate yourself.") : undefined}
       fields={fields}
       initial={initial}
-      submitLabel={isNew ? "Add person" : "Save person"}
+      submitLabel={isNew ? tr("Add person") : tr("Save person")}
       onSubmit={async (v) => {
         const email = String(v.email ?? "")
           .trim()
@@ -159,14 +160,16 @@ function PersonSheet({
         };
         if (isNew) {
           await insert.mutateAsync({ ...patch, active: true, user_id: null });
-          toast.success(`${patch.full_name} added`);
+          toast.success(tr("{name} added", { name: patch.full_name }));
         } else if (person) {
           await update.mutateAsync({
             id: person.id,
             patch: self ? patch : { ...patch, active: Boolean(v.active) },
           });
           toast.success(
-            v.active === false && person.active ? `${patch.full_name} deactivated` : "Person saved",
+            v.active === false && person.active
+              ? tr("{name} deactivated", { name: patch.full_name })
+              : tr("Person saved"),
           );
         }
       }}
@@ -190,7 +193,9 @@ function RoleMatrix({ roles, loading, editable }: { roles: Role[]; loading: bool
         patch: { permissions: has ? role.permissions.filter((x) => x !== p) : [...role.permissions, p] },
       });
       await refresh();
-      toast.success(`${role.name}: ${has ? "removed" : "added"} ${PERMISSION_LABELS[p].toLowerCase()}`);
+      toast.success(
+        `${tr(role.name)}: ${has ? tr("removed") : tr("added")} ${tr(PERMISSION_LABELS[p]).toLowerCase()}`,
+      );
     } finally {
       setBusy(null);
     }
@@ -199,16 +204,16 @@ function RoleMatrix({ roles, loading, editable }: { roles: Role[]; loading: bool
   if (loading) return <Loading />;
 
   return (
-    <Section title="Roles and permissions" aside={editable ? "Administrator keeps all" : undefined}>
+    <Section title={tr("Roles and permissions")} aside={editable ? tr("Administrator keeps all") : undefined}>
       {/* Desktop: permissions as rows, roles as columns */}
       <div className="hidden overflow-x-auto rounded-[var(--radius-panel)] border border-line bg-surface md:block">
         <table className="w-full text-[14px]">
           <thead>
             <tr className="border-b border-line">
-              <th className="px-5 py-3 text-left font-medium text-muted">Permission</th>
+              <th className="px-5 py-3 text-left font-medium text-muted">{tr("Permission")}</th>
               {roles.map((r) => (
                 <th key={r.id} className="px-3 py-3 text-center font-medium">
-                  {r.name}
+                  {tr(r.name)}
                 </th>
               ))}
             </tr>
@@ -216,13 +221,16 @@ function RoleMatrix({ roles, loading, editable }: { roles: Role[]; loading: bool
           <tbody className="divide-y divide-line">
             {PERMISSIONS.map((p) => (
               <tr key={p}>
-                <td className="px-5 py-2">{PERMISSION_LABELS[p]}</td>
+                <td className="px-5 py-2">{tr(PERMISSION_LABELS[p])}</td>
                 {roles.map((r) => (
                   <td key={r.id} className="px-3 py-1 text-center">
                     <PermissionCell
                       on={r.permissions.includes(p)}
                       disabled={!editable || r.key === LOCKED_ROLE || busy !== null}
-                      label={`${PERMISSION_LABELS[p]} for ${r.name}`}
+                      label={tr("{permission} for {role}", {
+                        permission: tr(PERMISSION_LABELS[p]),
+                        role: tr(r.name),
+                      })}
                       onClick={() => toggle(r, p)}
                     />
                   </td>
@@ -238,21 +246,24 @@ function RoleMatrix({ roles, loading, editable }: { roles: Role[]; loading: bool
         {roles.map((r) => (
           <div key={r.id}>
             <h3 className="mb-2 text-[14px] font-medium">
-              {r.name}
+              {tr(r.name)}
               <span className="ml-2 font-normal text-muted">
-                {r.permissions.length} of {PERMISSIONS.length}
+                {tr("{n} of {total}", { n: r.permissions.length, total: PERMISSIONS.length })}
               </span>
             </h3>
             <RowList>
               {PERMISSIONS.map((p) => (
                 <li key={p} className="flex items-center justify-between gap-3 px-4 py-1">
                   <span className={cn("text-[14px]", !r.permissions.includes(p) && "text-muted")}>
-                    {PERMISSION_LABELS[p]}
+                    {tr(PERMISSION_LABELS[p])}
                   </span>
                   <PermissionCell
                     on={r.permissions.includes(p)}
                     disabled={!editable || r.key === LOCKED_ROLE || busy !== null}
-                    label={`${PERMISSION_LABELS[p]} for ${r.name}`}
+                    label={tr("{permission} for {role}", {
+                      permission: tr(PERMISSION_LABELS[p]),
+                      role: tr(r.name),
+                    })}
                     onClick={() => toggle(r, p)}
                   />
                 </li>

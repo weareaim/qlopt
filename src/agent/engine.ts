@@ -1,5 +1,5 @@
 import type { AgentRuleSetting, Finding } from "@/domain/types";
-import { RULES, type Candidate, type Effect, type Snapshot } from "./rules";
+import { RULES, T, setAgentLocale, type Candidate, type Effect, type Snapshot } from "./rules";
 
 export interface PlannedFinding {
   candidate: Candidate;
@@ -25,6 +25,7 @@ export function planAgentRun(
   settings: AgentRuleSetting[],
   existing: Finding[],
 ): AgentPlan {
+  setAgentLocale(snapshot.locale ?? "en");
   const known = new Set(existing.map((f) => f.fingerprint));
   const newFindings: PlannedFinding[] = [];
   const live = new Set<string>();
@@ -65,14 +66,20 @@ export function planAgentRun(
 export function describeEffect(effect: Effect): string {
   switch (effect.kind) {
     case "create_hold":
-      return `Placed ${effect.fields.item ?? "the product"} batch ${effect.fields.batch ?? ""} on hold`;
+      return T("Placed {item} batch {batch} on hold", {
+        item: effect.fields.item ?? T("the product"),
+        batch: effect.fields.batch ?? "",
+      });
     case "create_task":
-      return `Scheduled "${effect.fields.title}" for ${effect.fields.due_date}`;
+      return T('Scheduled "{title}" for {date}', {
+        title: effect.fields.title,
+        date: effect.fields.due_date,
+      });
     case "create_action":
-      return `Opened a draft action: ${effect.fields.title}`;
+      return T("Opened a draft action: {title}", { title: effect.fields.title });
     case "send_message":
       return effect.to
-        ? `Queued "${effect.subject}" for ${effect.to}`
-        : `Prepared "${effect.subject}" (no address on file)`;
+        ? T('Queued "{subject}" for {to}', { subject: effect.subject, to: effect.to })
+        : T('Prepared "{subject}" (no address on file)', { subject: effect.subject });
   }
 }

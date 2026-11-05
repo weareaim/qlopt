@@ -17,6 +17,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { StatusDot, StatusPill } from "@/components/ui/status";
 import { formatDate, formatShortDate, today } from "@/lib/format";
 import { DELIVERY_STATUS, deliveryChecks, type DeliveryCheck } from "../suppliers/rules";
+import { tr, trn } from "@/lib/i18n";
 
 /** Delivery patch with a rejection note. Needs a `status_note` column (see report). */
 type DeliveryPatch = Partial<Delivery> & { status_note?: string };
@@ -66,13 +67,13 @@ export function GoodsInPage() {
   return (
     <Page>
       <PageHeader
-        title="Goods in"
-        description="Every delivery checked against supplier approval and certificates."
+        title={tr("Goods in")}
+        description={tr("Every delivery checked for supplier approval and certificates.")}
         actions={
           can("records.edit") ? (
             <Button onClick={() => setCreating(true)}>
               <Plus />
-              Register delivery
+              {tr("Register delivery")}
             </Button>
           ) : null
         }
@@ -83,12 +84,12 @@ export function GoodsInPage() {
         filter={filter}
         onFilter={setFilter}
         filters={[
-          { value: "all", label: "All", count: all.length },
-          { value: "flagged", label: "To check", count: all.filter(groups.flagged).length },
-          { value: "on_hold", label: "On hold", count: all.filter(groups.on_hold).length },
-          { value: "rejected", label: "Rejected" },
+          { value: "all", label: tr("All"), count: all.length },
+          { value: "flagged", label: tr("To check"), count: all.filter(groups.flagged).length },
+          { value: "on_hold", label: tr("On hold"), count: all.filter(groups.on_hold).length },
+          { value: "rejected", label: tr("Rejected") },
         ]}
-        placeholder="Search deliveries"
+        placeholder={tr("Search deliveries")}
       />
       {rows.isLoading ? (
         <Loading />
@@ -104,8 +105,8 @@ export function GoodsInPage() {
                 reference={d.number}
                 title={d.material}
                 meta={[
-                  sup?.name ?? "Unknown supplier",
-                  `batch ${d.batch}`,
+                  sup?.name ?? tr("Unknown supplier"),
+                  tr("batch {batch}", { batch: d.batch }),
                   qty(d),
                   formatShortDate(d.received_on),
                   d.temperature !== null ? `${d.temperature} °C` : null,
@@ -120,8 +121,8 @@ export function GoodsInPage() {
         </RecordList>
       ) : (
         <EmptyState
-          title="No deliveries here"
-          text="Deliveries you register at goods in appear in this list."
+          title={tr("No deliveries here")}
+          text={tr("Deliveries you register at goods in appear in this list.")}
         />
       )}
       <RegisterDeliverySheet open={creating} onOpenChange={setCreating} />
@@ -173,25 +174,25 @@ function RegisterDeliverySheet({
   const fields: FieldDef[] = [
     {
       name: "supplier_id",
-      label: "Supplier",
+      label: tr("Supplier"),
       type: "select",
       options: supplierOptions,
       required: true,
       wide: true,
     },
-    { name: "material", label: "Material", type: "text", required: true, wide: true },
-    { name: "batch", label: "Batch", type: "text", required: true },
-    { name: "received_on", label: "Received on", type: "date", required: true },
-    { name: "quantity", label: "Quantity", type: "number" },
-    { name: "unit", label: "Unit", type: "select", options: UNIT_OPTIONS },
+    { name: "material", label: tr("Material"), type: "text", required: true, wide: true },
+    { name: "batch", label: tr("Batch"), type: "text", required: true },
+    { name: "received_on", label: tr("Received on"), type: "date", required: true },
+    { name: "quantity", label: tr("Quantity"), type: "number" },
+    { name: "unit", label: tr("Unit"), type: "select", options: UNIT_OPTIONS },
     {
       name: "temperature",
-      label: "Temperature (°C)",
+      label: tr("Temperature (°C)"),
       type: "number",
       step: "0.1",
-      hint: "For chilled or frozen goods.",
+      hint: tr("For chilled or frozen goods."),
     },
-    { name: "certificate_received", label: "Certificate of analysis received", type: "switch" },
+    { name: "certificate_received", label: tr("Certificate of analysis received"), type: "switch" },
   ];
 
   const supplier = values.supplier_id ? byId.get(String(values.supplier_id)) : undefined;
@@ -215,7 +216,7 @@ function RegisterDeliverySheet({
         status: "accepted",
         received_by: me.full_name,
       });
-      toast.success(`${row.number} registered`);
+      toast.success(tr("{number} registered", { number: row.number }));
       onOpenChange(false);
       void navigate({ to: "/goods-in/$id", params: { id: row.id } });
     } finally {
@@ -227,14 +228,14 @@ function RegisterDeliverySheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Register delivery"
+      title={tr("Register delivery")}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tr("Cancel")}
           </Button>
           <Button onClick={submit} disabled={busy}>
-            {busy ? "Saving…" : "Register delivery"}
+            {busy ? tr("Saving…") : tr("Register delivery")}
           </Button>
         </>
       }
@@ -257,13 +258,13 @@ function RegisterDeliverySheet({
         <div className="mt-5 rounded-[var(--radius-control)] border border-line bg-background p-4">
           <p className="mb-3 text-[13px] font-medium">
             {failing
-              ? `${failing} ${failing === 1 ? "check needs" : "checks need"} attention`
-              : "All checks passed"}
+              ? trn(failing, "{n} check needs attention", "{n} checks need attention")
+              : tr("All checks passed")}
           </p>
           <Checklist checks={checks} />
           {failing ? (
             <p className="mt-3 text-[13px] text-muted">
-              You can still register it, then place it on hold from the delivery.
+              {tr("You can still register it, then place it on hold from the delivery.")}
             </p>
           ) : null}
         </div>
@@ -281,7 +282,7 @@ export function DeliveryDetailPage({ id }: { id: string }) {
   const [sheet, setSheet] = React.useState<null | "hold" | "reject">(null);
 
   if (q.isLoading) return <Loading />;
-  if (!d) return <NotFound what="Delivery" back={{ to: "/goods-in", label: "Goods in" }} />;
+  if (!d) return <NotFound what={tr("Delivery")} back={{ to: "/goods-in", label: tr("Goods in") }} />;
 
   const supplier = supplierQ.data;
   const checks = supplierQ.isLoading ? [] : deliveryChecks(supplier, d);
@@ -292,7 +293,7 @@ export function DeliveryDetailPage({ id }: { id: string }) {
   return (
     <Page>
       <PageHeader
-        back={{ to: "/goods-in", label: "Goods in" }}
+        back={{ to: "/goods-in", label: tr("Goods in") }}
         eyebrow={<span className="num">{d.number}</span>}
         title={d.material}
         actions={
@@ -306,7 +307,7 @@ export function DeliveryDetailPage({ id }: { id: string }) {
               <Facts
                 items={[
                   {
-                    label: "Supplier",
+                    label: tr("Supplier"),
                     value: supplier ? (
                       <Link
                         to="/suppliers/$id"
@@ -319,22 +320,22 @@ export function DeliveryDetailPage({ id }: { id: string }) {
                       "-"
                     ),
                   },
-                  { label: "Batch", value: <span className="num">{d.batch}</span> },
-                  { label: "Quantity", value: qty(d) ?? "-" },
+                  { label: tr("Batch"), value: <span className="num">{d.batch}</span> },
+                  { label: tr("Quantity"), value: qty(d) ?? "-" },
                   {
-                    label: "Temperature",
-                    value: d.temperature !== null ? `${d.temperature} °C` : "Not measured",
+                    label: tr("Temperature"),
+                    value: d.temperature !== null ? `${d.temperature} °C` : tr("Not measured"),
                   },
-                  { label: "Received on", value: formatDate(d.received_on) },
-                  { label: "Received by", value: d.received_by ?? "-" },
+                  { label: tr("Received on"), value: formatDate(d.received_on) },
+                  { label: tr("Received by"), value: d.received_by ?? "-" },
                   {
-                    label: "Certificate of analysis",
-                    value: d.certificate_received ? "Received" : "Missing",
+                    label: tr("Certificate of analysis"),
+                    value: d.certificate_received ? tr("Received") : tr("Missing"),
                   },
                   ...(hold
                     ? [
                         {
-                          label: "Hold",
+                          label: tr("Hold"),
                           value: (
                             <Link
                               to="/holds/$id"
@@ -350,7 +351,7 @@ export function DeliveryDetailPage({ id }: { id: string }) {
                 ]}
               />
             </Section>
-            <Section title="Checks">
+            <Section title={tr("Checks")}>
               <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-4 md:p-5">
                 <Checklist checks={checks} />
               </div>
@@ -360,23 +361,23 @@ export function DeliveryDetailPage({ id }: { id: string }) {
         side={
           <>
             {canAct ? (
-              <SideBlock title="Decision">
+              <SideBlock title={tr("Decision")}>
                 <div className="flex flex-col gap-2">
                   <p className="mb-1 text-[14px]">
                     {checks.some((c) => !c.ok)
-                      ? "One or more checks failed. Hold or reject the goods."
-                      : "All checks passed."}
+                      ? tr("One or more checks failed. Hold or reject the goods.")
+                      : tr("All checks passed.")}
                   </p>
                   <Button variant="secondary" onClick={() => setSheet("hold")}>
-                    Place on hold
+                    {tr("Place on hold")}
                   </Button>
                   <Button variant="danger" onClick={() => setSheet("reject")}>
-                    Reject delivery
+                    {tr("Reject delivery")}
                   </Button>
                 </div>
               </SideBlock>
             ) : null}
-            <SideBlock title="History">
+            <SideBlock title={tr("History")}>
               <AuditTrail table="deliveries" id={d.id} />
             </SideBlock>
           </>
@@ -440,7 +441,7 @@ function HoldSheet({
         created_by_agent: false,
       });
       await deliveries.update.mutateAsync({ id: delivery.id, patch: { status: "on_hold" } });
-      toast.success(`${hold.number} created, delivery on hold`);
+      toast.success(tr("{number} created, delivery on hold", { number: hold.number }));
       onOpenChange(false);
     } finally {
       setBusy(false);
@@ -451,20 +452,20 @@ function HoldSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Place on hold"
-      description={`Batch ${delivery.batch} stays blocked until quality decides.`}
+      title={tr("Place on hold")}
+      description={tr("Batch {batch} stays blocked until quality decides.", { batch: delivery.batch })}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tr("Cancel")}
           </Button>
           <Button disabled={!reason.trim() || busy} onClick={submit}>
-            {busy ? "Saving…" : "Place on hold"}
+            {busy ? tr("Saving…") : tr("Place on hold")}
           </Button>
         </>
       }
     >
-      <Field label="Reason" htmlFor="hold-reason" required>
+      <Field label={tr("Reason")} htmlFor="hold-reason" required>
         <Textarea id="hold-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
     </Sheet>
@@ -493,7 +494,7 @@ function RejectSheet({
     try {
       const patch: DeliveryPatch = { status: "rejected", status_note: note.trim() };
       await update.mutateAsync({ id: delivery.id, patch: patch as Partial<Delivery> });
-      toast.success(`${delivery.number} rejected`);
+      toast.success(tr("{number} rejected", { number: delivery.number }));
       onOpenChange(false);
     } finally {
       setBusy(false);
@@ -504,25 +505,25 @@ function RejectSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Reject delivery"
-      description="Rejected goods go back to the supplier. The note is kept in the history."
+      title={tr("Reject delivery")}
+      description={tr("Rejected goods go back to the supplier. The note is kept in the history.")}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tr("Cancel")}
           </Button>
           <Button variant="danger" disabled={!note.trim() || busy} onClick={submit}>
-            {busy ? "Saving…" : "Reject delivery"}
+            {busy ? tr("Saving…") : tr("Reject delivery")}
           </Button>
         </>
       }
     >
-      <Field label="Note" htmlFor="rej-note" required>
+      <Field label={tr("Note")} htmlFor="rej-note" required>
         <Textarea
           id="rej-note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="e.g. Temperature 9.4 °C at arrival, returned with the driver"
+          placeholder={tr("e.g. Temperature 9.4 °C at arrival, returned with the driver")}
         />
       </Field>
     </Sheet>

@@ -54,6 +54,14 @@ Gebouwd in de nacht van 4 op 5 november 2026. Werktitel "Verity", te wijzigen in
 - **Aanmelden:** account aanmaken en organisatie opzetten kan nu in de app. Eerste organisatie: we are AIM.
 - **Nog te doen:** publiceren, daarna geheim in Vault en `schedule_quality_agent` aanroepen; collega's uitnodigen (nog niet gebouwd, nu alleen via Settings → People zonder login-uitnodiging).
 
+## Taal en thema (5 november, avond)
+
+- **Nederlands en Engels.** Elke tekst loopt via `tr()` in `src/lib/i18n`. Engels is de brontaal en tegelijk de sleutel; het Nederlandse woordenboek staat in `src/lib/i18n/nl/`. De test `i18n.test.ts` faalt zodra een tekst geen Nederlandse vertaling heeft (`DUMP_I18N=pad npx vitest run` schrijft de ontbrekende sleutels weg).
+- **Taalswitch per gebruiker.** Accountmenu (desktop), Meer-pagina (mobiel) en het aanmeldscherm. De keuze staat op de persoon (`people.locale`), anders geldt de taal van de organisatie (Instellingen, Organisatie).
+- **De agent schrijft in de taal van de organisatie.** Bestaande bevindingen en ingevoerde gegevens blijven in de taal waarin ze zijn gemaakt. Standaardlijstwaarden en rolnamen worden wel vertaald getoond.
+- **Migratie nog toepassen:** `supabase/migrations/20261105120000_person_locale.sql` (kolom `people.locale` en functie `set_my_locale`). Zonder deze migratie werkt de switch wel, maar wordt de keuze alleen in de browser onthouden.
+- **Thema:** alles in Geist (geen serif meer), koele neutrale kleuren, kleinere afrondingen, nieuw logo-icoon.
+
 ## Naar Lovable (oorspronkelijke stappen)
 
 1. Maak in de workspace van we are AIM een nieuw, leeg Lovable-project.

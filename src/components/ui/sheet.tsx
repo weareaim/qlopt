@@ -2,6 +2,7 @@ import * as React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 /** Bottom sheet on phones, side panel from md up. */
 export function Sheet({
@@ -49,7 +50,7 @@ export function Sheet({
             </div>
             <Dialog.Close className="-mr-2 rounded-full p-2 text-muted hover:bg-black/[0.04] hover:text-foreground">
               <X className="size-5" />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{tr("Close")}</span>
             </Dialog.Close>
           </div>
           <div className="flex-1 overflow-y-auto px-5 pb-6 md:px-6">{children}</div>

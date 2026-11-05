@@ -18,15 +18,16 @@ import { StatusPill } from "@/components/ui/status";
 import { daysFromToday, formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DocumentBody } from "./body";
+import { tr, trn } from "@/lib/i18n";
 
 const SECTIONS = ["Management system", "HACCP", "Procedures", "Work instructions"];
 
 function reviewLabel(date: string | null): string | null {
   if (!date) return null;
   const d = daysFromToday(date);
-  if (d === 0) return "Review due today";
-  if (d > 0) return `Review due in ${d} ${d === 1 ? "day" : "days"}`;
-  return `Review ${-d} ${d === -1 ? "day" : "days"} overdue`;
+  if (d === 0) return tr("Review due today");
+  if (d > 0) return trn(d, "Review due in {n} day", "Review due in {n} days");
+  return trn(-d, "Review {n} day overdue", "Review {n} days overdue");
 }
 const reviewOverdue = (doc: DocumentRow) => !!doc.review_due_on && daysFromToday(doc.review_due_on) < 0;
 
@@ -71,13 +72,13 @@ export function DocumentsPage() {
   return (
     <Page>
       <PageHeader
-        title="Documents"
-        description="The quality manual, with version control and approval by a second person."
+        title={tr("Documents")}
+        description={tr("The quality manual, with version control and approval by a second person.")}
         actions={
           can("documents.edit") ? (
             <Button onClick={() => setCreating(true)}>
               <Plus />
-              New document
+              {tr("New document")}
             </Button>
           ) : null
         }
@@ -88,11 +89,11 @@ export function DocumentsPage() {
         filter={filter}
         onFilter={setFilter}
         filters={[
-          { value: "all", label: "All", count: all.length },
-          { value: "awaiting", label: "Awaiting approval", count: all.filter(groups.awaiting).length },
-          { value: "review", label: "Review overdue", count: all.filter(groups.review).length },
+          { value: "all", label: tr("All"), count: all.length },
+          { value: "awaiting", label: tr("Awaiting approval"), count: all.filter(groups.awaiting).length },
+          { value: "review", label: tr("Review overdue"), count: all.filter(groups.review).length },
         ]}
-        placeholder="Search documents"
+        placeholder={tr("Search documents")}
       />
       {rows.isLoading ? (
         <Loading />
@@ -100,7 +101,7 @@ export function DocumentsPage() {
         sections.map((s) => {
           const docs = filtered.filter((d) => d.section === s);
           return (
-            <Section key={s} title={s} aside={docs.length}>
+            <Section key={s} title={tr(s)} aside={docs.length}>
               <RecordList>
                 {docs.map((d) => (
                   <RecordRow
@@ -111,7 +112,7 @@ export function DocumentsPage() {
                     title={d.title}
                     meta={[
                       nameOf(d.owner_id),
-                      d.current_version ? `v${d.current_version}` : "Not approved yet",
+                      d.current_version ? `v${d.current_version}` : tr("Not approved yet"),
                       reviewLabel(d.review_due_on),
                     ]
                       .filter(Boolean)
@@ -126,8 +127,8 @@ export function DocumentsPage() {
         })
       ) : (
         <EmptyState
-          title="No documents here"
-          text="Procedures, work instructions and the HACCP plan you add will appear in this list."
+          title={tr("No documents here")}
+          text={tr("Procedures, work instructions and the HACCP plan you add will appear in this list.")}
         />
       )}
       <NewDocumentSheet
@@ -154,22 +155,22 @@ function NewDocumentSheet({
   const vers = useTable("document_versions");
   const navigate = useNavigate();
   const fields: FieldDef[] = [
-    { name: "code", label: "Code", type: "text", required: true, placeholder: "e.g. PR-12" },
+    { name: "code", label: tr("Code"), type: "text", required: true, placeholder: "e.g. PR-12" },
     {
       name: "section",
-      label: "Section",
+      label: tr("Section"),
       type: "select",
-      options: sections.map((s) => ({ value: s, label: s })),
+      options: sections.map((s) => ({ value: s, label: tr(s) })),
       required: true,
     },
-    { name: "title", label: "Title", type: "text", required: true, wide: true },
-    { name: "owner_id", label: "Owner", type: "select", options, required: true },
-    { name: "review_due_on", label: "Review due", type: "date", required: true },
+    { name: "title", label: tr("Title"), type: "text", required: true, wide: true },
+    { name: "owner_id", label: tr("Owner"), type: "select", options, required: true },
+    { name: "review_due_on", label: tr("Review due"), type: "date", required: true },
     {
       name: "read_and_understood",
-      label: "Read and understood",
+      label: tr("Read and understood"),
       type: "switch",
-      hint: "Staff confirm they have read each approved version.",
+      hint: tr("Staff confirm they have read each approved version."),
     },
   ];
   const inAYear = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
@@ -177,18 +178,18 @@ function NewDocumentSheet({
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="New document"
-      description="Starts as draft version 1. It becomes current once someone else approves it."
+      title={tr("New document")}
+      description={tr("Starts as draft version 1. It becomes current once someone else approves it.")}
       fields={fields}
       initial={{ owner_id: me.id, review_due_on: inAYear, read_and_understood: false }}
-      submitLabel="Create document"
+      submitLabel={tr("Create document")}
       onSubmit={async (v) => {
         const doc = await docs.insert.mutateAsync({ ...(v as Partial<DocumentRow>), current_version: null });
         await vers.insert.mutateAsync({
           document_id: doc.id,
           version: "1",
           status: "draft",
-          change_reason: "First issue",
+          change_reason: tr("First issue"),
           body: "",
           authors: [me.full_name],
           file_name: null,
@@ -197,7 +198,7 @@ function NewDocumentSheet({
           approved_by: null,
           approved_at: null,
         });
-        toast.success(`${doc.code} created`);
+        toast.success(tr("{code} created", { code: doc.code }));
         void navigate({ to: "/documents/$id", params: { id: doc.id } });
       }}
     />
@@ -219,7 +220,7 @@ export function DocumentDetailPage({ id }: { id: string }) {
   const d = q.data;
 
   if (q.isLoading || vq.isLoading) return <Loading />;
-  if (!d) return <NotFound what="Document" back={{ to: "/documents", label: "Documents" }} />;
+  if (!d) return <NotFound what={tr("Document")} back={{ to: "/documents", label: tr("Documents") }} />;
 
   const versions = [...(vq.data ?? [])].sort(
     (a, b) => (Number.parseInt(b.version, 10) || 0) - (Number.parseInt(a.version, 10) || 0),
@@ -244,17 +245,20 @@ export function DocumentDetailPage({ id }: { id: string }) {
   };
 
   const approve = (v: DocumentVersion) =>
-    run(async () => {
-      await vers.update.mutateAsync({
-        id: v.id,
-        patch: { status: "approved", approved_by: me.full_name, approved_at: new Date().toISOString() },
-      });
-      for (const old of versions.filter((x) => x.status === "approved" && x.id !== v.id)) {
-        await vers.update.mutateAsync({ id: old.id, patch: { status: "superseded" } });
-      }
-      await docs.update.mutateAsync({ id: d.id, patch: { current_version: v.version } });
-      setNote("");
-    }, `Version ${v.version} approved and now current`);
+    run(
+      async () => {
+        await vers.update.mutateAsync({
+          id: v.id,
+          patch: { status: "approved", approved_by: me.full_name, approved_at: new Date().toISOString() },
+        });
+        for (const old of versions.filter((x) => x.status === "approved" && x.id !== v.id)) {
+          await vers.update.mutateAsync({ id: old.id, patch: { status: "superseded" } });
+        }
+        await docs.update.mutateAsync({ id: d.id, patch: { current_version: v.version } });
+        setNote("");
+      },
+      tr("Version {version} approved and now current", { version: v.version }),
+    );
 
   const returnToAuthor = (v: DocumentVersion) =>
     run(async () => {
@@ -262,16 +266,16 @@ export function DocumentDetailPage({ id }: { id: string }) {
         id: v.id,
         patch: {
           status: "draft",
-          change_reason: `${v.change_reason}\n\nReturned by ${me.full_name}: ${note.trim()}`,
+          change_reason: `${v.change_reason}\n\n${tr("Returned by {name}", { name: me.full_name })}: ${note.trim()}`,
         },
       });
       setNote("");
-    }, "Returned to the author");
+    }, tr("Returned to the author"));
 
   return (
     <Page>
       <PageHeader
-        back={{ to: "/documents", label: "Documents" }}
+        back={{ to: "/documents", label: tr("Documents") }}
         eyebrow={<span className="num">{d.code}</span>}
         title={d.title}
         actions={
@@ -279,7 +283,7 @@ export function DocumentDetailPage({ id }: { id: string }) {
             {can("documents.edit") && !pending ? (
               <Button onClick={() => setSheet({ mode: "new" })}>
                 <Plus />
-                New version
+                {tr("New version")}
               </Button>
             ) : null}
           </>
@@ -290,20 +294,26 @@ export function DocumentDetailPage({ id }: { id: string }) {
           <>
             {pending ? (
               <Section
-                title={`Version ${pending.version}, ${VERSION_STATUS[pending.status].label.toLowerCase()}`}
+                title={tr("Version {version}, {status}", {
+                  version: pending.version,
+                  status: VERSION_STATUS[pending.status].label.toLowerCase(),
+                })}
               >
                 <Panel className="p-5">
                   <p className="whitespace-pre-line text-[14.5px]">
-                    <span className="text-muted">Change: </span>
+                    <span className="text-muted">{tr("Change:")} </span>
                     {pending.change_reason}
                   </p>
                   {pending.status === "in_review" ? (
                     <p className="mt-1 text-[13.5px] text-muted">
-                      Submitted by {pending.submitted_by ?? "-"}, {formatDateTime(pending.submitted_at)}
+                      {tr("Submitted by")} {pending.submitted_by ?? "-"},{" "}
+                      {formatDateTime(pending.submitted_at)}
                     </p>
                   ) : null}
                   <details className="group mt-4 border-t border-line pt-3">
-                    <summary className="cursor-pointer text-[14px] text-primary">Show proposed text</summary>
+                    <summary className="cursor-pointer text-[14px] text-primary">
+                      {tr("Show proposed text")}
+                    </summary>
                     <div className="mt-3">
                       <DocumentBody text={pending.body} />
                     </div>
@@ -314,7 +324,7 @@ export function DocumentDetailPage({ id }: { id: string }) {
                         variant="secondary"
                         onClick={() => setSheet({ mode: "edit", version: pending })}
                       >
-                        Edit draft
+                        {tr("Edit draft")}
                       </Button>
                       <Button
                         disabled={busy || !pending.body?.trim()}
@@ -329,14 +339,16 @@ export function DocumentDetailPage({ id }: { id: string }) {
                                   submitted_at: new Date().toISOString(),
                                 },
                               }),
-                            "Submitted for approval",
+                            tr("Submitted for approval"),
                           )
                         }
                       >
-                        Submit for approval
+                        {tr("Submit for approval")}
                       </Button>
                       {!pending.body?.trim() ? (
-                        <span className="self-center text-[13px] text-muted">Add the text to submit.</span>
+                        <span className="self-center text-[13px] text-muted">
+                          {tr("Add the text to submit.")}
+                        </span>
                       ) : null}
                     </div>
                   ) : null}
@@ -345,31 +357,33 @@ export function DocumentDetailPage({ id }: { id: string }) {
                       {canApprove ? (
                         <div className="flex flex-col gap-3">
                           <p className="text-[14px]">
-                            Read the proposed text and the change. Approving makes it the current version.
+                            {tr(
+                              "Read the proposed text and the change. Approving makes it the current version.",
+                            )}
                           </p>
                           <Textarea
-                            placeholder="Note (required when returning)"
+                            placeholder={tr("Note (required when returning)")}
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
                           />
                           <div className="flex flex-col gap-2 sm:flex-row">
                             <Button disabled={busy} onClick={() => approve(pending)}>
-                              Approve version {pending.version}
+                              {tr("Approve version")} {pending.version}
                             </Button>
                             <Button
                               variant="secondary"
                               disabled={busy || !note.trim()}
                               onClick={() => returnToAuthor(pending)}
                             >
-                              Return to author
+                              {tr("Return to author")}
                             </Button>
                           </div>
                         </div>
                       ) : (
                         <p className="text-[14px] text-muted">
                           {isSubmitter && can("documents.approve")
-                            ? "Approval needs someone other than the author."
-                            : "Waiting for approval by quality."}
+                            ? tr("Approval needs someone other than the author.")
+                            : tr("Waiting for approval by quality.")}
                         </p>
                       )}
                     </div>
@@ -379,8 +393,16 @@ export function DocumentDetailPage({ id }: { id: string }) {
             ) : null}
 
             <Section
-              title={current ? `Current version ${current.version}` : "Current version"}
-              aside={current ? `Approved ${formatDate(current.approved_at?.slice(0, 10))}` : undefined}
+              title={
+                current
+                  ? tr("Current version {version}", { version: current.version })
+                  : tr("Current version")
+              }
+              aside={
+                current
+                  ? tr("Approved {date}", { date: formatDate(current.approved_at?.slice(0, 10)) })
+                  : undefined
+              }
             >
               {current ? (
                 <Panel className="px-5 py-6 md:px-8 md:py-8">
@@ -388,18 +410,22 @@ export function DocumentDetailPage({ id }: { id: string }) {
                 </Panel>
               ) : (
                 <EmptyState
-                  title="No approved version yet"
-                  text="The document becomes available once a version is approved by someone other than the author."
+                  title={tr("No approved version yet")}
+                  text={tr(
+                    "The document becomes available once a version is approved by someone other than the author.",
+                  )}
                 />
               )}
             </Section>
 
-            <Section title="Version history">
+            <Section title={tr("Version history")}>
               <ol className="divide-y divide-line overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
                 {versions.map((v) => (
                   <li key={v.id} className="px-4 py-3.5 md:px-5">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[15px] font-medium">Version {v.version}</span>
+                      <span className="text-[15px] font-medium">
+                        {tr("Version")} {v.version}
+                      </span>
                       <StatusPill tone={VERSION_STATUS[v.status].tone}>
                         {VERSION_STATUS[v.status].label}
                       </StatusPill>
@@ -408,10 +434,16 @@ export function DocumentDetailPage({ id }: { id: string }) {
                     <p className="mt-0.5 text-[13.5px] text-muted">
                       {[
                         v.submitted_by
-                          ? `Submitted by ${v.submitted_by}, ${formatDate(v.submitted_at?.slice(0, 10))}`
-                          : "Not submitted yet",
+                          ? tr("Submitted by {name}, {date}", {
+                              name: v.submitted_by,
+                              date: formatDate(v.submitted_at?.slice(0, 10)),
+                            })
+                          : tr("Not submitted yet"),
                         v.approved_by
-                          ? `approved by ${v.approved_by}, ${formatDate(v.approved_at?.slice(0, 10))}`
+                          ? tr("approved by {name}, {date}", {
+                              name: v.approved_by,
+                              date: formatDate(v.approved_at?.slice(0, 10)),
+                            })
                           : null,
                       ]
                         .filter(Boolean)
@@ -425,23 +457,23 @@ export function DocumentDetailPage({ id }: { id: string }) {
         }
         side={
           <>
-            <SideBlock title="Review">
+            <SideBlock title={tr("Review")}>
               <p className={cn("text-[15px]", reviewOverdue(d) && "text-bad")}>
                 {formatDate(d.review_due_on)}
               </p>
               <p className={cn("text-[13.5px]", reviewOverdue(d) ? "text-bad" : "text-muted")}>
-                {reviewLabel(d.review_due_on) ?? "No review date"}
+                {reviewLabel(d.review_due_on) ?? tr("No review date")}
               </p>
               <div className="mt-4 border-t border-line pt-3">
-                <p className="text-[13px] text-muted">Owner</p>
+                <p className="text-[13px] text-muted">{tr("Owner")}</p>
                 <p className="text-[15px]">{nameOf(d.owner_id)}</p>
               </div>
               <div className="mt-3">
-                <p className="text-[13px] text-muted">Section</p>
-                <p className="text-[15px]">{d.section}</p>
+                <p className="text-[13px] text-muted">{tr("Section")}</p>
+                <p className="text-[15px]">{tr(d.section)}</p>
               </div>
             </SideBlock>
-            <SideBlock title="History">
+            <SideBlock title={tr("History")}>
               <AuditTrail table="documents" id={d.id} />
             </SideBlock>
           </>
@@ -452,8 +484,8 @@ export function DocumentDetailPage({ id }: { id: string }) {
         onOpenChange={(o) => !o && setSheet(null)}
         title={
           sheet?.mode === "edit"
-            ? `Edit version ${sheet.version.version}`
-            : `New version ${nextVersion(versions)}`
+            ? tr("Edit version {version}", { version: sheet.version.version })
+            : tr("New version {version}", { version: nextVersion(versions) })
         }
         initial={
           sheet?.mode === "edit"
@@ -470,7 +502,7 @@ export function DocumentDetailPage({ id }: { id: string }) {
                 authors: authors.includes(me.full_name) ? authors : [...authors, me.full_name],
               },
             });
-            toast.success("Draft saved");
+            toast.success(tr("Draft saved"));
           } else {
             const version = nextVersion(versions);
             await vers.insert.mutateAsync({
@@ -485,7 +517,7 @@ export function DocumentDetailPage({ id }: { id: string }) {
               approved_by: null,
               approved_at: null,
             });
-            toast.success(`Draft version ${version} created`);
+            toast.success(tr("Draft version {version} created", { version }));
           }
         }}
       />
@@ -518,7 +550,7 @@ function VersionSheet({
   }, [open]);
 
   const save = async () => {
-    if (!values.change_reason.trim()) return setError("Change reason is required");
+    if (!values.change_reason.trim()) return setError(tr("Change reason is required"));
     setBusy(true);
     try {
       await onSave({ change_reason: values.change_reason.trim(), body: values.body });
@@ -534,20 +566,20 @@ function VersionSheet({
       onOpenChange={onOpenChange}
       wide
       title={title}
-      description="Saved as a draft. Submit it for approval when it is ready."
+      description={tr("Saved as a draft. Submit it for approval when it is ready.")}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tr("Cancel")}
           </Button>
           <Button onClick={save} disabled={busy}>
-            {busy ? "Saving…" : "Save draft"}
+            {busy ? tr("Saving…") : tr("Save draft")}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label="What changed and why" htmlFor="v-reason" required error={error}>
+        <Field label={tr("What changed and why")} htmlFor="v-reason" required error={error}>
           <Input
             id="v-reason"
             value={values.change_reason}
@@ -555,9 +587,9 @@ function VersionSheet({
           />
         </Field>
         <Field
-          label="Text"
+          label={tr("Text")}
           htmlFor="v-body"
-          hint='Leave an empty line between paragraphs. Start a line with "- " for a bullet.'
+          hint={tr('Leave an empty line between paragraphs. Start a line with "- " for a bullet.')}
         >
           <Textarea
             id="v-body"

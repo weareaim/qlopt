@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StatusPill, type Tone } from "@/components/ui/status";
+import { tr } from "@/lib/i18n";
 
 export interface FilterOption {
   value: string;
@@ -17,7 +18,7 @@ export function ListToolbar({
   filters,
   filter,
   onFilter,
-  placeholder = "Search",
+  placeholder,
 }: {
   query: string;
   onQuery: (q: string) => void;
@@ -59,7 +60,7 @@ export function ListToolbar({
         <input
           value={query}
           onChange={(e) => onQuery(e.target.value)}
-          placeholder={placeholder}
+          placeholder={placeholder ?? tr("Search")}
           className="h-10 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface pl-9 pr-4 text-[14px] placeholder:text-faint focus:border-primary focus:outline-none"
         />
       </label>

@@ -1,4 +1,5 @@
 import type { LabResultValue, LimitParameter } from "@/domain/types";
+import { T } from "./locale";
 
 export type Parsed =
   | { kind: "absent" }
@@ -88,10 +89,11 @@ export function overallVerdict(checks: ParameterCheck[]): Verdict {
   return "unknown";
 }
 
-export function describeLimit(l: LimitParameter): string {
-  if (l.absent) return `absent ${l.unit}`;
+/** `t` translates; the UI passes tr (the viewer's language), the agent its own. */
+export function describeLimit(l: LimitParameter, t: (en: string) => string = T): string {
+  if (l.absent) return `${t("absent")} ${l.unit}`;
   const parts: string[] = [];
-  if (l.min !== null) parts.push(`≥ ${l.min.toLocaleString("en")}`);
-  if (l.max !== null) parts.push(`≤ ${l.max.toLocaleString("en")}`);
-  return `${parts.join(" and ")} ${l.unit}`.trim();
+  if (l.min !== null) parts.push(`≥ ${l.min}`);
+  if (l.max !== null) parts.push(`≤ ${l.max}`);
+  return `${parts.join(t(" and "))} ${l.unit}`.trim();
 }

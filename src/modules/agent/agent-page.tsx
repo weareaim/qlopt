@@ -13,6 +13,7 @@ import { runAgent } from "@/agent/run";
 import { AUTONOMY_LABELS, NEVER_AUTONOMOUS } from "@/agent/rules";
 import type { Finding } from "@/domain/types";
 import { ago } from "@/lib/format";
+import { tr, trn } from "@/lib/i18n";
 
 const AGENT = "Quality agent";
 
@@ -48,8 +49,13 @@ export function AgentPage() {
       await qc.invalidateQueries();
       toast.success(
         r.newFindings
-          ? `${r.newFindings} new ${r.newFindings === 1 ? "finding" : "findings"}, ${r.actionsTaken} handled by the agent`
-          : "Checked everything. Nothing new.",
+          ? trn(
+              r.newFindings,
+              "{n} new finding, {handled} handled by the agent",
+              "{n} new findings, {handled} handled by the agent",
+              { handled: r.actionsTaken },
+            )
+          : tr("Checked everything. Nothing new."),
       );
     } finally {
       setRunning(false);
@@ -59,17 +65,20 @@ export function AgentPage() {
   return (
     <Page>
       <PageHeader
-        title="Quality agent"
+        title={tr("Quality agent")}
         description={
           last
-            ? `Checks every record against your HACCP plan, specifications and procedures. Last check ${ago(last.started_at)}, ${last.checked} rules.`
-            : "Checks every record against your HACCP plan, specifications and procedures."
+            ? tr(
+                "Compares every record with your HACCP plan, specifications and procedures. Last check {ago}, {n} rules.",
+                { ago: ago(last.started_at), n: last.checked },
+              )
+            : tr("Compares every record with your HACCP plan, specifications and procedures.")
         }
         actions={
           can("records.edit") ? (
             <Button variant="secondary" onClick={runNow} disabled={running}>
               <RefreshCw className={running ? "animate-spin" : undefined} />
-              {running ? "Checking…" : "Check now"}
+              {running ? tr("Checking…") : tr("Check now")}
             </Button>
           ) : null
         }
@@ -81,12 +90,12 @@ export function AgentPage() {
         filter={filter}
         onFilter={setFilter}
         filters={[
-          { value: "open", label: "Needs a person", count: all.filter(groups.open).length },
-          { value: "agent", label: "Handled by the agent", count: all.filter(groups.agent).length },
-          { value: "people", label: "Handled by people", count: all.filter(groups.people).length },
-          { value: "all", label: "All" },
+          { value: "open", label: tr("Needs a person"), count: all.filter(groups.open).length },
+          { value: "agent", label: tr("Handled by the agent"), count: all.filter(groups.agent).length },
+          { value: "people", label: tr("Handled by people"), count: all.filter(groups.people).length },
+          { value: "all", label: tr("All") },
         ]}
-        placeholder="Search findings"
+        placeholder={tr("Search findings")}
       />
 
       {findingsQ.isLoading ? (
@@ -95,26 +104,26 @@ export function AgentPage() {
         <FindingList findings={filtered} />
       ) : (
         <EmptyState
-          title={filter === "open" ? "Nothing needs a person right now" : "No findings in this view"}
-          text="The agent checks again every hour, and whenever you choose Check now."
+          title={filter === "open" ? tr("Nothing needs a person right now") : tr("No findings in this view")}
+          text={tr("The agent checks again every hour, and whenever you choose Check now.")}
         />
       )}
 
-      <Section title="How the agent works" className="mt-12">
+      <Section title={tr("How the agent works")} className="mt-12">
         <div className="grid gap-8 md:grid-cols-2">
           <dl className="flex flex-col gap-4">
             {(Object.keys(AUTONOMY_LABELS) as (keyof typeof AUTONOMY_LABELS)[]).map((k) => (
               <div key={k}>
-                <dt className="text-[14px] font-medium">{AUTONOMY_LABELS[k].name}</dt>
-                <dd className="text-[14px] text-muted">{AUTONOMY_LABELS[k].text}</dd>
+                <dt className="text-[14px] font-medium">{tr(AUTONOMY_LABELS[k].name)}</dt>
+                <dd className="text-[14px] text-muted">{tr(AUTONOMY_LABELS[k].text)}</dd>
               </div>
             ))}
           </dl>
           <div>
-            <p className="text-[14px] font-medium">It never does this on its own</p>
+            <p className="text-[14px] font-medium">{tr("It never does this on its own")}</p>
             <ul className="mt-2 flex flex-col gap-1.5 text-[14px] text-muted">
               {NEVER_AUTONOMOUS.map((n) => (
-                <li key={n}>{n}</li>
+                <li key={n}>{tr(n)}</li>
               ))}
             </ul>
             {can("agent.configure") ? (
@@ -123,7 +132,7 @@ export function AgentPage() {
                 search={{ tab: "agent" } as never}
                 className="mt-4 inline-block text-[14px] text-primary hover:underline"
               >
-                Choose what the agent may do
+                {tr("Choose what the agent may do")}
               </Link>
             ) : null}
           </div>

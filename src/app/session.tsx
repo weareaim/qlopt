@@ -5,6 +5,7 @@ import { isDemoMode } from "@/lib/mode";
 import type { Actor, Repo } from "@/data/repo";
 import { DemoRepo, getDemoRepo } from "@/data/demo-repo";
 import { DEFAULT_ROLES } from "@/domain/permissions";
+import { browserLocale, rememberLocale, setLocale, storedLocale, type Locale } from "@/lib/i18n";
 
 interface SessionState {
   status: "loading" | "signed_out" | "needs_organization" | "ready";
@@ -17,6 +18,10 @@ interface SessionState {
 }
 
 interface SessionApi extends SessionState {
+  /** The UI language in effect. */
+  locale: Locale;
+  /** Change the UI language; saved on the person when signed in. */
+  changeLocale: (locale: Locale) => Promise<void>;
   can: (p: Permission) => boolean;
   actor: Actor;
   signInDemo: (personId: string) => Promise<void>;
@@ -66,6 +71,27 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     role: null,
     permissions: [],
   });
+  const [locale, setLocaleState] = React.useState<Locale>("en");
+  const applyLocale = React.useCallback((l: Locale) => {
+    setLocale(l);
+    setLocaleState(l);
+  }, []);
+
+  // Before anyone signs in: the last choice on this device, or the browser's language.
+  React.useEffect(() => {
+    applyLocale(storedLocale() ?? browserLocale());
+  }, [applyLocale]);
+
+  // Signed in: the person's choice, else this device's last choice, else the organisation's language.
+  React.useEffect(() => {
+    if (state.status !== "ready") return;
+    const l = state.me?.locale ?? storedLocale() ?? state.organization?.language ?? browserLocale();
+    applyLocale(l);
+    // Demo: the sample company follows the visitor's language, agent findings included.
+    if (state.demo && state.organization && state.organization.language !== l)
+      void changeLocaleRef.current?.(l);
+  }, [state.status, state.demo, state.me?.locale, state.organization, applyLocale]);
+  const changeLocaleRef = React.useRef<((l: Locale) => Promise<void>) | null>(null);
 
   const boot = React.useCallback(async () => {
     if (demo) {
@@ -130,6 +156,35 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const api: SessionApi = React.useMemo(
     () => ({
       ...state,
+      locale,
+      changeLocale: async (l) => {
+        rememberLocale(l);
+        applyLocale(l);
+        const me = state.me;
+        if (!me) return;
+        const orgFollows = state.demo && state.organization && state.organization.language !== l;
+        if (me.locale === l && !orgFollows) return;
+        if (state.demo && state.repo) {
+          const repo = state.repo;
+          const actor = { id: me.id, name: me.full_name, kind: "user" as const };
+          await repo.update("people", me.id, { locale: l }, actor);
+          // The demo is one company per browser: the agent follows the chosen language
+          // and rewrites the texts of its open findings in it.
+          if (state.organization && state.organization.language !== l) {
+            await repo.update("organizations", state.organization.id, { language: l }, actor);
+            const { retranslateOpenFindings } = await import("@/agent/run");
+            await retranslateOpenFindings(repo);
+            queryClient.clear();
+            await boot();
+            return;
+          }
+        } else {
+          const { supabase } = await import("@/integrations/supabase/client");
+          const { error } = await supabase.rpc("set_my_locale", { new_locale: l });
+          if (error) return;
+        }
+        setState((s) => (s.me ? { ...s, me: { ...s.me, locale: l } } : s));
+      },
       can: (p) => state.permissions.includes(p),
       actor: { id: state.me?.id ?? null, name: state.me?.full_name ?? "Unknown", kind: "user" },
       signInDemo: async (personId) => {
@@ -162,11 +217,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       },
       createOrganization: async (organizationName, fullName) => {
         const { supabase } = await import("@/integrations/supabase/client");
-        const { error } = await supabase.rpc("bootstrap_organization", {
+        const { data: orgId, error } = await supabase.rpc("bootstrap_organization", {
           org_name: organizationName.trim(),
           admin_name: fullName.trim(),
         });
         if (error) return error.message;
+        // Start the organisation in the language the founder signed up in.
+        if (orgId) await supabase.from("organizations").update({ language: locale }).eq("id", orgId);
+        await supabase.rpc("set_my_locale", { new_locale: locale });
         queryClient.clear();
         await boot();
         return null;
@@ -192,9 +250,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       },
       refresh: boot,
     }),
-    [state, boot, demo, queryClient],
+    [state, boot, demo, queryClient, locale, applyLocale],
   );
 
+  changeLocaleRef.current = api.changeLocale;
   return <SessionContext.Provider value={api}>{children}</SessionContext.Provider>;
 }
 

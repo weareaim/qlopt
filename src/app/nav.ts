@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ModuleKey } from "@/domain/types";
+import { tr } from "@/lib/i18n";
 
 export interface NavItem {
   to: string;
@@ -28,106 +29,176 @@ export interface NavItem {
 }
 
 export const PRIMARY: NavItem[] = [
-  { to: "/", label: "Today", icon: Home },
+  {
+    to: "/",
+    get label() {
+      return tr("Today");
+    },
+    icon: Home,
+  },
   {
     to: "/agent",
-    label: "Agent",
+    get label() {
+      return tr("Agent");
+    },
     icon: ScanSearch,
     module: "agent",
-    description: "What the quality agent found and did",
+    get description() {
+      return tr("What the quality agent found and did");
+    },
   },
   {
     to: "/actions",
-    label: "Actions",
+    get label() {
+      return tr("Actions");
+    },
     icon: CircleCheckBig,
     module: "actions",
-    description: "Corrective and preventive actions",
+    get description() {
+      return tr("Corrective and preventive actions");
+    },
   },
 ];
 
 export const RECORDS: NavItem[] = [
   {
     to: "/complaints",
-    label: "Complaints",
+    get label() {
+      return tr("Complaints");
+    },
     icon: MessageSquareWarning,
     module: "complaints",
-    description: "Customer, consumer and supplier complaints",
+    get description() {
+      return tr("Customer, consumer and supplier complaints");
+    },
   },
   {
     to: "/holds",
-    label: "Holds",
+    get label() {
+      return tr("Holds");
+    },
     icon: PackageX,
     module: "holds",
-    description: "Product on hold and release decisions",
+    get description() {
+      return tr("Product on hold and release decisions");
+    },
   },
   {
     to: "/lab",
-    label: "Lab results",
+    get label() {
+      return tr("Lab results");
+    },
     icon: FlaskConical,
     module: "lab",
-    description: "Samples, results and specifications",
+    get description() {
+      return tr("Samples, results and specifications");
+    },
   },
   {
     to: "/haccp",
     label: "HACCP",
     icon: ShieldCheck,
     module: "haccp",
-    description: "Control points and monitoring",
+    get description() {
+      return tr("Control points and monitoring");
+    },
   },
   {
     to: "/goods-in",
-    label: "Goods in",
+    get label() {
+      return tr("Goods in");
+    },
     icon: PackageCheck,
     module: "receiving",
-    description: "Deliveries and incoming checks",
+    get description() {
+      return tr("Deliveries and incoming checks");
+    },
   },
   {
     to: "/suppliers",
-    label: "Suppliers",
+    get label() {
+      return tr("Suppliers");
+    },
     icon: Truck,
     module: "suppliers",
-    description: "Approval, certificates and reviews",
+    get description() {
+      return tr("Approval, certificates and reviews");
+    },
   },
   {
     to: "/equipment",
-    label: "Equipment",
+    get label() {
+      return tr("Equipment");
+    },
     icon: Gauge,
     module: "equipment",
-    description: "Measuring equipment and calibration",
+    get description() {
+      return tr("Measuring equipment and calibration");
+    },
   },
 ];
 
 export const PLAN: NavItem[] = [
   {
     to: "/schedule",
-    label: "Schedule",
+    get label() {
+      return tr("Schedule");
+    },
     icon: CalendarCheck2,
     module: "schedule",
-    description: "Planned quality activities",
+    get description() {
+      return tr("Planned quality activities");
+    },
   },
   {
     to: "/documents",
-    label: "Documents",
+    get label() {
+      return tr("Documents");
+    },
     icon: BookOpenText,
     module: "documents",
-    description: "Quality manual, procedures and approvals",
+    get description() {
+      return tr("Quality manual, procedures and approvals");
+    },
   },
   {
     to: "/reports",
-    label: "Reports",
+    get label() {
+      return tr("Reports");
+    },
     icon: Activity,
     module: "reports",
-    description: "Monthly quality report and KPIs",
+    get description() {
+      return tr("Monthly quality report and KPIs");
+    },
   },
 ];
 
-export const SETTINGS: NavItem = { to: "/settings", label: "Settings", icon: Settings };
+export const SETTINGS: NavItem = {
+  to: "/settings",
+  get label() {
+    return tr("Settings");
+  },
+  icon: Settings,
+};
 
 /** Mobile tab bar: four destinations plus "More". */
 export const TABS: NavItem[] = [
   PRIMARY[0],
   PRIMARY[1],
   PRIMARY[2],
-  { to: "/records", label: "Records", icon: ClipboardList },
-  { to: "/more", label: "More", icon: LayoutGrid },
+  {
+    to: "/records",
+    get label() {
+      return tr("Records");
+    },
+    icon: ClipboardList,
+  },
+  {
+    to: "/more",
+    get label() {
+      return tr("More");
+    },
+    icon: LayoutGrid,
+  },
 ];

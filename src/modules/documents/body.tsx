@@ -1,4 +1,5 @@
 import * as React from "react";
+import { tr } from "@/lib/i18n";
 
 type Block = { kind: "p"; text: string } | { kind: "ul"; items: string[] };
 
@@ -35,7 +36,7 @@ function parse(text: string): Block[] {
 
 export function DocumentBody({ text }: { text: string | null }) {
   const blocks = React.useMemo(() => parse(text ?? ""), [text]);
-  if (!blocks.length) return <p className="text-[14px] text-muted">No text yet.</p>;
+  if (!blocks.length) return <p className="text-[14px] text-muted">{tr("No text yet.")}</p>;
   return (
     <div className="flex max-w-[70ch] flex-col gap-4 text-[15.5px] leading-[1.7] text-foreground">
       {blocks.map((b, i) =>

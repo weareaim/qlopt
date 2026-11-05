@@ -2,6 +2,7 @@ import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 export function Page({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
@@ -39,7 +40,11 @@ export function PageHeader({
       ) : null}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          {eyebrow ? <div className="mb-2 text-[12px] font-medium uppercase tracking-[0.08em] text-muted">{eyebrow}</div> : null}
+          {eyebrow ? (
+            <div className="mb-2 text-[12px] font-medium uppercase tracking-[0.08em] text-muted">
+              {eyebrow}
+            </div>
+          ) : null}
           <h1 className="font-display text-[28px] text-foreground md:text-[34px]">{title}</h1>
           {description ? <p className="mt-2 max-w-[62ch] text-[15px] text-muted">{description}</p> : null}
         </div>
@@ -101,16 +106,16 @@ export function EmptyState({
 }
 
 export function Loading() {
-  return <div className="py-16 text-center text-[14px] text-muted">Loading…</div>;
+  return <div className="py-16 text-center text-[14px] text-muted">{tr("Loading…")}</div>;
 }
 
 export function NotFound({ what, back }: { what: string; back: { to: string; label: string } }) {
   return (
     <Page>
       <PageHeader
-        title={`${what} not found`}
+        title={tr("{what} not found", { what })}
         back={back}
-        description="It may have been deleted, or the link is incomplete."
+        description={tr("It may have been deleted, or the link is incomplete.")}
       />
     </Page>
   );

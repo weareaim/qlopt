@@ -23,9 +23,15 @@ import type {
 } from "@/domain/types";
 import { describeLimit, evaluateResults, parseLabValue } from "./lab";
 import { format, parseISO } from "date-fns";
+import { dateLocale, num, type Locale } from "@/lib/i18n";
+import { T, agentLocale, setAgentLocale } from "./locale";
+
+export { T, setAgentLocale };
 
 export interface Snapshot {
   today: string; // YYYY-MM-DD
+  /** Language the agent writes findings in (the organisation's). */
+  locale?: Locale;
   lab_results: LabResult[];
   limit_sets: LimitSet[];
   control_points: ControlPoint[];
@@ -95,12 +101,13 @@ export const NEVER_AUTONOMOUS = [
 
 const DAY = 86_400_000;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
-const fmt = (n: number) => n.toLocaleString("en", { maximumFractionDigits: 2 });
+const fmt = (n: number) => num(n, 2, agentLocale());
 const personName = (s: Snapshot, id: string | null) =>
-  s.people.find((p) => p.id === id)?.full_name ?? "Unassigned";
+  s.people.find((p) => p.id === id)?.full_name ?? T("Unassigned");
 const plusDays = (date: string, n: number) => new Date(Date.parse(date) + n * DAY).toISOString().slice(0, 10);
 /** "3 Nov 2026" for dates in finding texts. */
-const d = (iso: string | null | undefined) => (iso ? format(parseISO(iso), "d MMM yyyy") : "unknown");
+const d = (iso: string | null | undefined) =>
+  iso ? format(parseISO(iso), "d MMM yyyy", { locale: dateLocale(agentLocale()) }) : T("unknown");
 /** Same as d(); used where a local variable is called d (a delivery). */
 const fmtDate = (iso: string | null | undefined) => d(iso);
 /** Local clock time of a timestamp. */
@@ -118,7 +125,7 @@ export const RULES: RuleDef[] = [
     key: "lab_out_of_spec",
     name: "Lab results outside specification",
     description:
-      "Checks every incoming lab result against its limit set and prepares a hold and a corrective action.",
+      "Compares every incoming lab result with its limit set and prepares a hold and a corrective action.",
     area: "Lab",
     defaultAutonomy: "prepare",
     allowed: ["signal", "prepare", "act"],
@@ -135,27 +142,37 @@ export const RULES: RuleDef[] = [
           if (hasHold(s, r.batch, r.id)) return [];
           const evidence: Evidence[] = failed.map((c) => ({
             label: c.parameter,
-            value: `${c.value} (limit ${c.limit ? describeLimit(c.limit) : "n/a"})`,
+            value: T("{value} (limit {v1})", {
+              value: c.value,
+              v1: c.limit ? describeLimit(c.limit) : T("n/a"),
+            }),
           }));
-          const reason = `Lab result ${r.number} outside specification`;
+          const reason = T("Lab result {number} outside specification", { number: r.number });
           return [
             {
               fingerprint: `lab_out_of_spec:${r.id}`,
               severity: "critical" as const,
-              title: `${r.product}${r.batch ? `, batch ${r.batch}` : ""}: ${failed.map((f) => f.parameter).join(", ")} above limit`,
-              detail: `${r.number} from ${r.laboratory ?? "the laboratory"} does not meet "${set.name}". Hold the batch and investigate the cause before release.`,
+              title: T("{product}{v1}: {v2} above limit", {
+                product: r.product,
+                v1: r.batch ? T(", batch {batch}", { batch: r.batch }) : "",
+                v2: failed.map((f) => f.parameter).join(", "),
+              }),
+              detail: T(
+                '{number} from {v1} does not meet "{name}". Hold the batch and investigate the cause before release.',
+                { number: r.number, v1: r.laboratory ?? T("the laboratory"), name: set.name },
+              ),
               source_type: "lab_results",
               source_id: r.id,
               source_label: r.number,
               evidence,
               proposal: {
                 kind: "hold",
-                title: `Hold ${r.product} batch ${r.batch ?? "unknown"}`,
+                title: T("Hold {product} batch {v1}", { product: r.product, v1: r.batch ?? T("unknown") }),
                 fields: {
                   item: r.product,
-                  batch: r.batch ?? "unknown",
+                  batch: r.batch ?? T("unknown"),
                   item_kind: "finished",
-                  reason: "Lab result out of specification",
+                  reason: T("Lab result out of specification"),
                 },
               },
               effect: r.batch
@@ -209,8 +226,14 @@ export const RULES: RuleDef[] = [
             out.push({
               fingerprint: `lab_trend:${product}:${limit.parameter}:${last[2].id}`,
               severity: "info",
-              title: `${product}: ${limit.parameter} rising over the last three samples`,
-              detail: `Still within the limit of ${fmt(limit.max)} ${limit.unit}, but each result is higher than the one before. Consider extra sampling or a check of shelf-life conditions.`,
+              title: T("{product}: {parameter} rising over the last three samples", {
+                product,
+                parameter: limit.parameter,
+              }),
+              detail: T(
+                "Still within the limit of {max} {unit}, but each result is higher than the one before. Consider extra sampling or a check of shelf-life conditions.",
+                { max: fmt(limit.max), unit: limit.unit },
+              ),
               source_type: "lab_results",
               source_id: last[2].id,
               source_label: last[2].number,
@@ -228,7 +251,7 @@ export const RULES: RuleDef[] = [
   {
     key: "ccp_deviation",
     name: "CCP and OPRP deviations",
-    description: "Checks every monitoring record against its critical limit and places the batch on hold.",
+    description: "Compares every monitoring record with its critical limit and places the batch on hold.",
     area: "HACCP",
     defaultAutonomy: "act",
     allowed: ["signal", "prepare", "act"],
@@ -252,34 +275,48 @@ export const RULES: RuleDef[] = [
           {
             fingerprint: `ccp_deviation:${m.id}`,
             severity: cp.type === "CCP" ? ("critical" as const) : ("warning" as const),
-            title: `${cp.code} ${cp.name}: batch ${m.batch} outside the critical limit`,
-            detail: `Measured ${m.value ?? "fail"} ${m.value !== null ? (cp.unit ?? "") : ""} on ${d(m.measured_at.slice(0, 10))} at ${clock(m.measured_at)} (limit ${limitText}). Corrective action: ${cp.corrective_action}.`,
+            title: T("{code} {name}: batch {batch} outside the critical limit", {
+              code: cp.code,
+              name: cp.name,
+              batch: m.batch,
+            }),
+            detail: T(
+              "Measured {v0} {v1} on {measured_at} at {measured_at2} (limit {limitText}). Corrective action: {corrective_action}.",
+              {
+                v0: m.value ?? T("fail"),
+                v1: m.value !== null ? (cp.unit ?? "") : "",
+                measured_at: d(m.measured_at.slice(0, 10)),
+                measured_at2: clock(m.measured_at),
+                limitText,
+                corrective_action: cp.corrective_action,
+              },
+            ),
             source_type: "control_points",
             source_id: cp.id,
             source_label: cp.code,
             evidence: [
-              { label: "Measured", value: m.value !== null ? `${m.value} ${cp.unit ?? ""}` : "fail" },
-              { label: "Critical limit", value: limitText },
-              { label: "Recorded by", value: m.measured_by },
-              { label: "Product", value: m.product ?? "n/a" },
+              { label: T("Measured"), value: m.value !== null ? `${m.value} ${cp.unit ?? ""}` : T("fail") },
+              { label: T("Critical limit"), value: limitText },
+              { label: T("Recorded by"), value: m.measured_by },
+              { label: T("Product"), value: m.product ?? T("n/a") },
             ],
             proposal: {
               kind: "hold",
-              title: `Hold batch ${m.batch}`,
+              title: T("Hold batch {batch}", { batch: m.batch }),
               fields: {
                 batch: m.batch,
-                item: m.product ?? "Unknown product",
+                item: m.product ?? T("Unknown product"),
                 item_kind: "finished",
-                reason: `${cp.code} deviation`,
+                reason: T("{code} deviation", { code: cp.code }),
               },
             },
             effect: {
               kind: "create_hold",
               fields: {
-                item: m.product ?? "Unknown product",
+                item: m.product ?? T("Unknown product"),
                 batch: m.batch,
                 item_kind: "finished",
-                reason: `${cp.code} deviation`,
+                reason: T("{code} deviation", { code: cp.code }),
                 source_type: "control_points",
                 source_id: cp.id,
                 source_label: cp.code,
@@ -310,15 +347,23 @@ export const RULES: RuleDef[] = [
             {
               fingerprint: `ccp_missing:${cp.id}:${yesterday}`,
               severity: cp.type === "CCP" ? ("warning" as const) : ("info" as const),
-              title: `${cp.code} ${cp.name}: ${count} of ${cp.frequency_per_day} records yesterday`,
-              detail: `The monitoring plan requires ${cp.frequency_per_day} checks per production day. Confirm whether production ran all day, or whether checks were missed.`,
+              title: T("{code} {name}: {count} of {frequency_per_day} records yesterday", {
+                code: cp.code,
+                name: cp.name,
+                count,
+                frequency_per_day: cp.frequency_per_day,
+              }),
+              detail: T(
+                "The monitoring plan requires {frequency_per_day} checks per production day. Confirm whether production ran all day, or whether checks were missed.",
+                { frequency_per_day: cp.frequency_per_day },
+              ),
               source_type: "control_points",
               source_id: cp.id,
               source_label: cp.code,
               evidence: [
-                { label: "Date", value: yesterday },
-                { label: "Recorded", value: String(count) },
-                { label: "Required", value: String(cp.frequency_per_day) },
+                { label: T("Date"), value: yesterday },
+                { label: T("Recorded"), value: String(count) },
+                { label: T("Required"), value: String(cp.frequency_per_day) },
               ],
             },
           ];
@@ -346,23 +391,25 @@ export const RULES: RuleDef[] = [
               fingerprint: `calibration:${e.id}:${e.next_due_on}`,
               severity: overdue ? ("warning" as const) : ("info" as const),
               title: overdue
-                ? `${e.code} ${e.name}: calibration ${-days} days overdue`
-                : `${e.code} ${e.name}: calibration due in ${days} days`,
+                ? T("{code} {name}: calibration {v2} days overdue", { code: e.code, name: e.name, v2: -days })
+                : T("{code} {name}: calibration due in {days} days", { code: e.code, name: e.name, days }),
               detail: overdue
-                ? "Measurements with this instrument may not be reliable. Calibrate it or take it out of use."
-                : "Plan the calibration so the instrument stays within its interval.",
+                ? T(
+                    "Measurements with this instrument may not be reliable. Calibrate it or take it out of use.",
+                  )
+                : T("Plan the calibration so the instrument stays within its interval."),
               source_type: "equipment",
               source_id: e.id,
               source_label: e.code,
               evidence: [
-                { label: "Last calibrated", value: e.last_calibrated_on ?? "never" },
-                { label: "Due", value: e.next_due_on! },
-                { label: "Tolerance", value: e.tolerance ?? "n/a" },
+                { label: T("Last calibrated"), value: e.last_calibrated_on ?? T("never") },
+                { label: T("Due"), value: e.next_due_on! },
+                { label: T("Tolerance"), value: e.tolerance ?? T("n/a") },
               ],
               effect: {
                 kind: "create_task",
                 fields: {
-                  title: `Calibrate ${e.code} ${e.name}`,
+                  title: T("Calibrate {code} {name}", { code: e.code, name: e.name }),
                   kind: "Calibration",
                   due_date: overdue ? s.today : e.next_due_on!,
                 },
@@ -389,34 +436,49 @@ export const RULES: RuleDef[] = [
             const days = daysBetween(s.today, c.valid_until);
             if (days > p.days_ahead) return [];
             const expired = days < 0;
-            const body = `Dear ${sup.name},\n\nOur records show your ${c.scheme} certificate ${expired ? "expired" : "expires"} on ${d(c.valid_until)}. Please send the renewed certificate at your earliest convenience.\n\nKind regards,\nQuality department`;
+            const body = T(
+              "Dear {name},\n\nOur records show your {scheme} certificate {v2} on {valid_until}. Please send the renewed certificate at your earliest convenience.\n\nKind regards,\nQuality department",
+              {
+                name: sup.name,
+                scheme: c.scheme,
+                v2: expired ? T("expired") : T("expires"),
+                valid_until: d(c.valid_until),
+              },
+            );
             return [
               {
                 fingerprint: `supplier_cert:${sup.id}:${c.scheme}:${c.valid_until}`,
                 severity: expired ? ("critical" as const) : ("warning" as const),
                 title: expired
-                  ? `${sup.name}: ${c.scheme} expired ${-days} days ago`
-                  : `${sup.name}: ${c.scheme} expires in ${days} days`,
+                  ? T("{name}: {scheme} expired {v2} days ago", {
+                      name: sup.name,
+                      scheme: c.scheme,
+                      v2: -days,
+                    })
+                  : T("{name}: {scheme} expires in {days} days", { name: sup.name, scheme: c.scheme, days }),
                 detail: expired
-                  ? `Deliveries from this ${sup.risk}-risk supplier are not covered by a valid certificate. Request the renewal and decide on the supplier's status.`
-                  : "Request the renewed certificate before it expires.",
+                  ? T(
+                      "Deliveries from this {risk}-risk supplier are not covered by a valid certificate. Request the renewal and decide on the supplier's status.",
+                      { risk: T(sup.risk) },
+                    )
+                  : T("Request the renewed certificate before it expires."),
                 source_type: "suppliers",
                 source_id: sup.id,
                 source_label: sup.name,
                 evidence: [
-                  { label: "Scheme", value: c.scheme },
-                  { label: "Valid until", value: c.valid_until },
-                  { label: "Status", value: sup.status },
+                  { label: T("Scheme"), value: c.scheme },
+                  { label: T("Valid until"), value: c.valid_until },
+                  { label: T("Status"), value: T(sup.status) },
                 ],
                 proposal: {
                   kind: "message",
-                  title: `Request renewed ${c.scheme} certificate`,
+                  title: T("Request renewed {scheme} certificate", { scheme: c.scheme }),
                   fields: { to: sup.contact_email, body },
                 },
                 effect: {
                   kind: "send_message",
                   to: sup.contact_email ?? "",
-                  subject: `Renewed ${c.scheme} certificate`,
+                  subject: T("Renewed {scheme} certificate", { scheme: c.scheme }),
                   body,
                 },
                 closeOnAct: !expired,
@@ -446,20 +508,23 @@ export const RULES: RuleDef[] = [
               severity: days < 0 ? ("warning" as const) : ("info" as const),
               title:
                 days < 0
-                  ? `${sup.name}: review ${-days} days overdue`
-                  : `${sup.name}: review due in ${days} days`,
-              detail: `Last assessed on ${sup.last_assessed_on ? d(sup.last_assessed_on) : "never"} with a score of ${sup.score ?? "n/a"} of 40.`,
+                  ? T("{name}: review {v1} days overdue", { name: sup.name, v1: -days })
+                  : T("{name}: review due in {days} days", { name: sup.name, days }),
+              detail: T("Last assessed on {v0} with a score of {v1} of 40.", {
+                v0: sup.last_assessed_on ? d(sup.last_assessed_on) : T("never"),
+                v1: sup.score ?? T("n/a"),
+              }),
               source_type: "suppliers",
               source_id: sup.id,
               source_label: sup.name,
               evidence: [
-                { label: "Next review", value: sup.next_review_on! },
-                { label: "Risk", value: sup.risk },
+                { label: T("Next review"), value: sup.next_review_on! },
+                { label: T("Risk"), value: T(sup.risk) },
               ],
               effect: {
                 kind: "create_task",
                 fields: {
-                  title: `Supplier review: ${sup.name}`,
+                  title: T("Supplier review: {name}", { name: sup.name }),
                   kind: "Supplier review",
                   due_date: days < 0 ? s.today : sup.next_review_on!,
                 },
@@ -472,7 +537,7 @@ export const RULES: RuleDef[] = [
   {
     key: "goods_in_supplier",
     name: "Goods in from unapproved suppliers",
-    description: "Checks each delivery against the supplier's status and certificates.",
+    description: "Checks each delivery for the supplier's status and certificates.",
     area: "Goods in",
     defaultAutonomy: "prepare",
     allowed: ["signal", "prepare", "act"],
@@ -486,34 +551,46 @@ export const RULES: RuleDef[] = [
           if (!sup) return [];
           const expired = sup.certificates.filter((c) => c.valid_until < d.received_on);
           const problems: string[] = [];
-          if (sup.status !== "approved") problems.push(`supplier status is ${sup.status}`);
-          if (expired.length) problems.push(`${expired.map((c) => c.scheme).join(", ")} expired`);
+          if (sup.status !== "approved")
+            problems.push(T("supplier status is {status}", { status: T(sup.status) }));
+          if (expired.length)
+            problems.push(T("{v0} expired", { v0: expired.map((c) => c.scheme).join(", ") }));
           if (!problems.length) return [];
           if (hasHold(s, d.batch, d.id)) return [];
           return [
             {
               fingerprint: `goods_in_supplier:${d.id}`,
               severity: "critical" as const,
-              title: `${d.material} batch ${d.batch} accepted while ${problems.join(" and ")}`,
-              detail: `Delivery ${d.number} from ${sup.name} was accepted on ${fmtDate(d.received_on)}. Hold the material until its suitability is confirmed.`,
+              title: T("{material} batch {batch} accepted while {v2}", {
+                material: d.material,
+                batch: d.batch,
+                v2: problems.join(T(" and ")),
+              }),
+              detail: T(
+                "Delivery {number} from {name} was accepted on {received_on}. Hold the material until its suitability is confirmed.",
+                { number: d.number, name: sup.name, received_on: fmtDate(d.received_on) },
+              ),
               source_type: "deliveries",
               source_id: d.id,
               source_label: d.number,
               evidence: [
-                { label: "Supplier", value: `${sup.name} (${sup.status})` },
-                { label: "Risk", value: sup.risk },
-                ...expired.map((c) => ({ label: c.scheme, value: `expired ${fmtDate(c.valid_until)}` })),
+                { label: T("Supplier"), value: `${sup.name} (${T(sup.status)})` },
+                { label: T("Risk"), value: T(sup.risk) },
+                ...expired.map((c) => ({
+                  label: c.scheme,
+                  value: T("expired {valid_until}", { valid_until: fmtDate(c.valid_until) }),
+                })),
               ],
               proposal: {
                 kind: "hold",
-                title: `Hold ${d.material} batch ${d.batch}`,
+                title: T("Hold {material} batch {batch}", { material: d.material, batch: d.batch }),
                 fields: {
                   item: d.material,
                   batch: d.batch,
                   item_kind: "raw_material",
                   quantity: d.quantity,
                   unit: d.unit,
-                  reason: "Supplier non-conformity",
+                  reason: T("Supplier non-conformity"),
                 },
               },
               effect: {
@@ -524,7 +601,7 @@ export const RULES: RuleDef[] = [
                   item_kind: "raw_material",
                   quantity: d.quantity,
                   unit: d.unit,
-                  reason: "Supplier non-conformity",
+                  reason: T("Supplier non-conformity"),
                   source_type: "deliveries",
                   source_id: d.id,
                   source_label: d.number,
@@ -549,29 +626,43 @@ export const RULES: RuleDef[] = [
         .filter((d) => !d.certificate_received && daysBetween(d.received_on, s.today) <= p.days_back)
         .flatMap((d) => {
           const sup = s.suppliers.find((x) => x.id === d.supplier_id);
-          const body = `Dear ${sup?.name ?? "supplier"},\n\nWe received ${d.material}, batch ${d.batch}, on ${fmtDate(d.received_on)} without a certificate of analysis. Please send it so we can release the material.\n\nKind regards,\nQuality department`;
+          const body = T(
+            "Dear {v0},\n\nWe received {material}, batch {batch}, on {received_on} without a certificate of analysis. Please send it so we can release the material.\n\nKind regards,\nQuality department",
+            {
+              v0: sup?.name ?? T("supplier"),
+              material: d.material,
+              batch: d.batch,
+              received_on: fmtDate(d.received_on),
+            },
+          );
           return [
             {
               fingerprint: `goods_in_coa:${d.id}`,
               severity: "warning" as const,
-              title: `${d.material} batch ${d.batch}: no certificate of analysis`,
-              detail: `Delivery ${d.number} from ${sup?.name ?? "unknown supplier"}. Request the certificate before the material is used.`,
+              title: T("{material} batch {batch}: no certificate of analysis", {
+                material: d.material,
+                batch: d.batch,
+              }),
+              detail: T("Delivery {number} from {v1}. Request the certificate before the material is used.", {
+                number: d.number,
+                v1: sup?.name ?? T("unknown supplier"),
+              }),
               source_type: "deliveries",
               source_id: d.id,
               source_label: d.number,
               evidence: [
-                { label: "Received", value: d.received_on },
-                { label: "Received by", value: d.received_by ?? "n/a" },
+                { label: T("Received"), value: d.received_on },
+                { label: T("Received by"), value: d.received_by ?? T("n/a") },
               ],
               proposal: {
                 kind: "message",
-                title: "Request certificate of analysis",
+                title: T("Request certificate of analysis"),
                 fields: { to: sup?.contact_email, body },
               },
               effect: {
                 kind: "send_message",
                 to: sup?.contact_email ?? "",
-                subject: `Certificate of analysis ${d.batch}`,
+                subject: T("Certificate of analysis {batch}", { batch: d.batch }),
                 body,
               },
               closeOnAct: true,
@@ -596,20 +687,32 @@ export const RULES: RuleDef[] = [
           return {
             fingerprint: `action_overdue:${a.id}:${a.due_date}`,
             severity: a.food_safety ? ("warning" as const) : ("info" as const),
-            title: `${a.number} is ${days} days overdue`,
-            detail: `"${a.title}", owned by ${personName(s, a.owner_id)}.${a.food_safety ? " This action relates to food safety." : ""}`,
+            title: T("{number} is {days} days overdue", { number: a.number, days }),
+            detail: T('"{title}", owned by {v1}.{v2}', {
+              title: a.title,
+              v1: personName(s, a.owner_id),
+              v2: a.food_safety ? T(" This action relates to food safety.") : "",
+            }),
             source_type: "actions",
             source_id: a.id,
             source_label: a.number,
             evidence: [
-              { label: "Due", value: a.due_date! },
-              { label: "Owner", value: personName(s, a.owner_id) },
+              { label: T("Due"), value: a.due_date! },
+              { label: T("Owner"), value: personName(s, a.owner_id) },
             ],
             effect: {
               kind: "send_message" as const,
               to: owner?.email ?? "",
-              subject: `Reminder: ${a.number} is overdue`,
-              body: `Hi ${owner?.full_name.split(" ")[0] ?? "there"},\n\n${a.number} "${a.title}" was due on ${d(a.due_date)}. Please update it or agree a new date with quality.`,
+              subject: T("Reminder: {number} is overdue", { number: a.number }),
+              body: T(
+                'Hi {v0},\n\n{number} "{title}" was due on {due_date}. Please update it or agree a new date with quality.',
+                {
+                  v0: owner?.full_name.split(" ")[0] ?? T("there"),
+                  number: a.number,
+                  title: a.title,
+                  due_date: d(a.due_date),
+                },
+              ),
             },
             closeOnAct: !a.food_safety,
           };
@@ -640,26 +743,40 @@ export const RULES: RuleDef[] = [
           return {
             fingerprint: `complaint_cluster:${ids}`,
             severity: g.some((c) => c.food_safety) ? ("warning" as const) : ("info" as const),
-            title: `${g.length} ${g[0].category.toLowerCase()} complaints about ${g[0].product} in ${p.days} days`,
-            detail:
+            title: T("{v0} {v1} complaints about {product} in {days} days", {
+              v0: g.length,
+              v1: g[0].category.toLowerCase(),
+              product: g[0].product,
+              days: p.days,
+            }),
+            detail: T(
               "Separate complaints may share one cause. Investigate them together, including the batches and production dates.",
+            ),
             source_type: "complaints",
             source_id: g[0].id,
             source_label: g.map((c) => c.number).join(", "),
             evidence: g.map((c) => ({
               label: c.number,
-              value: `${c.received_on}, batch ${c.batch ?? "n/a"}`,
+              value: T("{received_on}, batch {v1}", { received_on: c.received_on, v1: c.batch ?? T("n/a") }),
             })),
             proposal: {
               kind: "action",
-              title: `Joint investigation: ${g[0].category.toLowerCase()} in ${g[0].product}`,
+              title: T("Joint investigation: {v0} in {product}", {
+                v0: g[0].category.toLowerCase(),
+                product: g[0].product,
+              }),
               fields: { food_safety: g.some((c) => c.food_safety) },
             },
             effect: {
               kind: "create_action" as const,
               fields: {
-                title: `Joint investigation: ${g[0].category.toLowerCase()} in ${g[0].product}`,
-                description: `Complaints ${g.map((c) => c.number).join(", ")} share product and category.`,
+                title: T("Joint investigation: {v0} in {product}", {
+                  v0: g[0].category.toLowerCase(),
+                  product: g[0].product,
+                }),
+                description: T("Complaints {v0} share product and category.", {
+                  v0: g.map((c) => c.number).join(", "),
+                }),
                 source_type: "complaints",
                 source_id: g[0].id,
                 source_label: g.map((c) => c.number).join(", "),
@@ -691,14 +808,20 @@ export const RULES: RuleDef[] = [
         .map((h) => ({
           fingerprint: `hold_open:${h.id}`,
           severity: "warning" as const,
-          title: `${h.number} on hold for ${daysBetween(h.created_at.slice(0, 10), s.today)} days`,
-          detail: `${h.item}, batch ${h.batch} (${h.reason}). Decide on release, rework or disposal; stock on hold ties up space and may pass its shelf life.`,
+          title: T("{number} on hold for {created_at} days", {
+            number: h.number,
+            created_at: daysBetween(h.created_at.slice(0, 10), s.today),
+          }),
+          detail: T(
+            "{item}, batch {batch} ({reason}). Decide on release, rework or disposal; stock on hold ties up space and may pass its shelf life.",
+            { item: h.item, batch: h.batch, reason: h.reason },
+          ),
           source_type: "holds",
           source_id: h.id,
           source_label: h.number,
           evidence: [
-            { label: "Quantity", value: h.quantity ? `${fmt(h.quantity)} ${h.unit ?? ""}` : "n/a" },
-            { label: "Location", value: h.location ?? "n/a" },
+            { label: T("Quantity"), value: h.quantity ? `${fmt(h.quantity)} ${h.unit ?? ""}` : T("n/a") },
+            { label: T("Location"), value: h.location ?? T("n/a") },
           ],
         })),
   },
@@ -721,17 +844,20 @@ export const RULES: RuleDef[] = [
             severity: days < 0 ? ("warning" as const) : ("info" as const),
             title:
               days < 0
-                ? `${d.code} ${d.title}: review ${-days} days overdue`
-                : `${d.code} ${d.title}: review due in ${days} days`,
-            detail: `Owner: ${personName(s, d.owner_id)}. Current version ${d.current_version ?? "none"}.`,
+                ? T("{code} {title}: review {v2} days overdue", { code: d.code, title: d.title, v2: -days })
+                : T("{code} {title}: review due in {days} days", { code: d.code, title: d.title, days }),
+            detail: T("Owner: {v0}. Current version {v1}.", {
+              v0: personName(s, d.owner_id),
+              v1: d.current_version ?? T("none"),
+            }),
             source_type: "documents",
             source_id: d.id,
             source_label: d.code,
-            evidence: [{ label: "Review date", value: d.review_due_on! }],
+            evidence: [{ label: T("Review date"), value: d.review_due_on! }],
             effect: {
               kind: "create_task" as const,
               fields: {
-                title: `Review ${d.code} ${d.title}`,
+                title: T("Review {code} {title}", { code: d.code, title: d.title }),
                 kind: "Document review",
                 due_date: days < 0 ? s.today : d.review_due_on!,
                 assignee_id: d.owner_id,
@@ -757,12 +883,18 @@ export const RULES: RuleDef[] = [
           return {
             fingerprint: `doc_approval:${v.id}`,
             severity: "info" as const,
-            title: `${d?.code ?? "Document"} version ${v.version} waits for approval`,
-            detail: `Submitted by ${v.submitted_by ?? "unknown"}: ${v.change_reason}. Approval needs someone other than the author.`,
+            title: T("{v0} version {version} waits for approval", {
+              v0: d?.code ?? T("Document"),
+              version: v.version,
+            }),
+            detail: T("Submitted by {v0}: {change_reason}. Approval needs someone other than the author.", {
+              v0: v.submitted_by ?? T("unknown"),
+              change_reason: v.change_reason,
+            }),
             source_type: "documents",
             source_id: d?.id ?? null,
             source_label: d?.code ?? "",
-            evidence: [{ label: "Submitted", value: v.submitted_at?.slice(0, 10) ?? "n/a" }],
+            evidence: [{ label: T("Submitted"), value: v.submitted_at?.slice(0, 10) ?? T("n/a") }],
           };
         }),
   },

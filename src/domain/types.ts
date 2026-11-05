@@ -64,6 +64,8 @@ export interface Person extends BaseRow {
   role_key: string;
   department: string | null;
   active: boolean;
+  /** The person's own UI language; null follows the organisation. */
+  locale?: "en" | "nl" | null;
 }
 
 export interface ListItem extends BaseRow {

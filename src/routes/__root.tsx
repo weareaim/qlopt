@@ -10,6 +10,7 @@ import { useScheduledAgent } from "@/app/agent-schedule";
 import { APP_NAME } from "@/app/brand";
 import { Wordmark } from "@/components/app/wordmark";
 import { Button } from "@/components/ui/button";
+import { tr } from "@/lib/i18n";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -60,9 +61,12 @@ function RootComponent() {
 
 function Gate() {
   const session = useSession();
-  if (session.status === "loading") return <Splash />;
-  if (session.status === "signed_out" || session.status === "needs_organization") return <SignIn />;
-  return <SignedIn />;
+  // Keyed on the language, so switching re-renders every screen in the new language.
+  let screen: React.ReactNode;
+  if (session.status === "loading") screen = <Splash />;
+  else if (session.status === "signed_out" || session.status === "needs_organization") screen = <SignIn />;
+  else screen = <SignedIn />;
+  return <React.Fragment key={session.locale}>{screen}</React.Fragment>;
 }
 
 function SignedIn() {
@@ -85,10 +89,10 @@ function Splash() {
 function NotFoundScreen() {
   return (
     <main className="mx-auto max-w-md px-6 py-24 text-center">
-      <h1 className="font-display text-[32px]">Page not found</h1>
-      <p className="mt-2 text-muted">The link may be incomplete, or the page has moved.</p>
+      <h1 className="font-display text-[32px]">{tr("Page not found")}</h1>
+      <p className="mt-2 text-muted">{tr("The link may be incomplete, or the page has moved.")}</p>
       <Button asChild className="mt-6">
-        <Link to="/">Go to Today</Link>
+        <Link to="/">{tr("Go to Today")}</Link>
       </Button>
     </main>
   );
@@ -97,10 +101,10 @@ function NotFoundScreen() {
 function ErrorScreen({ error }: { error: unknown }) {
   return (
     <main className="mx-auto max-w-md px-6 py-24 text-center">
-      <h1 className="font-display text-[32px]">Something went wrong</h1>
+      <h1 className="font-display text-[32px]">{tr("Something went wrong")}</h1>
       <p className="mt-2 text-muted">{error instanceof Error ? error.message : String(error)}</p>
       <Button className="mt-6" onClick={() => window.location.reload()}>
-        Reload the page
+        {tr("Reload the page")}
       </Button>
     </main>
   );

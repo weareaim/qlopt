@@ -18,22 +18,44 @@ import { StatusDot, StatusPill } from "@/components/ui/status";
 import { formatDateTime, formatShortDate, formatTime, today } from "@/lib/format";
 import { localDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { tr, trn } from "@/lib/i18n";
 
 const TYPES: { type: ControlType; title: string; text: string }[] = [
   {
     type: "CCP",
-    title: "Critical control points",
-    text: "Steps where control is essential to prevent or remove a hazard.",
+    get title() {
+      return tr("Critical control points");
+    },
+    get text() {
+      return tr("Steps where control is essential to prevent or remove a hazard.");
+    },
   },
   {
     type: "OPRP",
-    title: "Operational prerequisite programmes",
-    text: "Controls that reduce a significant hazard to an acceptable level.",
+    get title() {
+      return tr("Operational prerequisite programmes");
+    },
+    get text() {
+      return tr("Controls that reduce a significant hazard to an acceptable level.");
+    },
   },
-  { type: "PRP", title: "Prerequisite programmes", text: "Basic conditions for hygienic production." },
+  {
+    type: "PRP",
+    get title() {
+      return tr("Prerequisite programmes");
+    },
+    get text() {
+      return tr("Basic conditions for hygienic production.");
+    },
+  },
 ];
 
-const ROLE_OPTIONS = DEFAULT_ROLES.map((r) => ({ value: r.key, label: r.name }));
+const ROLE_OPTIONS = DEFAULT_ROLES.map((r) => ({
+  value: r.key,
+  get label() {
+    return tr(r.name);
+  },
+}));
 const roleName = (key: string | null) => ROLE_OPTIONS.find((r) => r.value === key)?.label ?? key ?? "-";
 
 const isNumeric = (cp: ControlPoint) => cp.limit_min !== null || cp.limit_max !== null;
@@ -43,7 +65,7 @@ export function limitText(cp: ControlPoint): string {
   const parts: string[] = [];
   if (cp.limit_min !== null) parts.push(`≥ ${cp.limit_min}${u}`);
   if (cp.limit_max !== null) parts.push(`≤ ${cp.limit_max}${u}`);
-  return parts.length ? parts.join(" and ") : "Pass or fail";
+  return parts.length ? parts.join(tr(" and ")) : tr("Pass or fail");
 }
 
 export function measurementPassed(
@@ -66,8 +88,8 @@ const formatValue = (cp: ControlPoint, m: Measurement) =>
     : m.passed === null
       ? "-"
       : m.passed
-        ? "Passed"
-        : "Failed";
+        ? tr("Passed")
+        : tr("Failed");
 
 const nowLocal = () => {
   const d = new Date();
@@ -88,12 +110,12 @@ export function HaccpPage() {
     <Page>
       <PageHeader
         title="HACCP"
-        description="The control points of your HACCP plan, with today's monitoring."
+        description={tr("The control points of your HACCP plan, with today's monitoring.")}
         actions={
           can("haccp.manage") ? (
             <Button onClick={() => setCreating(true)}>
               <Plus />
-              Add control point
+              {tr("Add control point")}
             </Button>
           ) : null
         }
@@ -140,7 +162,7 @@ export function HaccpPage() {
                           {last ? (
                             <LastResult cp={cp} m={last} ok={ok} />
                           ) : (
-                            <span className="text-faint">No records</span>
+                            <span className="text-faint">{tr("No records")}</span>
                           )}
                         </div>
                         <ChevronRight className="hidden size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 sm:block" />
@@ -154,8 +176,8 @@ export function HaccpPage() {
         })
       ) : (
         <EmptyState
-          title="No control points yet"
-          text="Add the CCPs, OPRPs and PRPs from your HACCP study to start monitoring."
+          title={tr("No control points yet")}
+          text={tr("Add the CCPs, OPRPs and PRPs from your HACCP study to start monitoring.")}
         />
       )}
       <ControlPointSheet open={creating} onOpenChange={setCreating} />
@@ -166,7 +188,7 @@ export function HaccpPage() {
 function TodayCount({ count, freq, behind }: { count: number; freq: number | null; behind: boolean }) {
   return (
     <span className={cn("num", behind && "text-warn")}>
-      {freq !== null ? `${count} of ${freq} today` : `${count} today`}
+      {freq !== null ? tr("{count} of {freq} today", { count, freq }) : tr("{count} today", { count })}
     </span>
   );
 }
@@ -187,10 +209,10 @@ function LastResult({ cp, m, ok }: { cp: ControlPoint; m: Measurement; ok: boole
 
 function cpFields(): FieldDef[] {
   return [
-    { name: "code", label: "Code", type: "text", required: true, placeholder: "e.g. CCP 4" },
+    { name: "code", label: tr("Code"), type: "text", required: true, placeholder: "e.g. CCP 4" },
     {
       name: "type",
-      label: "Type",
+      label: tr("Type"),
       type: "select",
       required: true,
       options: [
@@ -199,32 +221,32 @@ function cpFields(): FieldDef[] {
         { value: "PRP", label: "PRP" },
       ],
     },
-    { name: "name", label: "Name", type: "text", required: true, wide: true },
-    { name: "process_step", label: "Process step", type: "text", required: true },
-    { name: "responsible_role", label: "Responsible role", type: "select", options: ROLE_OPTIONS },
-    { name: "hazard", label: "Hazard", type: "textarea", required: true },
+    { name: "name", label: tr("Name"), type: "text", required: true, wide: true },
+    { name: "process_step", label: tr("Process step"), type: "text", required: true },
+    { name: "responsible_role", label: tr("Responsible role"), type: "select", options: ROLE_OPTIONS },
+    { name: "hazard", label: tr("Hazard"), type: "textarea", required: true },
     {
       name: "limit_min",
-      label: "Lower limit",
+      label: tr("Lower limit"),
       type: "number",
-      hint: "Leave both limits empty for a pass or fail check.",
+      hint: tr("Leave both limits empty for a pass or fail check."),
     },
-    { name: "limit_max", label: "Upper limit", type: "number" },
-    { name: "unit", label: "Unit", type: "text", placeholder: "e.g. °C" },
-    { name: "frequency_per_day", label: "Checks per day", type: "number", step: "1" },
+    { name: "limit_max", label: tr("Upper limit"), type: "number" },
+    { name: "unit", label: tr("Unit"), type: "text", placeholder: "e.g. °C" },
+    { name: "frequency_per_day", label: tr("Checks per day"), type: "number", step: "1" },
     {
       name: "monitoring",
-      label: "Monitoring",
+      label: tr("Monitoring"),
       type: "textarea",
       required: true,
-      placeholder: "What is checked, how and when",
+      placeholder: tr("What is checked, how and when"),
     },
-    { name: "corrective_action", label: "Corrective action", type: "textarea", required: true },
+    { name: "corrective_action", label: tr("Corrective action"), type: "textarea", required: true },
     {
       name: "active",
-      label: "Active",
+      label: tr("Active"),
       type: "switch",
-      hint: "Inactive points are hidden from the register.",
+      hint: tr("Inactive points are hidden from the register."),
     },
   ];
 }
@@ -244,10 +266,10 @@ function ControlPointSheet({
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={cp ? "Edit control point" : "Add control point"}
+      title={cp ? tr("Edit control point") : tr("Add control point")}
       fields={cpFields()}
       initial={cp ? { ...cp } : { type: "CCP", active: true, responsible_role: "production" }}
-      submitLabel={cp ? "Save changes" : "Add control point"}
+      submitLabel={cp ? tr("Save changes") : tr("Add control point")}
       onSubmit={async (v) => {
         const patch: Partial<ControlPoint> = {
           code: String(v.code ?? ""),
@@ -266,10 +288,10 @@ function ControlPointSheet({
         };
         if (cp) {
           await update.mutateAsync({ id: cp.id, patch });
-          toast.success("Control point saved");
+          toast.success(tr("Control point saved"));
         } else {
           const row = await insert.mutateAsync(patch);
-          toast.success(`${row.code} added`);
+          toast.success(tr("{code} added", { code: row.code }));
           void navigate({ to: "/haccp/$id", params: { id: row.id } });
         }
       }}
@@ -289,7 +311,7 @@ export function ControlPointPage({ id }: { id: string }) {
   const cp = q.data;
 
   if (q.isLoading) return <Loading />;
-  if (!cp) return <NotFound what="Control point" back={{ to: "/haccp", label: "HACCP" }} />;
+  if (!cp) return <NotFound what={tr("Control point")} back={{ to: "/haccp", label: "HACCP" }} />;
 
   const since = Date.now() - 7 * 86_400_000;
   const recent = (ms.data ?? []).filter((m) => Date.parse(m.measured_at) >= since);
@@ -309,13 +331,13 @@ export function ControlPointPage({ id }: { id: string }) {
           <>
             {can("haccp.manage") ? (
               <Button variant="secondary" onClick={() => setEditing(true)}>
-                Edit
+                {tr("Edit")}
               </Button>
             ) : null}
             {can("records.edit") ? (
               <Button onClick={() => setRecording(true)}>
                 <Plus />
-                Record measurement
+                {tr("Record measurement")}
               </Button>
             ) : null}
           </>
@@ -327,30 +349,33 @@ export function ControlPointPage({ id }: { id: string }) {
             <Section>
               <Facts
                 items={[
-                  { label: "Critical limit", value: <span className="num">{limitText(cp)}</span> },
-                  { label: "Type", value: cp.type },
-                  { label: "Hazard", value: cp.hazard, wide: true },
-                  { label: "Monitoring", value: cp.monitoring, wide: true },
+                  { label: tr("Critical limit"), value: <span className="num">{limitText(cp)}</span> },
+                  { label: tr("Type"), value: cp.type },
+                  { label: tr("Hazard"), value: cp.hazard, wide: true },
+                  { label: tr("Monitoring"), value: cp.monitoring, wide: true },
                   {
-                    label: "Frequency",
+                    label: tr("Frequency"),
                     value:
                       cp.frequency_per_day !== null
-                        ? `${cp.frequency_per_day} checks per day`
-                        : "As described in monitoring",
+                        ? trn(cp.frequency_per_day, "{n} check per day", "{n} checks per day")
+                        : tr("As described in monitoring"),
                   },
-                  { label: "Responsible", value: roleName(cp.responsible_role) },
-                  { label: "Corrective action", value: cp.corrective_action, wide: true },
+                  { label: tr("Responsible"), value: roleName(cp.responsible_role) },
+                  { label: tr("Corrective action"), value: cp.corrective_action, wide: true },
                 ]}
               />
             </Section>
             {numeric && recent.length > 1 ? (
-              <Section title="Last 7 days">
+              <Section title={tr("Last 7 days")}>
                 <Panel className="px-4 py-4 md:px-5">
                   <MeasurementChart cp={cp} rows={[...recent].reverse()} />
                 </Panel>
               </Section>
             ) : null}
-            <Section title="Recent measurements" aside={`${recent.length} in the last 7 days`}>
+            <Section
+              title={tr("Recent measurements")}
+              aside={tr("{n} in the last 7 days", { n: recent.length })}
+            >
               {recent.length ? (
                 <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
                   {recent.map((m) => {
@@ -375,13 +400,13 @@ export function ControlPointPage({ id }: { id: string }) {
                   })}
                 </ul>
               ) : (
-                <EmptyState title="No measurements in the last 7 days" />
+                <EmptyState title={tr("No measurements in the last 7 days")} />
               )}
             </Section>
           </>
         }
         side={
-          <SideBlock title="History">
+          <SideBlock title={tr("History")}>
             <AuditTrail table="control_points" id={cp.id} />
           </SideBlock>
         }
@@ -449,9 +474,9 @@ function RecordSheet({
       });
       if (ok === false) {
         setSaved(row);
-        toast.error("Outside the critical limit, take corrective action");
+        toast.error(tr("Outside the critical limit, take corrective action"));
       } else {
-        toast.success("Measurement recorded");
+        toast.success(tr("Measurement recorded"));
         onOpenChange(false);
       }
     } finally {
@@ -468,14 +493,19 @@ function RecordSheet({
       quantity: null,
       unit: null,
       location: null,
-      reason: `${cp.code} ${cp.name} outside the critical limit (${formatValue(cp, saved)}, limit ${limitText(cp)})`,
+      reason: tr("{code} {name} outside the critical limit ({value}, limit {limit})", {
+        code: cp.code,
+        name: cp.name,
+        value: formatValue(cp, saved),
+        limit: limitText(cp),
+      }),
       source_type: "control_points",
       source_id: cp.id,
       source_label: cp.code,
       status: "on_hold",
       created_by_agent: false,
     } as Partial<Hold>);
-    toast.success(`${row.number} placed on hold`);
+    toast.success(tr("{number} placed on hold", { number: row.number }));
     onOpenChange(false);
     void navigate({ to: "/holds/$id", params: { id: row.id } });
   };
@@ -488,25 +518,29 @@ function RecordSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={saved ? "Outside the critical limit" : "Record measurement"}
-      description={`${cp.code}, ${cp.name}, limit ${limitText(cp)}`}
+      title={saved ? tr("Outside the critical limit") : tr("Record measurement")}
+      description={tr("{code}, {name}, limit {limit}", {
+        code: cp.code,
+        name: cp.name,
+        limit: limitText(cp),
+      })}
       footer={
         saved ? (
           <>
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
-              Close
+              {tr("Close")}
             </Button>
             <Button variant="danger" onClick={placeOnHold}>
-              Place batch on hold
+              {tr("Place batch on hold")}
             </Button>
           </>
         ) : (
           <>
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
-              Cancel
+              {tr("Cancel")}
             </Button>
             <Button onClick={save} disabled={!valid || busy}>
-              {busy ? "Saving…" : "Record measurement"}
+              {busy ? tr("Saving…") : tr("Record measurement")}
             </Button>
           </>
         )
@@ -516,13 +550,13 @@ function RecordSheet({
         <div className="flex flex-col gap-4">
           <div className="rounded-[var(--radius-panel)] border border-bad/30 bg-bad-tint px-4 py-3 text-[14.5px]">
             <div className="font-medium text-bad">
-              {formatValue(cp, saved)} for batch {saved.batch}
+              {tr("{value} for batch {batch}", { value: formatValue(cp, saved), batch: saved.batch })}
             </div>
             <div className="mt-1 text-foreground">
-              The measurement is saved. Take the corrective action now.
+              {tr("The measurement is saved. Take the corrective action now.")}
             </div>
           </div>
-          <Field label="Corrective action">
+          <Field label={tr("Corrective action")}>
             <p className="whitespace-pre-line text-[15px]">{cp.corrective_action}</p>
           </Field>
         </div>
@@ -534,10 +568,10 @@ function RecordSheet({
             if (valid) void save();
           }}
         >
-          <Field label="Batch" required htmlFor="m-batch">
+          <Field label={tr("Batch")} required htmlFor="m-batch">
             <Input id="m-batch" value={v.batch} onChange={set("batch")} placeholder="e.g. B-1104-01" />
           </Field>
-          <Field label="Product" htmlFor="m-product">
+          <Field label={tr("Product")} htmlFor="m-product">
             <Input id="m-product" value={v.product} onChange={set("product")} />
           </Field>
           {numeric ? (
@@ -560,8 +594,10 @@ function RecordSheet({
           ) : (
             <div className="flex items-center justify-between gap-4 sm:col-span-2">
               <label htmlFor="m-passed" className="text-[14px]">
-                <span className="font-medium">Check passed</span>
-                <span className="block text-[13px] text-muted">Switch off when the check failed.</span>
+                <span className="font-medium">{tr("Check passed")}</span>
+                <span className="block text-[13px] text-muted">
+                  {tr("Switch off when the check failed.")}
+                </span>
               </label>
               <Switch
                 id="m-passed"
@@ -572,17 +608,21 @@ function RecordSheet({
           )}
           {ok !== null && (!numeric || v.value.trim()) ? (
             <div className="flex items-center gap-2 text-[14px] sm:col-span-2">
-              <StatusPill tone={ok ? "good" : "bad"}>{ok ? "Within limit" : "Outside limit"}</StatusPill>
-              {!ok ? <span className="text-muted">You will be asked to take corrective action.</span> : null}
+              <StatusPill tone={ok ? "good" : "bad"}>
+                {ok ? tr("Within limit") : tr("Outside limit")}
+              </StatusPill>
+              {!ok ? (
+                <span className="text-muted">{tr("You will be asked to take corrective action.")}</span>
+              ) : null}
             </div>
           ) : null}
-          <Field label="Measured by" required htmlFor="m-by">
+          <Field label={tr("Measured by")} required htmlFor="m-by">
             <Input id="m-by" value={v.measured_by} onChange={set("measured_by")} />
           </Field>
-          <Field label="Measured at" required htmlFor="m-at">
+          <Field label={tr("Measured at")} required htmlFor="m-at">
             <Input id="m-at" type="datetime-local" value={v.measured_at} onChange={set("measured_at")} />
           </Field>
-          <Field label="Note" htmlFor="m-note" className="sm:col-span-2">
+          <Field label={tr("Note")} htmlFor="m-note" className="sm:col-span-2">
             <Textarea id="m-note" value={v.note} onChange={set("note")} className="min-h-20" />
           </Field>
           <button type="submit" className="hidden" />
@@ -616,7 +656,7 @@ function MeasurementChart({ cp, rows }: { cp: ControlPoint; rows: Measurement[] 
         viewBox={`0 0 ${W} ${H}`}
         className="block h-auto w-full"
         role="img"
-        aria-label={`Measurements compared with the limit ${limitText(cp)}`}
+        aria-label={tr("Measurements compared with the limit {limit}", { limit: limitText(cp) })}
       >
         {limits.map((l) => (
           <line
@@ -656,12 +696,14 @@ function MeasurementChart({ cp, rows }: { cp: ControlPoint; rows: Measurement[] 
       </svg>
       <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[13px] text-muted">
         <span className="num">
-          {formatShortDate(pts[0].measured_at.slice(0, 10))} to{" "}
-          {formatShortDate(pts[pts.length - 1].measured_at.slice(0, 10))}
+          {tr("{from} to {to}", {
+            from: formatShortDate(pts[0].measured_at.slice(0, 10)),
+            to: formatShortDate(pts[pts.length - 1].measured_at.slice(0, 10)),
+          })}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block w-4 border-t border-dashed border-bad" aria-hidden />
-          Limit {limitText(cp)}
+          {tr("Limit")} {limitText(cp)}
         </span>
       </div>
     </div>

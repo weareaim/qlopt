@@ -8,14 +8,51 @@ import { ListsTab } from "./lists";
 import { SpecificationsTab } from "./specifications";
 import { AgentTab } from "./agent";
 import { ConnectionsTab } from "./connections";
+import { tr } from "@/lib/i18n";
 
 const TABS = [
-  { value: "organisation", label: "Organisation", Component: OrganisationTab },
-  { value: "people", label: "People and roles", Component: PeopleTab },
-  { value: "lists", label: "Lists", Component: ListsTab },
-  { value: "specifications", label: "Specifications", Component: SpecificationsTab },
-  { value: "agent", label: "Quality agent", Component: AgentTab },
-  { value: "connections", label: "Connections", Component: ConnectionsTab },
+  {
+    value: "organisation",
+    get label() {
+      return tr("Organisation");
+    },
+    Component: OrganisationTab,
+  },
+  {
+    value: "people",
+    get label() {
+      return tr("People and roles");
+    },
+    Component: PeopleTab,
+  },
+  {
+    value: "lists",
+    get label() {
+      return tr("Lists");
+    },
+    Component: ListsTab,
+  },
+  {
+    value: "specifications",
+    get label() {
+      return tr("Specifications");
+    },
+    Component: SpecificationsTab,
+  },
+  {
+    value: "agent",
+    get label() {
+      return tr("Quality agent");
+    },
+    Component: AgentTab,
+  },
+  {
+    value: "connections",
+    get label() {
+      return tr("Connections");
+    },
+    Component: ConnectionsTab,
+  },
 ] as const;
 
 type TabValue = (typeof TABS)[number]["value"];
@@ -51,7 +88,7 @@ export function SettingsPage() {
 
   return (
     <Page>
-      <PageHeader title="Settings" description="How Verity is set up for your organisation." />
+      <PageHeader title={tr("Settings")} description={tr("How Verity is set up for your organisation.")} />
       <Tabs value={tab} onValueChange={change}>
         <TabsList ref={listRef} className="-mx-4 px-4 md:mx-0 md:px-0">
           {TABS.map((t) => (

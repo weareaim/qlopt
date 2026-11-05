@@ -19,17 +19,48 @@ import { NewActionSheet } from "@/modules/actions/actions";
 import { describeLimit, evaluateResults, overallVerdict, parseLabValue, type Verdict } from "@/agent/lab";
 import { formatDate, formatShortDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 const VERDICT: Record<Verdict, { label: string; tone: Tone }> = {
-  pass: { label: "Within", tone: "good" },
-  fail: { label: "Above limit", tone: "bad" },
-  unknown: { label: "Check", tone: "warn" },
+  pass: {
+    get label() {
+      return tr("Within");
+    },
+    tone: "good",
+  },
+  fail: {
+    get label() {
+      return tr("Above limit");
+    },
+    tone: "bad",
+  },
+  unknown: {
+    get label() {
+      return tr("Check");
+    },
+    tone: "warn",
+  },
 };
 
 const OVERALL: Record<Verdict, { label: string; tone: Tone }> = {
-  pass: { label: "All parameters within specification", tone: "good" },
-  fail: { label: "One or more parameters out of specification", tone: "bad" },
-  unknown: { label: "Not all parameters can be judged yet", tone: "warn" },
+  pass: {
+    get label() {
+      return tr("All parameters within specification");
+    },
+    tone: "good",
+  },
+  fail: {
+    get label() {
+      return tr("One or more parameters out of specification");
+    },
+    tone: "bad",
+  },
+  unknown: {
+    get label() {
+      return tr("Not all parameters can be judged yet");
+    },
+    tone: "warn",
+  },
 };
 
 export function LabPage() {
@@ -60,21 +91,21 @@ export function LabPage() {
   return (
     <Page>
       <PageHeader
-        title="Lab results"
-        description="Samples sent to the laboratory, judged against the agreed specifications."
+        title={tr("Lab results")}
+        description={tr("Samples sent to the laboratory, judged by the agreed specifications.")}
         actions={
           can("records.edit") ? (
             <Button onClick={() => setCreating(true)}>
               <Plus />
-              Register sample
+              {tr("Register sample")}
             </Button>
           ) : null
         }
       />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-5">
-          <TabsTrigger value="results">Results</TabsTrigger>
-          <TabsTrigger value="specs">Specifications</TabsTrigger>
+          <TabsTrigger value="results">{tr("Results")}</TabsTrigger>
+          <TabsTrigger value="specs">{tr("Specifications")}</TabsTrigger>
         </TabsList>
         <TabsContent value="results">
           <ListToolbar
@@ -83,12 +114,16 @@ export function LabPage() {
             filter={filter}
             onFilter={setFilter}
             filters={[
-              { value: "pending", label: "To evaluate", count: all.filter(groups.pending).length },
-              { value: "out_of_spec", label: "Out of spec", count: all.filter(groups.out_of_spec).length },
-              { value: "within_spec", label: "Within spec" },
-              { value: "all", label: "All" },
+              { value: "pending", label: tr("To evaluate"), count: all.filter(groups.pending).length },
+              {
+                value: "out_of_spec",
+                label: tr("Out of spec"),
+                count: all.filter(groups.out_of_spec).length,
+              },
+              { value: "within_spec", label: tr("Within spec") },
+              { value: "all", label: tr("All") },
             ]}
-            placeholder="Search lab results"
+            placeholder={tr("Search lab results")}
           />
           {rows.isLoading ? (
             <Loading />
@@ -101,7 +136,12 @@ export function LabPage() {
                   params={{ id: r.id }}
                   reference={r.number}
                   title={r.product}
-                  meta={[r.sample_type, r.batch, `Sampled ${formatDate(r.sampled_on)}`, r.laboratory]
+                  meta={[
+                    tr(r.sample_type),
+                    r.batch,
+                    tr("Sampled {date}", { date: formatDate(r.sampled_on) }),
+                    r.laboratory,
+                  ]
                     .filter(Boolean)
                     .join(", ")}
                   status={LAB_STATUS[r.status]}
@@ -111,8 +151,10 @@ export function LabPage() {
             </RecordList>
           ) : (
             <EmptyState
-              title="No lab results here"
-              text="Register a sample when it goes to the laboratory, then enter the results when they come back."
+              title={tr("No lab results here")}
+              text={tr(
+                "Register a sample when it goes to the laboratory, then enter the results when they come back.",
+              )}
             />
           )}
         </TabsContent>
@@ -128,20 +170,24 @@ export function LabPage() {
 function Specifications({ sets, loading }: { sets: LimitSet[]; loading: boolean }) {
   if (loading) return <Loading />;
   if (!sets.length)
-    return <EmptyState title="No specifications yet" text="Limit sets are managed in Settings." />;
+    return (
+      <EmptyState title={tr("No specifications yet")} text={tr("Limit sets are managed in Settings.")} />
+    );
   return (
     <div className="flex flex-col gap-6">
       <p className="text-[14px] text-muted">
-        Limit sets used to judge results. Changes are made in Settings.
+        {tr("Limit sets used to judge results. Changes are made in Settings.")}
       </p>
       {sets.map((s) => (
-        <Section key={s.id} title={s.name} aside={s.sample_type}>
+        <Section key={s.id} title={s.name} aside={tr(s.sample_type)}>
           <Panel>
             <ul className="divide-y divide-line">
               {s.parameters.map((p) => (
                 <li key={p.parameter} className="flex items-baseline justify-between gap-4 px-4 py-3 md:px-5">
                   <span className="text-[15px]">{p.parameter}</span>
-                  <span className="num shrink-0 text-right text-[14px] text-muted">{describeLimit(p)}</span>
+                  <span className="num shrink-0 text-right text-[14px] text-muted">
+                    {describeLimit(p, tr)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -165,28 +211,28 @@ function RegisterSampleSheet({
   const { insert } = useTable("lab_results");
   const navigate = useNavigate();
   const fields: FieldDef[] = [
-    { name: "sample_type", label: "Sample type", type: "select", options: sampleTypes, required: true },
-    { name: "product", label: "Product or sample point", type: "text", required: true },
-    { name: "batch", label: "Batch", type: "text", placeholder: "e.g. B-1104-01" },
-    { name: "sampled_on", label: "Sampled on", type: "date", required: true },
-    { name: "laboratory", label: "Laboratory", type: "text" },
+    { name: "sample_type", label: tr("Sample type"), type: "select", options: sampleTypes, required: true },
+    { name: "product", label: tr("Product or sample point"), type: "text", required: true },
+    { name: "batch", label: tr("Batch"), type: "text", placeholder: "e.g. B-1104-01" },
+    { name: "sampled_on", label: tr("Sampled on"), type: "date", required: true },
+    { name: "laboratory", label: tr("Laboratory"), type: "text" },
     {
       name: "limit_set_id",
-      label: "Specification",
+      label: tr("Specification"),
       type: "select",
       options: sets.map((s) => ({ value: s.id, label: s.name })),
       required: true,
-      hint: "The parameters of this limit set are added to the result.",
+      hint: tr("The parameters of this limit set are added to the result."),
     },
   ];
   return (
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Register sample"
+      title={tr("Register sample")}
       fields={fields}
       initial={{ sampled_on: today() }}
-      submitLabel="Register sample"
+      submitLabel={tr("Register sample")}
       onSubmit={async (v) => {
         const set = sets.find((s) => s.id === v.limit_set_id);
         const results: LabResultValue[] = (set?.parameters ?? []).map((p) => ({
@@ -202,7 +248,7 @@ function RegisterSampleSheet({
           evaluated_by: null,
           note: null,
         });
-        toast.success(`${row.number} registered`);
+        toast.success(tr("{number} registered", { number: row.number }));
         void navigate({ to: "/lab/$id", params: { id: row.id } });
       }}
     />
@@ -227,7 +273,7 @@ export function LabDetailPage({ id }: { id: string }) {
   }, [r?.id, r?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (q.isLoading) return <Loading />;
-  if (!r) return <NotFound what="Lab result" back={{ to: "/lab", label: "Lab results" }} />;
+  if (!r) return <NotFound what={tr("Lab result")} back={{ to: "/lab", label: tr("Lab results") }} />;
 
   const set = (sets.data ?? []).find((s) => s.id === r.limit_set_id) ?? null;
   const limits = set?.parameters ?? [];
@@ -255,14 +301,17 @@ export function LabDetailPage({ id }: { id: string }) {
       quantity: null,
       unit: null,
       location: null,
-      reason: `Lab result ${r.number} out of specification: ${failed.join(", ")}`,
+      reason: tr("Lab result {number} out of specification: {parameters}", {
+        number: r.number,
+        parameters: failed.join(", "),
+      }),
       source_type: "lab_results",
       source_id: r.id,
       source_label: r.number,
       status: "on_hold",
       created_by_agent: false,
     } as Partial<Hold>);
-    toast.success(`${row.number} placed on hold`);
+    toast.success(tr("{number} placed on hold", { number: row.number }));
     void navigate({ to: "/holds/$id", params: { id: row.id } });
   };
 
@@ -271,7 +320,7 @@ export function LabDetailPage({ id }: { id: string }) {
   return (
     <Page>
       <PageHeader
-        back={{ to: "/lab", label: "Lab results" }}
+        back={{ to: "/lab", label: tr("Lab results") }}
         eyebrow={<span className="num">{r.number}</span>}
         title={r.product}
         actions={<StatusPill tone={LAB_STATUS[r.status].tone}>{LAB_STATUS[r.status].label}</StatusPill>}
@@ -282,20 +331,20 @@ export function LabDetailPage({ id }: { id: string }) {
             <Section>
               <Facts
                 items={[
-                  { label: "Sample type", value: r.sample_type },
-                  { label: "Batch", value: r.batch ?? "-" },
-                  { label: "Sampled", value: formatDate(r.sampled_on) },
-                  { label: "Received by lab", value: formatDate(r.received_on) },
-                  { label: "Laboratory", value: r.laboratory ?? "-" },
-                  { label: "Specification", value: set?.name ?? "-" },
-                  ...(r.evaluated_by ? [{ label: "Evaluated by", value: r.evaluated_by }] : []),
-                  ...(r.note ? [{ label: "Note", value: r.note, wide: true }] : []),
+                  { label: tr("Sample type"), value: tr(r.sample_type) },
+                  { label: tr("Batch"), value: r.batch ?? "-" },
+                  { label: tr("Sampled"), value: formatDate(r.sampled_on) },
+                  { label: tr("Received by lab"), value: formatDate(r.received_on) },
+                  { label: tr("Laboratory"), value: r.laboratory ?? "-" },
+                  { label: tr("Specification"), value: set?.name ?? "-" },
+                  ...(r.evaluated_by ? [{ label: tr("Evaluated by"), value: r.evaluated_by }] : []),
+                  ...(r.note ? [{ label: tr("Note"), value: r.note, wide: true }] : []),
                 ]}
               />
             </Section>
             <Section
-              title="Results"
-              aside={editable ? "Enter values as reported, such as <10 or 4.2x10^3" : undefined}
+              title={tr("Results")}
+              aside={editable ? tr("Enter values as reported, such as <10 or 4.2x10^3") : undefined}
             >
               <ResultsTable
                 rows={checks}
@@ -312,16 +361,18 @@ export function LabDetailPage({ id }: { id: string }) {
                     variant="secondary"
                     className="ml-auto"
                     disabled={!dirty}
-                    onClick={() => save({ results: values }, "Results saved")}
+                    onClick={() => save({ results: values }, tr("Results saved"))}
                   >
-                    Save results
+                    {tr("Save results")}
                   </Button>
                 ) : null}
               </div>
             </Section>
             <Section
-              title="Trend"
-              aside={history.length > 1 ? `Last ${history.length} results of this product` : undefined}
+              title={tr("Trend")}
+              aside={
+                history.length > 1 ? tr("Last {n} results of this product", { n: history.length }) : undefined
+              }
             >
               <Trend history={history} limits={limits} currentId={r.id} />
             </Section>
@@ -330,16 +381,18 @@ export function LabDetailPage({ id }: { id: string }) {
         side={
           <>
             {r.status === "pending" ? (
-              <SideBlock title="Evaluation">
+              <SideBlock title={tr("Evaluation")}>
                 {canEvaluate ? (
                   <div className="flex flex-col gap-3">
                     <p className="text-[14px]">
                       {allFilled
-                        ? "Check the values against the specification and confirm the outcome."
-                        : "Enter all values before evaluating."}
+                        ? tr("Compare the values with the specification and confirm the outcome.")
+                        : tr("Enter all values before evaluating.")}
                     </p>
                     {dirty ? (
-                      <p className="text-[13px] text-muted">Unsaved values are saved with your decision.</p>
+                      <p className="text-[13px] text-muted">
+                        {tr("Unsaved values are saved with your decision.")}
+                      </p>
                     ) : null}
                     <Button
                       variant={verdict === "fail" ? "secondary" : "primary"}
@@ -347,11 +400,11 @@ export function LabDetailPage({ id }: { id: string }) {
                       onClick={() =>
                         save(
                           { results: values, status: "within_spec", evaluated_by: me.full_name },
-                          `${r.number} confirmed within specification`,
+                          tr("{number} confirmed within specification", { number: r.number }),
                         )
                       }
                     >
-                      Confirm within specification
+                      {tr("Confirm within specification")}
                     </Button>
                     <Button
                       variant={verdict === "fail" ? "primary" : "secondary"}
@@ -359,30 +412,34 @@ export function LabDetailPage({ id }: { id: string }) {
                       onClick={() =>
                         save(
                           { results: values, status: "out_of_spec", evaluated_by: me.full_name },
-                          `${r.number} confirmed out of specification`,
+                          tr("{number} confirmed out of specification", { number: r.number }),
                         )
                       }
                     >
-                      Confirm out of specification
+                      {tr("Confirm out of specification")}
                     </Button>
                   </div>
                 ) : (
-                  <p className="text-[14px] text-muted">Waiting for evaluation by quality.</p>
+                  <p className="text-[14px] text-muted">{tr("Waiting for evaluation by quality.")}</p>
                 )}
               </SideBlock>
             ) : (
-              <SideBlock title="Evaluation">
+              <SideBlock title={tr("Evaluation")}>
                 <p className="text-[14px]">
                   {LAB_STATUS[r.status].label}
                   <br />
-                  <span className="text-muted">Confirmed by {r.evaluated_by ?? "-"}</span>
+                  <span className="text-muted">
+                    {tr("Confirmed by")} {r.evaluated_by ?? "-"}
+                  </span>
                 </p>
               </SideBlock>
             )}
             {verdict === "fail" && can("records.edit") ? (
-              <SideBlock title="Follow-up">
+              <SideBlock title={tr("Follow-up")}>
                 <div className="flex flex-col gap-3">
-                  <p className="text-[14px]">Out of specification: {failedNames.join(", ")}.</p>
+                  <p className="text-[14px]">
+                    {tr("Out of specification:")} {failedNames.join(", ")}.
+                  </p>
                   {(() => {
                     const existing = allHolds.find(
                       (h) =>
@@ -396,22 +453,22 @@ export function LabDetailPage({ id }: { id: string }) {
                           params={{ id: existing.id }}
                           className="text-[14px] text-primary hover:underline"
                         >
-                          Batch is on hold as {existing.number}
+                          {tr("Batch is on hold as")} {existing.number}
                         </Link>
                       );
                     return r.batch ? (
                       <Button variant="danger" onClick={placeOnHold}>
-                        Place batch on hold
+                        {tr("Place batch on hold")}
                       </Button>
                     ) : null;
                   })()}
                   <Button variant="secondary" onClick={() => setActing(true)}>
-                    Create action
+                    {tr("Create action")}
                   </Button>
                 </div>
               </SideBlock>
             ) : null}
-            <SideBlock title="History">
+            <SideBlock title={tr("History")}>
               <AuditTrail table="lab_results" id={r.id} />
             </SideBlock>
           </>
@@ -421,8 +478,8 @@ export function LabDetailPage({ id }: { id: string }) {
         open={acting}
         onOpenChange={setActing}
         initial={{
-          title: `Investigate out of specification result for ${r.product}`,
-          description: `${r.number}${r.batch ? `, batch ${r.batch}` : ""}: ${failedNames.join(", ")} out of specification.`,
+          title: tr("Investigate out of specification result for {product}", { product: r.product }),
+          description: `${r.number}${r.batch ? tr(", batch {batch}", { batch: r.batch }) : ""}: ${tr("{parameters} out of specification.", { parameters: failedNames.join(", ") })}`,
           source_type: "lab_results",
           source_id: r.id,
           source_label: r.number,
@@ -443,14 +500,14 @@ function ResultsTable({
   onChange: (i: number, value: string) => void;
 }) {
   if (!rows.length)
-    return <EmptyState title="No parameters" text="This sample has no parameters to report." />;
+    return <EmptyState title={tr("No parameters")} text={tr("This sample has no parameters to report.")} />;
   return (
     <Panel>
       <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_110px] gap-4 border-b border-line px-5 py-2.5 text-[13px] text-muted md:grid">
-        <span>Parameter</span>
-        <span>Reported</span>
-        <span>Specification</span>
-        <span>Verdict</span>
+        <span>{tr("Parameter")}</span>
+        <span>{tr("Reported")}</span>
+        <span>{tr("Specification")}</span>
+        <span>{tr("Verdict")}</span>
       </div>
       <ul className="divide-y divide-line">
         {rows.map((c, i) => {
@@ -465,15 +522,15 @@ function ResultsTable({
                 {v ? (
                   <StatusPill tone={v.tone}>{v.label}</StatusPill>
                 ) : (
-                  <span className="text-[13px] text-faint">Not reported</span>
+                  <span className="text-[13px] text-faint">{tr("Not reported")}</span>
                 )}
               </span>
               <span className="min-w-0">
                 {editable ? (
                   <Input
-                    aria-label={`${c.parameter} reported value`}
+                    aria-label={tr("{parameter} reported value", { parameter: c.parameter })}
                     value={c.value}
-                    placeholder="Value"
+                    placeholder={tr("Value")}
                     onChange={(e) => onChange(i, e.target.value)}
                     className={cn("num h-10", c.verdict === "fail" && c.value.trim() && "border-bad/50")}
                   />
@@ -484,7 +541,7 @@ function ResultsTable({
                 )}
               </span>
               <span className="num text-[14px] text-muted md:text-[15px]">
-                {c.limit ? describeLimit(c.limit) : "No limit set"}
+                {c.limit ? describeLimit(c.limit, tr) : tr("No limit set")}
               </span>
             </li>
           );
@@ -506,7 +563,7 @@ function Trend({
   if (history.length < 2)
     return (
       <p className="text-[14px] text-muted">
-        This is the first result for this product, so there is no trend yet.
+        {tr("This is the first result for this product, so there is no trend yet.")}
       </p>
     );
   return (
@@ -524,11 +581,15 @@ function Trend({
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[14.5px]">{l.parameter}</div>
                 <div className="num truncate text-[13px] text-muted">
-                  {formatShortDate(points[0].date)} to {formatShortDate(last.date)}, latest {last.raw || "-"}
+                  {tr("{from} to {to}, latest {value}", {
+                    from: formatShortDate(points[0].date),
+                    to: formatShortDate(last.date),
+                    value: last.raw || "-",
+                  })}
                 </div>
               </div>
               {l.absent ? (
-                <div className="flex shrink-0 items-center gap-1.5" aria-label="Detections per result">
+                <div className="flex shrink-0 items-center gap-1.5" aria-label={tr("Detections per result")}>
                   {points.map((p) => (
                     <StatusDot
                       key={p.id}
@@ -559,7 +620,7 @@ function Sparkline({ values, max }: { values: (number | null)[]; max: number | n
   const H = 32;
   const pad = 4;
   const nums = values.filter((v): v is number => v !== null);
-  if (!nums.length) return <span className="text-[13px] text-faint">No values</span>;
+  if (!nums.length) return <span className="text-[13px] text-faint">{tr("No values")}</span>;
   const all = max !== null ? [...nums, max] : nums;
   const useLog = Math.min(...all) > 0 && Math.max(...all) / Math.min(...all) > 50;
   const t = (v: number) => (useLog ? Math.log10(Math.max(v, 1)) : v);

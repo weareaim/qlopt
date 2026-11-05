@@ -8,12 +8,14 @@ import { FindingList, sortFindings } from "@/modules/agent/finding-item";
 import { ACTION_STATUS, HOLD_STATUS, LAB_STATUS, TASK_STATUS } from "@/domain/status";
 import { ago, dueLabel, formatShortDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { dateLocale, tr, trn } from "@/lib/i18n";
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+const word = (n: number) => (n <= 10 ? tr(WORDS[n]) : String(n));
 
 function greeting() {
   const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  return h < 12 ? tr("Good morning") : h < 18 ? tr("Good afternoon") : tr("Good evening");
 }
 
 export function TodayPage() {
@@ -51,8 +53,10 @@ export function TodayPage() {
   const n = attention.length;
   const headline =
     n === 0
-      ? "Everything is checked. Nothing needs you right now."
-      : `${n <= 10 ? WORDS[n] : n} ${n === 1 ? "thing needs" : "things need"} your attention today.`;
+      ? tr("Everything is checked. Nothing needs you right now.")
+      : trn(n, "{word} thing needs your attention today.", "{word} things need your attention today.", {
+          word: word(n),
+        });
 
   const recent30 = lab.filter(
     (l) => l.status !== "pending" && Date.parse(l.sampled_on) > Date.now() - 90 * 86_400_000,
@@ -62,12 +66,12 @@ export function TodayPage() {
     : null;
   const stats = [
     {
-      label: "Open actions",
+      label: tr("Open actions"),
       value: actions.filter((a) => a.status === "open" || a.status === "in_review").length,
       to: "/actions",
     },
     {
-      label: "Overdue actions",
+      label: tr("Overdue actions"),
       value: actions.filter(
         (a) => (a.status === "open" || a.status === "draft") && a.due_date && a.due_date < t,
       ).length,
@@ -75,16 +79,16 @@ export function TodayPage() {
       bad: true,
     },
     {
-      label: "On hold",
+      label: tr("On hold"),
       value: holds.filter((h) => h.status === "on_hold" || h.status === "under_review").length,
       to: "/holds",
     },
     {
-      label: "Open complaints",
+      label: tr("Open complaints"),
       value: complaints.filter((c) => c.status !== "closed").length,
       to: "/complaints",
     },
-    { label: "Lab within spec, 90 days", value: withinPct === null ? "-" : `${withinPct}%`, to: "/lab" },
+    { label: tr("Lab within spec, 90 days"), value: withinPct === null ? "-" : `${withinPct}%`, to: "/lab" },
   ];
 
   const workCount =
@@ -94,44 +98,57 @@ export function TodayPage() {
     <Page>
       <div className="mb-8 md:mb-12">
         <p className="text-[14px] text-muted">
-          {greeting()}, {me.full_name.split(" ")[0]}. It is {format(new Date(), "EEEE d MMMM")}.
+          {tr("{greeting}, {name}. It is {date}.", {
+            greeting: greeting(),
+            name: me.full_name.split(" ")[0],
+            date: format(new Date(), "EEEE d MMMM", { locale: dateLocale() }),
+          })}
         </p>
         <h1 className="mt-3 max-w-[18ch] font-display text-[34px] leading-[1.04] md:text-[52px]">
           {headline}
         </h1>
         <p className="mt-4 max-w-[60ch] text-[15px] text-muted">
           {lastRun
-            ? `The quality agent checked everything ${ago(lastRun.started_at)}. It handled ${handledByAgent} routine ${handledByAgent === 1 ? "item" : "items"} on its own; what is left needs a person.`
-            : "The quality agent has not run yet."}{" "}
+            ? trn(
+                handledByAgent,
+                "The quality agent checked everything {ago}. It handled {n} routine item on its own; what is left needs a person.",
+                "The quality agent checked everything {ago}. It handled {n} routine items on its own; what is left needs a person.",
+                { ago: ago(lastRun.started_at) },
+              )
+            : tr("The quality agent has not run yet.")}{" "}
           <Link to="/agent" className="text-primary underline-offset-4 hover:underline">
-            See all findings
+            {tr("See all findings")}
           </Link>
         </p>
       </div>
 
       {attention.length ? (
         <Section
-          title="Needs attention"
+          title={tr("Needs attention")}
           aside={
             open.length > attention.length
-              ? `${open.length - attention.length} more for information`
+              ? tr("{n} more for information", { n: open.length - attention.length })
               : undefined
           }
         >
           <FindingList findings={attention.slice(0, 5)} compact />
           {attention.length > 5 ? (
             <Link to="/agent" className="mt-3 inline-block text-[14px] text-primary hover:underline">
-              {attention.length - 5} more
+              {tr("{n} more", { n: attention.length - 5 })}
             </Link>
           ) : null}
         </Section>
       ) : null}
 
-      <Section title="Your work" aside={workCount ? `${workCount} items` : undefined} className="mt-10">
+      <Section
+        title={tr("Your work")}
+        aside={workCount ? trn(workCount, "{n} item", "{n} items") : undefined}
+        className="mt-10"
+      >
         {workCount === 0 ? (
           <EmptyState
-            title="Nothing assigned to you this week"
-            text="New actions and tasks for you will show up here."
+            title={tr("Nothing assigned to you this week")}
+            text={tr("New actions and tasks for you will show up here.")}
           />
         ) : (
           <RecordList>
@@ -141,8 +158,8 @@ export function TodayPage() {
                 to="/holds/$id"
                 params={{ id: h.id }}
                 reference={h.number}
-                title={`Decide: ${h.item}`}
-                meta={`Batch ${h.batch}, ${h.reason.toLowerCase()}`}
+                title={tr("Decide: {item}", { item: h.item })}
+                meta={tr("Batch {batch}, {reason}", { batch: h.batch, reason: tr(h.reason).toLowerCase() })}
                 status={HOLD_STATUS[h.status]}
               />
             ))}
@@ -152,8 +169,8 @@ export function TodayPage() {
                 to="/lab/$id"
                 params={{ id: l.id }}
                 reference={l.number}
-                title={`Evaluate: ${l.product}`}
-                meta={`Received ${formatShortDate(l.received_on)}`}
+                title={tr("Evaluate: {product}", { product: l.product })}
+                meta={tr("Received {date}", { date: formatShortDate(l.received_on) })}
                 status={LAB_STATUS[l.status]}
               />
             ))}
@@ -163,8 +180,8 @@ export function TodayPage() {
                 to="/actions/$id"
                 params={{ id: a.id }}
                 reference={a.number}
-                title={`Verify: ${a.title}`}
-                meta="Ready for verification"
+                title={tr("Verify: {title}", { title: a.title })}
+                meta={tr("Ready for verification")}
                 status={ACTION_STATUS[a.status]}
               />
             ))}
@@ -194,7 +211,7 @@ export function TodayPage() {
         )}
       </Section>
 
-      <Section title="At a glance" className="mt-10">
+      <Section title={tr("At a glance")} className="mt-10">
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
           {stats.map((s) => (
             <Link

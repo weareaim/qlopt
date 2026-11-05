@@ -4,6 +4,8 @@ import { PLAN, RECORDS, SETTINGS, type NavItem } from "@/app/nav";
 import { useReadySession } from "@/app/session";
 import { Page, PageHeader, Section } from "@/components/app/page";
 import { initials } from "@/lib/format";
+import { tr } from "@/lib/i18n";
+import { LanguageSwitch } from "@/components/app/language-switch";
 
 function NavRows({ items }: { items: NavItem[] }) {
   const { organization } = useReadySession();
@@ -35,7 +37,7 @@ function NavRows({ items }: { items: NavItem[] }) {
 export function RecordsIndexPage() {
   return (
     <Page>
-      <PageHeader title="Records" />
+      <PageHeader title={tr("Records")} />
       <NavRows items={RECORDS} />
     </Page>
   );
@@ -45,11 +47,11 @@ export function MoreIndexPage() {
   const { me, role, demo, signOut, resetDemo, organization } = useReadySession();
   return (
     <Page>
-      <PageHeader title="More" />
+      <PageHeader title={tr("More")} />
       <Section>
         <NavRows items={[...PLAN, SETTINGS]} />
       </Section>
-      <Section title="Account">
+      <Section title={tr("Account")}>
         <div className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
           <div className="flex items-center gap-3 px-4 py-4">
             <span className="flex size-10 items-center justify-center rounded-full bg-primary-tint text-[13px] font-semibold text-primary">
@@ -58,9 +60,13 @@ export function MoreIndexPage() {
             <div>
               <div className="text-[15px] font-medium">{me.full_name}</div>
               <div className="text-[13.5px] text-muted">
-                {role?.name}, {organization.name}
+                {role ? tr(role.name) : null}, {organization.name}
               </div>
             </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
+            <span className="text-[15px]">{tr("Language")}</span>
+            <LanguageSwitch />
           </div>
           <button
             type="button"
@@ -68,7 +74,7 @@ export function MoreIndexPage() {
             className="flex w-full items-center gap-3 border-t border-line px-4 py-3.5 text-left text-[15px] hover:bg-background"
           >
             {demo ? <UserRound className="size-5 text-muted" /> : <LogOut className="size-5 text-muted" />}
-            {demo ? "Switch person" : "Sign out"}
+            {demo ? tr("Switch person") : tr("Sign out")}
           </button>
           {demo ? (
             <button
@@ -77,7 +83,7 @@ export function MoreIndexPage() {
               className="flex w-full items-center gap-3 border-t border-line px-4 py-3.5 text-left text-[15px] hover:bg-background"
             >
               <RotateCcw className="size-5 text-muted" />
-              Reset demo data
+              {tr("Reset demo data")}
             </button>
           ) : null}
         </div>

@@ -5,6 +5,7 @@ import type { AuditEntry, TableName } from "@/domain/types";
 import { useAudit } from "@/app/data";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 /** Two-column facts on desktop, stacked on phones. */
 export function Facts({
@@ -79,6 +80,7 @@ export function SourceLink({
   );
 }
 
+// English labels; translated where shown.
 const FIELD_LABELS: Record<string, string> = {
   status: "Status",
   owner_id: "Owner",
@@ -94,20 +96,31 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 function describe(entry: AuditEntry): string {
-  if (entry.action === "insert") return "Created";
-  if (entry.action === "delete") return "Deleted";
+  if (entry.action === "insert") return tr("Created");
+  if (entry.action === "delete") return tr("Deleted");
   const keys = Object.keys(entry.changes ?? {});
   const status = (entry.changes as Record<string, { to: unknown }> | null)?.status;
   const note = (entry.changes as Record<string, { to: unknown }> | null)?.status_note?.to;
   if (status)
-    return `Status changed to ${String(status.to).replace(/_/g, " ")}${note ? `: ${String(note)}` : ""}`;
-  return `Updated ${keys.map((k) => (FIELD_LABELS[k] ?? k.replace(/_/g, " ")).toLowerCase()).join(", ")}`;
+    return (
+      tr("Status changed to {status}", { status: tr(humanize(String(status.to))).toLowerCase() }) +
+      (note ? `: ${String(note)}` : "")
+    );
+  return tr("Updated {fields}", {
+    fields: keys.map((k) => tr(FIELD_LABELS[k] ?? humanize(k)).toLowerCase()).join(", "),
+  });
+}
+
+/** "in_review" becomes "In review", which is also its dictionary key. */
+function humanize(value: string) {
+  const s = value.replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 /** Who did what and when. Agent actions are marked so auditors can tell them apart. */
 export function AuditTrail({ table, id }: { table: TableName; id: string }) {
   const { data } = useAudit(table, id);
-  if (!data?.length) return <p className="text-[14px] text-muted">No changes recorded yet.</p>;
+  if (!data?.length) return <p className="text-[14px] text-muted">{tr("No changes recorded yet.")}</p>;
   return (
     <ol className="flex flex-col gap-3.5">
       {data.map((e) => (
@@ -123,7 +136,7 @@ export function AuditTrail({ table, id }: { table: TableName; id: string }) {
           <div className="min-w-0 text-[14px]">
             <div>{describe(e)}</div>
             <div className="text-[13px] text-muted">
-              {e.actor_name}, {formatDateTime(e.at)}
+              {tr(e.actor_name)}, {formatDateTime(e.at)}
             </div>
           </div>
         </li>

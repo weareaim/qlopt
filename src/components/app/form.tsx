@@ -4,6 +4,7 @@ import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import { tr } from "@/lib/i18n";
 
 export type FieldDef =
   | {
@@ -84,7 +85,7 @@ export function FormFields({
                 value={String(v ?? "")}
                 onChange={(e) => onChange(f.name, e.target.value || null)}
               >
-                <option value="">Choose…</option>
+                <option value="">{tr("Choose…")}</option>
                 {f.options.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
@@ -150,7 +151,7 @@ export function validate(fields: FieldDef[], values: FormValues) {
     if ("required" in f && f.required) {
       const v = values[f.name];
       if (v === null || v === undefined || (typeof v === "string" && !v.trim()))
-        errors[f.name] = `${f.label} is required`;
+        errors[f.name] = tr("{field} is required", { field: f.label });
     }
   }
   return errors;
@@ -210,10 +211,10 @@ export function FormSheet({
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tr("Cancel")}
           </Button>
           <Button onClick={submit} disabled={busy}>
-            {busy ? "Saving…" : submitLabel}
+            {busy ? tr("Saving…") : submitLabel}
           </Button>
         </>
       }
