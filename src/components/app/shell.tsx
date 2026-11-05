@@ -1,9 +1,10 @@
 import * as React from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Check, Languages, LogOut, RotateCcw, UserRound } from "lucide-react";
+import { Check, KeyRound, Languages, LogOut, RotateCcw, UserRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "@/components/app/wordmark";
+import { ChangePasswordSheet } from "@/components/app/change-password";
 import { PLAN, PRIMARY, RECORDS, SETTINGS, TABS, type NavItem } from "@/app/nav";
 import { useReadySession } from "@/app/session";
 import { initials } from "@/lib/format";
@@ -133,44 +134,54 @@ function NavGroup({
 
 function UserMenu() {
   const { me, role, demo, signOut, resetDemo, locale, changeLocale } = useReadySession();
+  const [changing, setChanging] = React.useState(false);
   return (
-    <Dropdown>
-      <DropdownTrigger className="mt-1 flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-left hover:bg-foreground/[0.04]">
-        <span className="flex size-8 items-center justify-center rounded-full bg-primary-tint text-[12px] font-semibold text-primary">
-          {initials(me.full_name)}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-medium">{me.full_name}</span>
-          <span className="block truncate text-[12.5px] text-muted">{role ? tr(role.name) : null}</span>
-        </span>
-      </DropdownTrigger>
-      <DropdownContent align="start" side="top" className="w-56">
-        <div className="flex items-center gap-2 px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-muted">
-          <Languages className="size-3.5" />
-          {tr("Language")}
-        </div>
-        {LOCALES.map((l) => (
-          <DropdownItem key={l.value} onSelect={() => void changeLocale(l.value)}>
-            <span className="flex-1">{l.label}</span>
-            {locale === l.value ? <Check className="!text-primary" /> : null}
-          </DropdownItem>
-        ))}
-        <DropdownSeparator />
-        <DropdownItem onSelect={() => void signOut()}>
-          {demo ? <UserRound /> : <LogOut />}
-          {demo ? tr("Switch person") : tr("Sign out")}
-        </DropdownItem>
-        {demo ? (
-          <>
-            <DropdownSeparator />
-            <DropdownItem onSelect={resetDemo}>
-              <RotateCcw />
-              {tr("Reset demo data")}
+    <>
+      <Dropdown>
+        <DropdownTrigger className="mt-1 flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-left hover:bg-foreground/[0.04]">
+          <span className="flex size-8 items-center justify-center rounded-full bg-primary-tint text-[12px] font-semibold text-primary">
+            {initials(me.full_name)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[14px] font-medium">{me.full_name}</span>
+            <span className="block truncate text-[12.5px] text-muted">{role ? tr(role.name) : null}</span>
+          </span>
+        </DropdownTrigger>
+        <DropdownContent align="start" side="top" className="w-56">
+          <div className="flex items-center gap-2 px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-muted">
+            <Languages className="size-3.5" />
+            {tr("Language")}
+          </div>
+          {LOCALES.map((l) => (
+            <DropdownItem key={l.value} onSelect={() => void changeLocale(l.value)}>
+              <span className="flex-1">{l.label}</span>
+              {locale === l.value ? <Check className="!text-primary" /> : null}
             </DropdownItem>
-          </>
-        ) : null}
-      </DropdownContent>
-    </Dropdown>
+          ))}
+          <DropdownSeparator />
+          {!demo ? (
+            <DropdownItem onSelect={() => setChanging(true)}>
+              <KeyRound />
+              {tr("Change password")}
+            </DropdownItem>
+          ) : null}
+          <DropdownItem onSelect={() => void signOut()}>
+            {demo ? <UserRound /> : <LogOut />}
+            {demo ? tr("Switch person") : tr("Sign out")}
+          </DropdownItem>
+          {demo ? (
+            <>
+              <DropdownSeparator />
+              <DropdownItem onSelect={resetDemo}>
+                <RotateCcw />
+                {tr("Reset demo data")}
+              </DropdownItem>
+            </>
+          ) : null}
+        </DropdownContent>
+      </Dropdown>
+      <ChangePasswordSheet open={changing} onOpenChange={setChanging} />
+    </>
   );
 }
 

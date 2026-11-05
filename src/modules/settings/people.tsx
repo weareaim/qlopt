@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, Plus } from "lucide-react";
+import { Check, KeyRound, Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { Permission, Person, Role } from "@/domain/types";
 import { PERMISSION_LABELS } from "@/domain/permissions";
@@ -12,17 +12,22 @@ import { StatusPill } from "@/components/ui/status";
 import { cn } from "@/lib/utils";
 import { ReadOnlyNote, RowList } from "./parts";
 import { tr } from "@/lib/i18n";
+import { setLoginPassword } from "@/app/accounts";
+import { PasswordSheet } from "@/components/app/password-sheet";
 
 const PERMISSIONS = Object.keys(PERMISSION_LABELS) as Permission[];
 /** The administrator role always keeps every permission, so nobody locks the organisation out. */
 const LOCKED_ROLE = "admin";
 
 export function PeopleTab() {
-  const { can, me } = useReadySession();
+  const { can, me, demo } = useReadySession();
   const editable = can("people.manage");
   const people = useRows("people", { order: { column: "full_name" } });
   const roles = useRows("roles");
   const [editing, setEditing] = React.useState<Person | "new" | null>(null);
+  const [login, setLogin] = React.useState<Person | null>(null);
+  // Logins exist only with Supabase; in the demo everyone signs in by picking a person.
+  const manageLogins = editable && !demo;
   const roleName = (key: string) => roles.data?.find((r) => r.key === key)?.name ?? key;
   const all = people.data ?? [];
   const sorted = [...all].sort((a, b) => Number(b.active) - Number(a.active));
@@ -50,12 +55,12 @@ export function PeopleTab() {
         ) : sorted.length ? (
           <RowList>
             {sorted.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className="flex items-center gap-2 pr-3 md:pr-4">
                 <button
                   type="button"
                   disabled={!editable}
                   onClick={() => setEditing(p)}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-background md:px-5"
+                  className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-background md:px-5"
                 >
                   <div className="min-w-0 flex-1">
                     <div className={cn("truncate text-[15px] font-medium", !p.active && "text-muted")}>
@@ -70,8 +75,18 @@ export function PeopleTab() {
                         .join(", ")}
                     </div>
                   </div>
-                  {!p.active ? <StatusPill tone="neutral">{tr("Inactive")}</StatusPill> : null}
+                  {!p.active ? (
+                    <StatusPill tone="neutral">{tr("Inactive")}</StatusPill>
+                  ) : !demo && !p.user_id ? (
+                    <StatusPill tone="warn">{tr("No login yet")}</StatusPill>
+                  ) : null}
                 </button>
+                {manageLogins && p.active ? (
+                  <Button size="sm" variant="secondary" onClick={() => setLogin(p)}>
+                    <KeyRound />
+                    {p.user_id ? tr("Reset password") : tr("Create login")}
+                  </Button>
+                ) : null}
               </li>
             ))}
           </RowList>
@@ -81,6 +96,43 @@ export function PeopleTab() {
       </Section>
 
       <RoleMatrix roles={roles.data ?? []} loading={roles.isLoading} editable={editable} />
+
+      <PasswordSheet
+        open={login !== null}
+        onOpenChange={(o) => !o && setLogin(null)}
+        generate
+        title={login?.user_id ? tr("Reset password") : tr("Create login")}
+        description={
+          login
+            ? login.user_id
+              ? tr("{name} signs in with {email} and this new password.", {
+                  name: login.full_name,
+                  email: login.email,
+                })
+              : tr(
+                  "{name} can sign in with {email} and this password, and can change it later in the account menu.",
+                  {
+                    name: login.full_name,
+                    email: login.email,
+                  },
+                )
+            : undefined
+        }
+        submitLabel={login?.user_id ? tr("Save password") : tr("Create login")}
+        onSubmit={async (password) => {
+          if (!login) return null;
+          const err = await setLoginPassword(login.id, password);
+          if (!err) {
+            toast.success(
+              login.user_id
+                ? tr("New password set for {name}", { name: login.full_name })
+                : tr("Login created for {name}", { name: login.full_name }),
+            );
+            await people.refetch();
+          }
+          return err;
+        }}
+      />
 
       <PersonSheet
         person={editing}

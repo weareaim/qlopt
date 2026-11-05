@@ -35,6 +35,7 @@ import { Route as HoldsIdRouteImport } from './routes/holds_.$id'
 import { Route as LabIdRouteImport } from './routes/lab_.$id'
 import { Route as SuppliersIdRouteImport } from './routes/suppliers_.$id'
 import { Route as ApiAgentRunRouteImport } from './routes/api/agent/run'
+import { Route as ApiPeopleLoginRouteImport } from './routes/api/people/login'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -166,6 +167,11 @@ const ApiAgentRunRoute = ApiAgentRunRouteImport.update({
   path: '/api/agent/run',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPeopleLoginRoute = ApiPeopleLoginRouteImport.update({
+  id: '/api/people/login',
+  path: '/api/people/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -194,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/lab/$id': typeof LabIdRoute
   '/suppliers/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
+  '/api/people/login': typeof ApiPeopleLoginRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/lab/$id': typeof LabIdRoute
   '/suppliers/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
+  '/api/people/login': typeof ApiPeopleLoginRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -251,6 +259,7 @@ export interface FileRoutesById {
   '/lab_/$id': typeof LabIdRoute
   '/suppliers_/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
+  '/api/people/login': typeof ApiPeopleLoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -281,6 +290,7 @@ export interface FileRouteTypes {
     | '/lab/$id'
     | '/suppliers/$id'
     | '/api/agent/run'
+    | '/api/people/login'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -309,6 +319,7 @@ export interface FileRouteTypes {
     | '/lab/$id'
     | '/suppliers/$id'
     | '/api/agent/run'
+    | '/api/people/login'
   id:
     | '__root__'
     | '/'
@@ -337,6 +348,7 @@ export interface FileRouteTypes {
     | '/lab_/$id'
     | '/suppliers_/$id'
     | '/api/agent/run'
+    | '/api/people/login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -366,6 +378,7 @@ export interface RootRouteChildren {
   LabIdRoute: typeof LabIdRoute
   SuppliersIdRoute: typeof SuppliersIdRoute
   ApiAgentRunRoute: typeof ApiAgentRunRoute
+  ApiPeopleLoginRoute: typeof ApiPeopleLoginRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -552,6 +565,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAgentRunRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/people/login': {
+      id: '/api/people/login'
+      path: '/api/people/login'
+      fullPath: '/api/people/login'
+      preLoaderRoute: typeof ApiPeopleLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -582,6 +602,7 @@ const rootRouteChildren: RootRouteChildren = {
   LabIdRoute: LabIdRoute,
   SuppliersIdRoute: SuppliersIdRoute,
   ApiAgentRunRoute: ApiAgentRunRoute,
+  ApiPeopleLoginRoute: ApiPeopleLoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

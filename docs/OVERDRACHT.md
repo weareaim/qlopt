@@ -62,6 +62,16 @@ Gebouwd in de nacht van 4 op 5 november 2026. Werktitel "Verity", te wijzigen in
 - **Migratie nog toepassen:** `supabase/migrations/20261105120000_person_locale.sql` (kolom `people.locale` en functie `set_my_locale`). Zonder deze migratie werkt de switch wel, maar wordt de keuze alleen in de browser onthouden.
 - **Thema:** alles in Geist (geen serif meer), koele neutrale kleuren, kleinere afrondingen, nieuw logo-icoon.
 
+## Accounts (5 november, avond)
+
+- **Geen zelf aanmelden meer.** Het aanmeldscherm heeft alleen inloggen. Wie inlogt zonder actieve persoon in een organisatie, ziet "Geen toegang".
+- **Login aanmaken:** Instellingen, Personen en rollen. Bij elke actieve persoon staat "Login aanmaken" of "Wachtwoord resetten". De app stelt een tijdelijk wachtwoord voor; geef dat persoonlijk door. Dit loopt via de serverroute `/api/people/login`, die controleert of de aanvrager personen mag beheren. Nodig: secret `SERVICE_ROLE_KEY` (staat er al).
+- **Eigen wachtwoord wijzigen:** accountmenu (desktop) of Meer-pagina (mobiel).
+- **Nog te doen in Supabase:**
+  - Authentication, Sign In / Providers: "Allow new users to sign up" uitzetten. Anders kan iemand via de API nog een (lege) account aanmaken; die heeft dan geen toegang, maar het hoort dicht.
+  - Migratie `20261105130000_no_self_service_orgs.sql` toepassen (zelf een organisatie starten uitzetten).
+- **Let op:** het e-mailadres van een persoon met login wijzigen in Instellingen past het inlogadres niet aan.
+
 ## Naar Lovable (oorspronkelijke stappen)
 
 1. Maak in de workspace van we are AIM een nieuw, leeg Lovable-project.

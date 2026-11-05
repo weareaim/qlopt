@@ -9,6 +9,7 @@ import { AUTONOMY_LABELS, NEVER_AUTONOMOUS, RULES } from "@/agent/rules";
 import { DEFAULT_ROLES, PERMISSION_LABELS } from "@/domain/permissions";
 import { buildSeed } from "@/data/seed";
 import { APP_TAGLINE } from "@/app/brand";
+import { ACCOUNT_MESSAGES } from "@/app/accounts";
 
 const SRC = path.resolve(__dirname, "../..");
 
@@ -73,6 +74,7 @@ function dynamicKeys(): Set<string> {
   return new Set([
     ...RULES.flatMap((r) => [r.name, r.description, r.area, ...Object.values(r.paramLabels ?? {})]),
     ...NEVER_AUTONOMOUS,
+    ...Object.values(ACCOUNT_MESSAGES),
     ...Object.values(AUTONOMY_LABELS).flatMap((a) => [a.name, a.text]),
     ...Object.values(PERMISSION_LABELS),
     ...DEFAULT_ROLES.map((r) => r.name),

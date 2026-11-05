@@ -40,7 +40,7 @@ export function SignIn() {
           {session.demo ? (
             <DemoPicker />
           ) : session.status === "needs_organization" ? (
-            <CreateOrganization />
+            <NoAccess />
           ) : (
             <PasswordForm />
           )}
@@ -96,52 +96,26 @@ function DemoPicker() {
 
 function PasswordForm() {
   const session = useSession();
-  const [mode, setMode] = React.useState<"sign_in" | "sign_up">("sign_in");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
-  const [notice, setNotice] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
-  const signingUp = mode === "sign_up";
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
-        setError(null);
-        setNotice(null);
-        if (signingUp) {
-          const result = await session.signUp(email, password);
-          setError(result.error);
-          if (result.confirm) {
-            setNotice(tr("We sent a confirmation link to {email}. Open it, then sign in here.", { email }));
-            setMode("sign_in");
-          }
-        } else {
-          setError(await session.signInWithPassword(email, password));
-        }
+        setError(await session.signInWithPassword(email, password));
         setBusy(false);
       }}
       className="flex flex-col gap-4"
     >
       <div>
-        <h1 className="text-[22px] font-semibold tracking-tight">
-          {signingUp ? tr("Create an account") : tr("Sign in")}
-        </h1>
+        <h1 className="text-[22px] font-semibold tracking-tight">{tr("Sign in")}</h1>
         <p className="mt-1 text-[15px] text-muted">
-          {signingUp
-            ? tr("Start a new organisation. Colleagues are added from Settings once you are in.")
-            : tr("Use the account your quality manager created for you.")}
+          {tr("Use the account your administrator created for you.")}
         </p>
       </div>
-      {notice ? (
-        <p
-          role="status"
-          className="rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-3 text-[14px]"
-        >
-          {notice}
-        </p>
-      ) : null}
       <Field label={tr("Email")} htmlFor="email">
         <Input
           id="email"
@@ -152,97 +126,42 @@ function PasswordForm() {
           required
         />
       </Field>
-      <Field
-        label={tr("Password")}
-        htmlFor="password"
-        hint={signingUp ? tr("At least 8 characters.") : undefined}
-        error={error ?? undefined}
-      >
+      <Field label={tr("Password")} htmlFor="password" error={error ?? undefined}>
         <Input
           id="password"
           type="password"
-          autoComplete={signingUp ? "new-password" : "current-password"}
-          minLength={signingUp ? 8 : undefined}
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
       </Field>
       <Button size="lg" type="submit" disabled={busy}>
-        {busy
-          ? signingUp
-            ? tr("Creating account…")
-            : tr("Signing in…")
-          : signingUp
-            ? tr("Create account")
-            : tr("Sign in")}
+        {busy ? tr("Signing in…") : tr("Sign in")}
       </Button>
-      <button
-        type="button"
-        onClick={() => {
-          setMode(signingUp ? "sign_in" : "sign_up");
-          setError(null);
-        }}
-        className="self-start text-[14px] text-primary underline-offset-4 hover:underline"
-      >
-        {signingUp ? tr("I already have an account") : tr("New organisation? Create an account")}
-      </button>
+      <p className="text-[13px] text-muted">
+        {tr("No account yet, or forgot your password? Ask your administrator.")}
+      </p>
     </form>
   );
 }
 
-function CreateOrganization() {
+/** Signed in, but not (or no longer) an active member of an organisation. */
+function NoAccess() {
   const session = useSession();
-  const [organization, setOrganization] = React.useState("");
-  const [fullName, setFullName] = React.useState("");
-  const [error, setError] = React.useState<string | null>(null);
-  const [busy, setBusy] = React.useState(false);
   return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        setError(await session.createOrganization(organization, fullName));
-        setBusy(false);
-      }}
-      className="flex flex-col gap-4"
-    >
+    <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-[22px] font-semibold tracking-tight">{tr("Set up your organisation")}</h1>
+        <h1 className="text-[22px] font-semibold tracking-tight">{tr("No access")}</h1>
         <p className="mt-1 text-[15px] text-muted">
           {tr(
-            "You become its administrator. Roles, lists and quality agent rules are filled in with sensible defaults that you can change in Settings.",
+            "This account is not linked to an active person in an organisation. Ask your administrator to add you, then sign in again.",
           )}
         </p>
       </div>
-      <Field label={tr("Organisation name")} htmlFor="org">
-        <Input
-          id="org"
-          autoComplete="organization"
-          value={organization}
-          onChange={(e) => setOrganization(e.target.value)}
-          required
-        />
-      </Field>
-      <Field label={tr("Your full name")} htmlFor="full-name" error={error ?? undefined}>
-        <Input
-          id="full-name"
-          autoComplete="name"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          required
-        />
-      </Field>
-      <Button size="lg" type="submit" disabled={busy}>
-        {busy ? tr("Setting up…") : tr("Create organisation")}
-      </Button>
-      <button
-        type="button"
-        onClick={() => void session.signOut()}
-        className="self-start text-[14px] text-muted underline-offset-4 hover:underline"
-      >
+      <Button variant="secondary" onClick={() => void session.signOut()}>
         {tr("Sign out")}
-      </button>
-    </form>
+      </Button>
+    </div>
   );
 }

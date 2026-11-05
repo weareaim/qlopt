@@ -1,11 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, LogOut, RotateCcw, UserRound } from "lucide-react";
+import * as React from "react";
+import { ChevronRight, KeyRound, LogOut, RotateCcw, UserRound } from "lucide-react";
 import { PLAN, RECORDS, SETTINGS, type NavItem } from "@/app/nav";
 import { useReadySession } from "@/app/session";
 import { Page, PageHeader, Section } from "@/components/app/page";
 import { initials } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/app/language-switch";
+import { ChangePasswordSheet } from "@/components/app/change-password";
 
 function NavRows({ items }: { items: NavItem[] }) {
   const { organization } = useReadySession();
@@ -45,6 +47,7 @@ export function RecordsIndexPage() {
 
 export function MoreIndexPage() {
   const { me, role, demo, signOut, resetDemo, organization } = useReadySession();
+  const [changing, setChanging] = React.useState(false);
   return (
     <Page>
       <PageHeader title={tr("More")} />
@@ -68,6 +71,16 @@ export function MoreIndexPage() {
             <span className="text-[15px]">{tr("Language")}</span>
             <LanguageSwitch />
           </div>
+          {!demo ? (
+            <button
+              type="button"
+              onClick={() => setChanging(true)}
+              className="flex w-full items-center gap-3 border-t border-line px-4 py-3.5 text-left text-[15px] hover:bg-background"
+            >
+              <KeyRound className="size-5 text-muted" />
+              {tr("Change password")}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => void signOut()}
@@ -88,6 +101,7 @@ export function MoreIndexPage() {
           ) : null}
         </div>
       </Section>
+      <ChangePasswordSheet open={changing} onOpenChange={setChanging} />
     </Page>
   );
 }

@@ -307,4 +307,38 @@ export const NL4: Record<string, string> = {
   low: "laag",
   medium: "gemiddeld",
   high: "hoog",
+  "Change password": "Wachtwoord wijzigen",
+  "Choose a new password for your own account.": "Kies een nieuw wachtwoord voor je eigen account.",
+  Copied: "Gekopieerd",
+  Copy: "Kopiëren",
+  "Create login": "Login aanmaken",
+  "Login created for {name}": "Login aangemaakt voor {name}",
+  "New password set for {name}": "Nieuw wachtwoord ingesteld voor {name}",
+  "New suggestion": "Nieuwe suggestie",
+  "No access": "Geen toegang",
+  "No account yet, or forgot your password? Ask your administrator.":
+    "Nog geen account, of wachtwoord vergeten? Vraag het je beheerder.",
+  "No login yet": "Nog geen login",
+  "Pass this password on in person or by phone, not by email.":
+    "Geef dit wachtwoord persoonlijk of telefonisch door, niet per e-mail.",
+  "Password changed": "Wachtwoord gewijzigd",
+  "Reset password": "Wachtwoord resetten",
+  "Save password": "Wachtwoord opslaan",
+  "This account is not linked to an active person in an organisation. Ask your administrator to add you, then sign in again.":
+    "Dit account is niet gekoppeld aan een actieve persoon in een organisatie. Vraag je beheerder om je toe te voegen en log daarna opnieuw in.",
+  "Use a password of at least 8 characters.": "Gebruik een wachtwoord van minstens 8 tekens.",
+  "Use the account your administrator created for you.":
+    "Gebruik het account dat je beheerder voor je heeft aangemaakt.",
+  "{name} can sign in with {email} and this password, and can change it later in the account menu.":
+    "{name} logt in met {email} en dit wachtwoord, en kan het later wijzigen via het accountmenu.",
+  "{name} signs in with {email} and this new password.":
+    "{name} logt in met {email} en dit nieuwe wachtwoord.",
+  "Your session has expired. Sign in again.": "Je sessie is verlopen. Log opnieuw in.",
+  "Only people who manage people and roles can do this.":
+    "Alleen wie personen en rollen beheert, kan dit doen.",
+  "This person was not found in your organisation.": "Deze persoon is niet gevonden in je organisatie.",
+  "Activate this person first.": "Activeer deze persoon eerst.",
+  "An account with this email already exists. Use another email address.":
+    "Er bestaat al een account met dit e-mailadres. Gebruik een ander e-mailadres.",
+  "The login could not be saved. Try again.": "De login kon niet worden opgeslagen. Probeer het opnieuw.",
 };
