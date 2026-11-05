@@ -78,7 +78,7 @@ Gebouwd in de nacht van 4 op 5 november 2026. Werktitel "Verity", te wijzigen in
 - **Codes automatisch:** document = prefix van het hoofdstuk + volgnummer (PRP-01); een beheerder kan een bestaande code overnemen. Beheerspunten krijgen CCP n / OPRP n / PRP n, meetmiddelen prefix van de soort + nummer (TH-03).
 - **Upload:** PDF, Word, Excel of afbeelding per versie (max. 25 MB), private bucket `documents` met map per organisatie. PDF en afbeeldingen in beeld, Word als leesbare weergave (mammoth), altijd downloadbaar. Goedgekeurde bestanden zijn net als tekst onveranderlijk.
 - **Slim invoeren:** suggesties uit eerdere invoer (product, batch, materiaal, laboratorium, locatie, eenheid, land), batch vult product in, materiaal vult leverancier en eenheid in, product vult soort monster, laboratorium en specificatie in, standaard eigenaar en deadlines.
-- **Migratie:** `20261106000000_document_categories_and_files.sql`. Code staat op branch `documenten-hoofdstukken` tot de migratie is toegepast; daarna naar `main`.
+- **Migratie** `20261106000000_document_categories_and_files.sql` is toegepast (5 november), net als `20261105130000_no_self_service_orgs.sql`.
 
 ## Naar Lovable (oorspronkelijke stappen)
 
