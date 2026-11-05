@@ -1,0 +1,126 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+
+/* Verity design tokens.
+   Palette: porcelain, ink, spruce. Status colours carry meaning only. */
+:root {
+  --porcelain: #f5f6f4;
+  --paper: #ffffff;
+  --ink: #16201d;
+  --stone: #66726e;
+  --mist: #9aa5a1;
+  --hairline: #e1e5e2;
+  --hairline-strong: #cdd3cf;
+  --spruce: #1e4a40;
+  --spruce-hover: #163a32;
+  --spruce-tint: #e7efec;
+  --sage: #3d7a57;
+  --sage-tint: #e6f1ea;
+  --ochre: #b07d22;
+  --ochre-tint: #f7efdd;
+  --bordeaux: #a8322b;
+  --bordeaux-tint: #f6e4e2;
+
+  --radius-control: 10px;
+  --radius-panel: 16px;
+  --tabbar-h: 64px;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+
+  --color-background: var(--porcelain);
+  --color-surface: var(--paper);
+  --color-foreground: var(--ink);
+  --color-muted: var(--stone);
+  --color-faint: var(--mist);
+  --color-line: var(--hairline);
+  --color-line-strong: var(--hairline-strong);
+  --color-primary: var(--spruce);
+  --color-primary-hover: var(--spruce-hover);
+  --color-primary-tint: var(--spruce-tint);
+  --color-good: var(--sage);
+  --color-good-tint: var(--sage-tint);
+  --color-warn: var(--ochre);
+  --color-warn-tint: var(--ochre-tint);
+  --color-bad: var(--bordeaux);
+  --color-bad-tint: var(--bordeaux-tint);
+
+  --radius-control: var(--radius-control);
+  --radius-panel: var(--radius-panel);
+}
+
+@layer base {
+  * {
+    border-color: var(--hairline);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--porcelain);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--spruce-tint);
+  }
+  :focus-visible {
+    outline: 2px solid var(--spruce);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+@layer components {
+  .font-display {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.08;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-page {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+}

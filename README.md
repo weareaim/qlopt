@@ -1,24 +1,66 @@
-# GitHub Project Space
+# Verity
 
-leeg project dat ik ga vullen via Github koppeling
+Quality management for food producers, with a quality agent that checks every record continuously.
+Working title; the product name lives in `src/app/brand.ts`.
 
-This project was built with [Lovable](https://lovable.dev).
+## What is in this first version
 
-## Build with Lovable
+- **Today**: one sentence on what needs attention, the agent's findings, your work and key numbers.
+- **Quality agent**: 14 rules over lab results, HACCP monitoring, calibration, suppliers, goods in,
+  actions, complaints, holds and documents. Each finding has its source and evidence. Per rule an
+  organisation chooses how far the agent may go: signal, prepare (one-tap confirmation) or act
+  (protective or administrative steps only). It never releases product, approves documents, closes
+  actions or changes limits.
+- **Records**: actions (CAPA with four-eyes verification), complaints, holds, lab results with
+  automatic evaluation against specifications, HACCP register and monitoring, goods in, suppliers,
+  equipment and calibration.
+- **Plan and report**: schedule, documents with version control and four-eyes approval, monthly report.
+- **Settings**: organisation and modules, people and roles, lists, specifications, agent autonomy,
+  connections.
+- Mobile first, English throughout.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/16dd9bc6-6101-488f-a146-520638647b12).
+## Run it
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```bash
+bun install
+bun run dev          # http://localhost:5173, demo mode when no Supabase is configured
+bun run test         # agent and lab evaluation tests
+bun run typecheck
+bun run build        # production build (Lovable / Cloudflare via nitro)
+bun run build:demo   # static demo in dist/client (sample data, runs on any static host)
 ```
+
+### Demo mode
+
+Without `VITE_SUPABASE_URL` the app runs entirely in the browser with Northfield Foods, a fictional
+producer of chilled soups and sauces. Choose a person at sign-in to see each role. Data stays in
+localStorage; reset it from the account menu.
+
+### Supabase mode
+
+1. Apply `supabase/migrations/*` (Lovable Cloud does this when the files are in the repository).
+2. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (browser) and `SUPABASE_URL`,
+   `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `AGENT_CRON_SECRET` (server, 32+ characters).
+3. The first user signs up and calls `bootstrap_organization(org_name, full_name)`; they become admin.
+4. Schedule the agent: store the secret in Vault and call `schedule_quality_agent('https://your-app')`
+   (see `supabase/migrations/20261104000100_agent_schedule.sql`).
+
+Database behaviour is tested with `supabase/tests.sql` on a plain Postgres with
+`supabase/test-auth-stub.sql` (28 checks: permissions, four eyes, tenant isolation, no anonymous
+access, agent limits, audit trail).
+
+## Structure
+
+```
+src/
+  agent/        rules (pure functions), engine (planning), run (executor), lab evaluation, tests
+  app/          session, data hooks, navigation, brand, agent scheduling
+  components/   ui primitives and app building blocks (page, records, detail, form, shell)
+  data/         repository interface, demo store and seed, Supabase implementation
+  domain/       types, permissions, status labels
+  modules/      one folder per module
+  routes/       file routes; each only renders a module component
+supabase/       migrations and database tests
+```
+
+See `BUILD_GUIDE.md` for design and code conventions.

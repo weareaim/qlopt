@@ -1,0 +1,71 @@
+import * as React from "react";
+import { useRouterState } from "@tanstack/react-router";
+import { Page, PageHeader } from "@/components/app/page";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { OrganisationTab } from "./organisation";
+import { PeopleTab } from "./people";
+import { ListsTab } from "./lists";
+import { SpecificationsTab } from "./specifications";
+import { AgentTab } from "./agent";
+import { ConnectionsTab } from "./connections";
+
+const TABS = [
+  { value: "organisation", label: "Organisation", Component: OrganisationTab },
+  { value: "people", label: "People and roles", Component: PeopleTab },
+  { value: "lists", label: "Lists", Component: ListsTab },
+  { value: "specifications", label: "Specifications", Component: SpecificationsTab },
+  { value: "agent", label: "Quality agent", Component: AgentTab },
+  { value: "connections", label: "Connections", Component: ConnectionsTab },
+] as const;
+
+type TabValue = (typeof TABS)[number]["value"];
+const isTab = (v: unknown): v is TabValue => TABS.some((t) => t.value === v);
+
+export function SettingsPage() {
+  // The route has no search schema, so the tab is read from the raw search and written back with replaceState.
+  const search = useRouterState({ select: (s) => s.location.search as Record<string, unknown> });
+  const fromUrl = isTab(search?.tab) ? search.tab : "organisation";
+  const [tab, setTab] = React.useState<TabValue>(fromUrl);
+  React.useEffect(() => setTab(fromUrl), [fromUrl]);
+  const listRef = React.useRef<HTMLDivElement>(null);
+  // On phones the tab list scrolls sideways: keep the active tab in view.
+  React.useEffect(() => {
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
+    if (list && active)
+      list.scrollLeft = Math.max(0, active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2);
+  }, [tab]);
+
+  const change = (v: string) => {
+    if (!isTab(v)) return;
+    setTab(v);
+    try {
+      const url = new URL(window.location.href);
+      if (v === "organisation") url.searchParams.delete("tab");
+      else url.searchParams.set("tab", v);
+      window.history.replaceState(window.history.state, "", url);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  return (
+    <Page>
+      <PageHeader title="Settings" description="How Verity is set up for your organisation." />
+      <Tabs value={tab} onValueChange={change}>
+        <TabsList ref={listRef} className="-mx-4 px-4 md:mx-0 md:px-0">
+          {TABS.map((t) => (
+            <TabsTrigger key={t.value} value={t.value} className="min-h-10">
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {TABS.map(({ value, Component }) => (
+          <TabsContent key={value} value={value} className="pt-6 focus-visible:outline-none">
+            <Component />
+          </TabsContent>
+        ))}
+      </Tabs>
+    </Page>
+  );
+}
