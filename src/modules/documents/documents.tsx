@@ -602,7 +602,7 @@ export function DocumentDetailPage({ id }: { id: string }) {
   const d = q.data;
 
   if (q.isLoading || vq.isLoading) return <Loading />;
-  if (!d) return <NotFound what={tr("Document")} back={{ to: "/documents", label: tr("Documents") }} />;
+  if (!d) return <NotFound what={tr("Document")} back={{ to: "/documents", label: tr("Quality manual") }} />;
 
   const versions = [...(vq.data ?? [])].sort(
     (a, b) => (Number.parseInt(b.version, 10) || 0) - (Number.parseInt(a.version, 10) || 0),

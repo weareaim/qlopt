@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "@/components/app/wordmark";
 import { ChangePasswordSheet } from "@/components/app/change-password";
-import { PLAN, PRIMARY, RECORDS, SETTINGS, TABS, type NavItem } from "@/app/nav";
+import { DOCUMENTS, PLAN, PRIMARY, RECORDS, SETTINGS, TABS, type NavItem } from "@/app/nav";
 import { useReadySession } from "@/app/session";
 import { initials } from "@/lib/format";
 import {
@@ -38,7 +38,7 @@ function useVisible(items: NavItem[]) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { organization } = useReadySession();
-  const blocked = [...PRIMARY, ...RECORDS, ...PLAN].find(
+  const blocked = [...PRIMARY, ...DOCUMENTS, ...RECORDS, ...PLAN].find(
     (i) => i.module && organization.modules[i.module] === false && isActive(pathname, i.to),
   );
   return (
@@ -55,6 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function Sidebar({ pathname }: { pathname: string }) {
   const { organization } = useReadySession();
   const primary = useVisible(PRIMARY);
+  const documents = useVisible(DOCUMENTS);
   const records = useVisible(RECORDS);
   const plan = useVisible(PLAN);
   const open = useOpenFindings().data ?? 0;
@@ -67,9 +68,15 @@ function Sidebar({ pathname }: { pathname: string }) {
       </div>
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
         <NavGroup items={primary} pathname={pathname} badge={{ "/agent": open }} />
+        {documents.length > 0 ? (
+          <>
+            <NavHeading>{tr("Documents")}</NavHeading>
+            <NavGroup items={documents} pathname={pathname} />
+          </>
+        ) : null}
         <NavHeading>{tr("Records")}</NavHeading>
         <NavGroup items={records} pathname={pathname} />
-        <NavHeading>{tr("Plan and report")}</NavHeading>
+        <NavHeading>{tr("Planning")}</NavHeading>
         <NavGroup items={plan} pathname={pathname} />
       </nav>
       <div className="border-t border-line px-3 py-3">
@@ -189,7 +196,7 @@ function TabBar({ pathname }: { pathname: string }) {
   const open = useOpenFindings().data ?? 0;
   const tabs = useVisible(TABS);
   const recordPaths = RECORDS.map((r) => r.to);
-  const morePaths = [...PLAN.map((p) => p.to), SETTINGS.to];
+  const morePaths = [...DOCUMENTS.map((d) => d.to), ...PLAN.map((p) => p.to), SETTINGS.to];
   return (
     <nav className="no-print safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur md:hidden">
       <ul
