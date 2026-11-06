@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import type { ModuleKey, Organization } from "@/domain/types";
 import { useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { PLAN, PRIMARY, RECORDS } from "@/app/nav";
+import { DOCUMENTS, PLAN, PRIMARY, RECORDS } from "@/app/nav";
 import { Section } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -16,7 +16,7 @@ import { LOCALES, tr, type Locale } from "@/lib/i18n";
 
 export const STANDARDS = ["IFS Food 8", "BRCGS Food 9", "FSSC 22000", "ISO 22000", "Organic"];
 
-const MODULES = [...PRIMARY, ...RECORDS, ...PLAN].filter((n) => n.module) as {
+const MODULES = [...PRIMARY, ...DOCUMENTS, ...RECORDS, ...PLAN].filter((n) => n.module) as {
   label: string;
   module: ModuleKey;
   description?: string;
