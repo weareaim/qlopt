@@ -138,6 +138,20 @@ export const RECORDS: NavItem[] = [
   },
 ];
 
+export const DOCUMENTS: NavItem[] = [
+  {
+    to: "/documents",
+    get label() {
+      return tr("Quality manual");
+    },
+    icon: BookOpenText,
+    module: "documents",
+    get description() {
+      return tr("Quality manual, procedures and approvals");
+    },
+  },
+];
+
 export const PLAN: NavItem[] = [
   {
     to: "/schedule",
@@ -148,17 +162,6 @@ export const PLAN: NavItem[] = [
     module: "schedule",
     get description() {
       return tr("Planned quality activities");
-    },
-  },
-  {
-    to: "/documents",
-    get label() {
-      return tr("Documents");
-    },
-    icon: BookOpenText,
-    module: "documents",
-    get description() {
-      return tr("Quality manual, procedures and approvals");
     },
   },
   {

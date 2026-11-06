@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import * as React from "react";
 import { ChevronRight, KeyRound, LogOut, RotateCcw, UserRound } from "lucide-react";
-import { PLAN, RECORDS, SETTINGS, type NavItem } from "@/app/nav";
+import { DOCUMENTS, PLAN, RECORDS, SETTINGS, type NavItem } from "@/app/nav";
 import { useReadySession } from "@/app/session";
 import { Page, PageHeader, Section } from "@/components/app/page";
 import { initials } from "@/lib/format";
@@ -37,10 +37,19 @@ function NavRows({ items }: { items: NavItem[] }) {
 
 /** Mobile entry point for all record types. */
 export function RecordsIndexPage() {
+  const { organization } = useReadySession();
+  const documentsVisible = organization.modules.documents !== false;
   return (
     <Page>
       <PageHeader title={tr("Records")} />
-      <NavRows items={RECORDS} />
+      {documentsVisible ? (
+        <Section title={tr("Documents")}>
+          <NavRows items={DOCUMENTS} />
+        </Section>
+      ) : null}
+      <Section title={tr("Records")}>
+        <NavRows items={RECORDS} />
+      </Section>
     </Page>
   );
 }
@@ -51,8 +60,19 @@ export function MoreIndexPage() {
   return (
     <Page>
       <PageHeader title={tr("More")} />
+      {organization.modules.documents !== false ? (
+        <Section title={tr("Documents")}>
+          <NavRows items={DOCUMENTS} />
+        </Section>
+      ) : null}
+      <Section title={tr("Records")}>
+        <NavRows items={RECORDS} />
+      </Section>
+      <Section title={tr("Planning")}>
+        <NavRows items={PLAN} />
+      </Section>
       <Section>
-        <NavRows items={[...PLAN, SETTINGS]} />
+        <NavRows items={[SETTINGS]} />
       </Section>
       <Section title={tr("Account")}>
         <div className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
