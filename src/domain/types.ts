@@ -367,6 +367,18 @@ export interface AuditEntry {
   at: ISODateTime;
 }
 
+// System maintenance
+export interface SystemMaintenance extends BaseRow {
+  number: string;
+  performed_on: ISODate;
+  maintenance_type: string;
+  note: string | null;
+  attachment_path: string | null;
+  attachment_name: string | null;
+  attachment_mime: string | null;
+  attachment_size: number | null;
+}
+
 export interface Tables {
   organizations: Organization;
   roles: Role;
@@ -382,6 +394,7 @@ export interface Tables {
   suppliers: Supplier;
   deliveries: Delivery;
   equipment: Equipment;
+  system_maintenance: SystemMaintenance;
   tasks: Task;
   document_categories: DocumentCategory;
   documents: DocumentRow;

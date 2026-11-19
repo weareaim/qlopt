@@ -19,6 +19,7 @@ import { Route as GoodsInRouteImport } from './routes/goods-in'
 import { Route as HaccpRouteImport } from './routes/haccp'
 import { Route as HoldsRouteImport } from './routes/holds'
 import { Route as LabRouteImport } from './routes/lab'
+import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as RecordsRouteImport } from './routes/records'
 import { Route as ReportsRouteImport } from './routes/reports'
@@ -33,6 +34,7 @@ import { Route as GoodsInIdRouteImport } from './routes/goods-in_.$id'
 import { Route as HaccpIdRouteImport } from './routes/haccp_.$id'
 import { Route as HoldsIdRouteImport } from './routes/holds_.$id'
 import { Route as LabIdRouteImport } from './routes/lab_.$id'
+import { Route as MaintenanceIdRouteImport } from './routes/maintenance_.$id'
 import { Route as SuppliersIdRouteImport } from './routes/suppliers_.$id'
 import { Route as ApiAgentRunRouteImport } from './routes/api/agent/run'
 import { Route as ApiPeopleLoginRouteImport } from './routes/api/people/login'
@@ -86,6 +88,11 @@ const HoldsRoute = HoldsRouteImport.update({
 const LabRoute = LabRouteImport.update({
   id: '/lab',
   path: '/lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaintenanceRoute = MaintenanceRouteImport.update({
+  id: '/maintenance',
+  path: '/maintenance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MoreRoute = MoreRouteImport.update({
@@ -158,6 +165,11 @@ const LabIdRoute = LabIdRouteImport.update({
   path: '/lab/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MaintenanceIdRoute = MaintenanceIdRouteImport.update({
+  id: '/maintenance_/$id',
+  path: '/maintenance/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SuppliersIdRoute = SuppliersIdRouteImport.update({
   id: '/suppliers_/$id',
   path: '/suppliers/$id',
@@ -190,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/haccp': typeof HaccpRoute
   '/holds': typeof HoldsRoute
   '/lab': typeof LabRoute
+  '/maintenance': typeof MaintenanceRoute
   '/more': typeof MoreRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
@@ -204,6 +217,7 @@ export interface FileRoutesByFullPath {
   '/haccp/$id': typeof HaccpIdRoute
   '/holds/$id': typeof HoldsIdRoute
   '/lab/$id': typeof LabIdRoute
+  '/maintenance/$id': typeof MaintenanceIdRoute
   '/suppliers/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
@@ -220,6 +234,7 @@ export interface FileRoutesByTo {
   '/haccp': typeof HaccpRoute
   '/holds': typeof HoldsRoute
   '/lab': typeof LabRoute
+  '/maintenance': typeof MaintenanceRoute
   '/more': typeof MoreRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
@@ -234,6 +249,7 @@ export interface FileRoutesByTo {
   '/haccp/$id': typeof HaccpIdRoute
   '/holds/$id': typeof HoldsIdRoute
   '/lab/$id': typeof LabIdRoute
+  '/maintenance/$id': typeof MaintenanceIdRoute
   '/suppliers/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
@@ -251,6 +267,7 @@ export interface FileRoutesById {
   '/haccp': typeof HaccpRoute
   '/holds': typeof HoldsRoute
   '/lab': typeof LabRoute
+  '/maintenance': typeof MaintenanceRoute
   '/more': typeof MoreRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
@@ -265,6 +282,7 @@ export interface FileRoutesById {
   '/haccp_/$id': typeof HaccpIdRoute
   '/holds_/$id': typeof HoldsIdRoute
   '/lab_/$id': typeof LabIdRoute
+  '/maintenance_/$id': typeof MaintenanceIdRoute
   '/suppliers_/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
@@ -283,6 +301,7 @@ export interface FileRouteTypes {
     | '/haccp'
     | '/holds'
     | '/lab'
+    | '/maintenance'
     | '/more'
     | '/records'
     | '/reports'
@@ -297,6 +316,7 @@ export interface FileRouteTypes {
     | '/haccp/$id'
     | '/holds/$id'
     | '/lab/$id'
+    | '/maintenance/$id'
     | '/suppliers/$id'
     | '/api/agent/run'
     | '/api/people/login'
@@ -313,6 +333,7 @@ export interface FileRouteTypes {
     | '/haccp'
     | '/holds'
     | '/lab'
+    | '/maintenance'
     | '/more'
     | '/records'
     | '/reports'
@@ -327,6 +348,7 @@ export interface FileRouteTypes {
     | '/haccp/$id'
     | '/holds/$id'
     | '/lab/$id'
+    | '/maintenance/$id'
     | '/suppliers/$id'
     | '/api/agent/run'
     | '/api/people/login'
@@ -343,6 +365,7 @@ export interface FileRouteTypes {
     | '/haccp'
     | '/holds'
     | '/lab'
+    | '/maintenance'
     | '/more'
     | '/records'
     | '/reports'
@@ -357,6 +380,7 @@ export interface FileRouteTypes {
     | '/haccp_/$id'
     | '/holds_/$id'
     | '/lab_/$id'
+    | '/maintenance_/$id'
     | '/suppliers_/$id'
     | '/api/agent/run'
     | '/api/people/login'
@@ -374,6 +398,7 @@ export interface RootRouteChildren {
   HaccpRoute: typeof HaccpRoute
   HoldsRoute: typeof HoldsRoute
   LabRoute: typeof LabRoute
+  MaintenanceRoute: typeof MaintenanceRoute
   MoreRoute: typeof MoreRoute
   RecordsRoute: typeof RecordsRoute
   ReportsRoute: typeof ReportsRoute
@@ -388,6 +413,7 @@ export interface RootRouteChildren {
   HaccpIdRoute: typeof HaccpIdRoute
   HoldsIdRoute: typeof HoldsIdRoute
   LabIdRoute: typeof LabIdRoute
+  MaintenanceIdRoute: typeof MaintenanceIdRoute
   SuppliersIdRoute: typeof SuppliersIdRoute
   ApiAgentRunRoute: typeof ApiAgentRunRoute
   ApiPeopleLoginRoute: typeof ApiPeopleLoginRoute
@@ -464,6 +490,13 @@ declare module '@tanstack/react-router' {
       path: '/lab'
       fullPath: '/lab'
       preLoaderRoute: typeof LabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maintenance': {
+      id: '/maintenance'
+      path: '/maintenance'
+      fullPath: '/maintenance'
+      preLoaderRoute: typeof MaintenanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/more': {
@@ -564,6 +597,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/maintenance_/$id': {
+      id: '/maintenance_/$id'
+      path: '/maintenance/$id'
+      fullPath: '/maintenance/$id'
+      preLoaderRoute: typeof MaintenanceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/suppliers_/$id': {
       id: '/suppliers_/$id'
       path: '/suppliers/$id'
@@ -606,6 +646,7 @@ const rootRouteChildren: RootRouteChildren = {
   HaccpRoute: HaccpRoute,
   HoldsRoute: HoldsRoute,
   LabRoute: LabRoute,
+  MaintenanceRoute: MaintenanceRoute,
   MoreRoute: MoreRoute,
   RecordsRoute: RecordsRoute,
   ReportsRoute: ReportsRoute,
@@ -620,6 +661,7 @@ const rootRouteChildren: RootRouteChildren = {
   HaccpIdRoute: HaccpIdRoute,
   HoldsIdRoute: HoldsIdRoute,
   LabIdRoute: LabIdRoute,
+  MaintenanceIdRoute: MaintenanceIdRoute,
   SuppliersIdRoute: SuppliersIdRoute,
   ApiAgentRunRoute: ApiAgentRunRoute,
   ApiPeopleLoginRoute: ApiPeopleLoginRoute,

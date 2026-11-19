@@ -42,6 +42,15 @@ export const LISTS: { key: string; label: string; hint: string }[] = [
     },
   },
   {
+    key: "maintenance_type",
+    get label() {
+      return tr("Maintenance types");
+    },
+    get hint() {
+      return tr("Kinds of system maintenance.");
+    },
+  },
+  {
     key: "sample_type",
     get label() {
       return tr("Sample types");

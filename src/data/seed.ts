@@ -123,6 +123,11 @@ export function buildSeed() {
     "Labelling error",
     "Customer complaint",
   ]);
+  addList("maintenance_type", [
+    "Allergenentest", "Directiebeoordeling", "Externe audit", "Hygieneronde", "Incidenten(test)",
+    "Interne audit", "Kosher", "Leveranciersaudit", "Ongedierte", "Overige", "Recall&Traceertest",
+    "RI&E (toetsing)", "SKAL", "Training&Opleiding", "Validatie", "Verificatie",
+  ]);
   addList("equipment_type", [
     "Thermometer",
     "pH meter",
@@ -1169,6 +1174,7 @@ export function buildSeed() {
     suppliers,
     deliveries,
     equipment,
+    system_maintenance: [],
     tasks,
     document_categories: documentCategories,
     documents,

@@ -15,6 +15,7 @@ import {
   Settings,
   ShieldCheck,
   Truck,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import type { ModuleKey } from "@/domain/types";
@@ -134,6 +135,16 @@ export const RECORDS: NavItem[] = [
     module: "equipment",
     get description() {
       return tr("Measuring equipment and calibration");
+    },
+  },
+  {
+    to: "/maintenance",
+    get label() {
+      return tr("System maintenance");
+    },
+    icon: Wrench,
+    get description() {
+      return tr("Maintenance of the quality system");
     },
   },
 ];
