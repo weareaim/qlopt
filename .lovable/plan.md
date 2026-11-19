@@ -5,7 +5,7 @@
 - Een lijst met alle onderhoudsregistraties en een formulier "Nieuwe registratie" met:
   - **Nummer** (automatisch, uniek): `2026-SO-001`, `2026-SO-002`, ... Elk jaar begint weer bij 001.
   - **Datum** (verplicht, standaard vandaag)
-  - **Type onderhoud** (treklijst, verplicht). Startwaarden: Back-up, Software-update, Beveiligingsupdate, Storing / reparatie, Periodieke controle. Aan te passen via Instellingen → Lijsten.
+  - **Type onderhoud** (treklijst, verplicht). Waarden: Allergenentest, Directiebeoordeling, Externe audit, Hygieneronde, Incidenten(test), Interne audit, Kosher, Leveranciersaudit, Ongedierte, Overige, Recall&Traceertest, RI&E (toetsing), SKAL, Training&Opleiding, Validatie, Verificatie. Aan te passen via Instellingen → Lijsten.
   - **Opmerkingen** (kort tekstveld)
   - **Bijlage** (knop om een bestand toe te voegen, max. 25 MB; later te openen vanuit de registratie)
 - Een detailpagina per registratie met wijzigingshistorie, zoals bij andere registraties.
@@ -58,8 +58,7 @@ create trigger audit after insert or update or delete on public.system_maintenan
 -- Startwaarden treklijst voor bestaande organisaties
 insert into public.list_items (organization_id, list_key, value, label, sort, active)
 select o.id, 'maintenance_type', v.value, v.label, v.sort, true from public.organizations o
-cross join (values ('backup','Backup',1),('software_update','Software update',2),('security_update','Security update',3),
-  ('repair','Fault / repair',4),('periodic_check','Periodic check',5)) v(value,label,sort);
+cross join (values ('Allergenentest','Allergenentest',1),('Directiebeoordeling','Directiebeoordeling',2),('Externe audit','Externe audit',3),('Hygieneronde','Hygieneronde',4),('Incidenten(test)','Incidenten(test)',5),('Interne audit','Interne audit',6),('Kosher','Kosher',7),('Leveranciersaudit','Leveranciersaudit',8),('Ongedierte','Ongedierte',9),('Overige','Overige',10),('Recall&Traceertest','Recall&Traceertest',11),('RI&E (toetsing)','RI&E (toetsing)',12),('SKAL','SKAL',13),('Training&Opleiding','Training&Opleiding',14),('Validatie','Validatie',15),('Verificatie','Verificatie',16)) v(value,label,sort);
 
 -- Bijlagen: in de bestaande privé-opslag, map <organisatie>/maintenance/...
 create policy maintenance_upload on storage.objects for insert to authenticated
