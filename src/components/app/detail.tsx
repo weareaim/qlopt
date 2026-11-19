@@ -57,6 +57,7 @@ const SOURCE_ROUTES: Partial<Record<string, string>> = {
   suppliers: "/suppliers/$id",
   equipment: "/equipment/$id",
   system_maintenance: "/maintenance/$id",
+  qa_meetings: "/qa-meetings/$id",
   documents: "/documents/$id",
   actions: "/actions/$id",
 };

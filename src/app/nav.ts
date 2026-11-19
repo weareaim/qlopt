@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Truck,
   Wrench,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import type { ModuleKey } from "@/domain/types";
@@ -145,6 +146,16 @@ export const RECORDS: NavItem[] = [
     icon: Wrench,
     get description() {
       return tr("Maintenance of the quality system");
+    },
+  },
+  {
+    to: "/qa-meetings",
+    get label() {
+      return tr("QA/MT meeting");
+    },
+    icon: UsersRound,
+    get description() {
+      return tr("Minutes of the QA/MT meetings");
     },
   },
 ];

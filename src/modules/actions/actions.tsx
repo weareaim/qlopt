@@ -56,6 +56,12 @@ const SOURCE_OPTIONS = [
     },
   },
   {
+    value: "qa_meetings",
+    get label() {
+      return tr("QA/MT meeting");
+    },
+  },
+  {
     value: "audit",
     get label() {
       return tr("Audit or inspection");

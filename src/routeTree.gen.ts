@@ -21,6 +21,7 @@ import { Route as HoldsRouteImport } from './routes/holds'
 import { Route as LabRouteImport } from './routes/lab'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as MoreRouteImport } from './routes/more'
+import { Route as QaMeetingsRouteImport } from './routes/qa-meetings'
 import { Route as RecordsRouteImport } from './routes/records'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ScheduleRouteImport } from './routes/schedule'
@@ -35,6 +36,7 @@ import { Route as HaccpIdRouteImport } from './routes/haccp_.$id'
 import { Route as HoldsIdRouteImport } from './routes/holds_.$id'
 import { Route as LabIdRouteImport } from './routes/lab_.$id'
 import { Route as MaintenanceIdRouteImport } from './routes/maintenance_.$id'
+import { Route as QaMeetingsIdRouteImport } from './routes/qa-meetings_.$id'
 import { Route as SuppliersIdRouteImport } from './routes/suppliers_.$id'
 import { Route as ApiAgentRunRouteImport } from './routes/api/agent/run'
 import { Route as ApiPeopleLoginRouteImport } from './routes/api/people/login'
@@ -98,6 +100,11 @@ const MaintenanceRoute = MaintenanceRouteImport.update({
 const MoreRoute = MoreRouteImport.update({
   id: '/more',
   path: '/more',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QaMeetingsRoute = QaMeetingsRouteImport.update({
+  id: '/qa-meetings',
+  path: '/qa-meetings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecordsRoute = RecordsRouteImport.update({
@@ -170,6 +177,11 @@ const MaintenanceIdRoute = MaintenanceIdRouteImport.update({
   path: '/maintenance/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QaMeetingsIdRoute = QaMeetingsIdRouteImport.update({
+  id: '/qa-meetings_/$id',
+  path: '/qa-meetings/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SuppliersIdRoute = SuppliersIdRouteImport.update({
   id: '/suppliers_/$id',
   path: '/suppliers/$id',
@@ -204,6 +216,7 @@ export interface FileRoutesByFullPath {
   '/lab': typeof LabRoute
   '/maintenance': typeof MaintenanceRoute
   '/more': typeof MoreRoute
+  '/qa-meetings': typeof QaMeetingsRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
   '/schedule': typeof ScheduleRoute
@@ -218,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/holds/$id': typeof HoldsIdRoute
   '/lab/$id': typeof LabIdRoute
   '/maintenance/$id': typeof MaintenanceIdRoute
+  '/qa-meetings/$id': typeof QaMeetingsIdRoute
   '/suppliers/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
@@ -236,6 +250,7 @@ export interface FileRoutesByTo {
   '/lab': typeof LabRoute
   '/maintenance': typeof MaintenanceRoute
   '/more': typeof MoreRoute
+  '/qa-meetings': typeof QaMeetingsRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
   '/schedule': typeof ScheduleRoute
@@ -250,6 +265,7 @@ export interface FileRoutesByTo {
   '/holds/$id': typeof HoldsIdRoute
   '/lab/$id': typeof LabIdRoute
   '/maintenance/$id': typeof MaintenanceIdRoute
+  '/qa-meetings/$id': typeof QaMeetingsIdRoute
   '/suppliers/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
@@ -269,6 +285,7 @@ export interface FileRoutesById {
   '/lab': typeof LabRoute
   '/maintenance': typeof MaintenanceRoute
   '/more': typeof MoreRoute
+  '/qa-meetings': typeof QaMeetingsRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
   '/schedule': typeof ScheduleRoute
@@ -283,6 +300,7 @@ export interface FileRoutesById {
   '/holds_/$id': typeof HoldsIdRoute
   '/lab_/$id': typeof LabIdRoute
   '/maintenance_/$id': typeof MaintenanceIdRoute
+  '/qa-meetings_/$id': typeof QaMeetingsIdRoute
   '/suppliers_/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
@@ -303,6 +321,7 @@ export interface FileRouteTypes {
     | '/lab'
     | '/maintenance'
     | '/more'
+    | '/qa-meetings'
     | '/records'
     | '/reports'
     | '/schedule'
@@ -317,6 +336,7 @@ export interface FileRouteTypes {
     | '/holds/$id'
     | '/lab/$id'
     | '/maintenance/$id'
+    | '/qa-meetings/$id'
     | '/suppliers/$id'
     | '/api/agent/run'
     | '/api/people/login'
@@ -335,6 +355,7 @@ export interface FileRouteTypes {
     | '/lab'
     | '/maintenance'
     | '/more'
+    | '/qa-meetings'
     | '/records'
     | '/reports'
     | '/schedule'
@@ -349,6 +370,7 @@ export interface FileRouteTypes {
     | '/holds/$id'
     | '/lab/$id'
     | '/maintenance/$id'
+    | '/qa-meetings/$id'
     | '/suppliers/$id'
     | '/api/agent/run'
     | '/api/people/login'
@@ -367,6 +389,7 @@ export interface FileRouteTypes {
     | '/lab'
     | '/maintenance'
     | '/more'
+    | '/qa-meetings'
     | '/records'
     | '/reports'
     | '/schedule'
@@ -381,6 +404,7 @@ export interface FileRouteTypes {
     | '/holds_/$id'
     | '/lab_/$id'
     | '/maintenance_/$id'
+    | '/qa-meetings_/$id'
     | '/suppliers_/$id'
     | '/api/agent/run'
     | '/api/people/login'
@@ -400,6 +424,7 @@ export interface RootRouteChildren {
   LabRoute: typeof LabRoute
   MaintenanceRoute: typeof MaintenanceRoute
   MoreRoute: typeof MoreRoute
+  QaMeetingsRoute: typeof QaMeetingsRoute
   RecordsRoute: typeof RecordsRoute
   ReportsRoute: typeof ReportsRoute
   ScheduleRoute: typeof ScheduleRoute
@@ -414,6 +439,7 @@ export interface RootRouteChildren {
   HoldsIdRoute: typeof HoldsIdRoute
   LabIdRoute: typeof LabIdRoute
   MaintenanceIdRoute: typeof MaintenanceIdRoute
+  QaMeetingsIdRoute: typeof QaMeetingsIdRoute
   SuppliersIdRoute: typeof SuppliersIdRoute
   ApiAgentRunRoute: typeof ApiAgentRunRoute
   ApiPeopleLoginRoute: typeof ApiPeopleLoginRoute
@@ -504,6 +530,13 @@ declare module '@tanstack/react-router' {
       path: '/more'
       fullPath: '/more'
       preLoaderRoute: typeof MoreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qa-meetings': {
+      id: '/qa-meetings'
+      path: '/qa-meetings'
+      fullPath: '/qa-meetings'
+      preLoaderRoute: typeof QaMeetingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/records': {
@@ -604,6 +637,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MaintenanceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/qa-meetings_/$id': {
+      id: '/qa-meetings_/$id'
+      path: '/qa-meetings/$id'
+      fullPath: '/qa-meetings/$id'
+      preLoaderRoute: typeof QaMeetingsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/suppliers_/$id': {
       id: '/suppliers_/$id'
       path: '/suppliers/$id'
@@ -648,6 +688,7 @@ const rootRouteChildren: RootRouteChildren = {
   LabRoute: LabRoute,
   MaintenanceRoute: MaintenanceRoute,
   MoreRoute: MoreRoute,
+  QaMeetingsRoute: QaMeetingsRoute,
   RecordsRoute: RecordsRoute,
   ReportsRoute: ReportsRoute,
   ScheduleRoute: ScheduleRoute,
@@ -662,6 +703,7 @@ const rootRouteChildren: RootRouteChildren = {
   HoldsIdRoute: HoldsIdRoute,
   LabIdRoute: LabIdRoute,
   MaintenanceIdRoute: MaintenanceIdRoute,
+  QaMeetingsIdRoute: QaMeetingsIdRoute,
   SuppliersIdRoute: SuppliersIdRoute,
   ApiAgentRunRoute: ApiAgentRunRoute,
   ApiPeopleLoginRoute: ApiPeopleLoginRoute,

@@ -1212,6 +1212,77 @@ export type Database = {
           },
         ]
       }
+      qa_meetings: {
+        Row: {
+          action_items: string | null
+          analyses: string | null
+          archived_at: string | null
+          archived_by: string | null
+          attendees: string | null
+          ccp: string | null
+          complaints: string | null
+          created_at: string
+          development: string | null
+          id: string
+          maintenance: string | null
+          meeting_date: string
+          number: string | null
+          opening: string | null
+          organization_id: string
+          other: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          action_items?: string | null
+          analyses?: string | null
+          archived_at?: string | null
+          archived_by?: string | null
+          attendees?: string | null
+          ccp?: string | null
+          complaints?: string | null
+          created_at?: string
+          development?: string | null
+          id?: string
+          maintenance?: string | null
+          meeting_date?: string
+          number?: string | null
+          opening?: string | null
+          organization_id: string
+          other?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          action_items?: string | null
+          analyses?: string | null
+          archived_at?: string | null
+          archived_by?: string | null
+          attendees?: string | null
+          ccp?: string | null
+          complaints?: string | null
+          created_at?: string
+          development?: string | null
+          id?: string
+          maintenance?: string | null
+          meeting_date?: string
+          number?: string | null
+          opening?: string | null
+          organization_id?: string
+          other?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qa_meetings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roles: {
         Row: {
           created_at: string

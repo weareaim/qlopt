@@ -1179,6 +1179,7 @@ export function buildSeed() {
     deliveries,
     equipment,
     system_maintenance: [],
+    qa_meetings: [],
     tasks,
     document_categories: documentCategories,
     documents,

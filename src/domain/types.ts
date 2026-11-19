@@ -383,6 +383,24 @@ export interface SystemMaintenance extends BaseRow {
   attachment_size: number | null;
 }
 
+// QA/MT meeting
+export interface QaMeeting extends BaseRow {
+  number: string;
+  meeting_date: ISODate;
+  attendees: string | null;
+  opening: string | null;
+  action_items: string | null;
+  complaints: string | null;
+  maintenance: string | null;
+  analyses: string | null;
+  development: string | null;
+  ccp: string | null;
+  other: string | null;
+  status: "draft" | "archived";
+  archived_at: ISODateTime | null;
+  archived_by: string | null;
+}
+
 export interface Tables {
   organizations: Organization;
   roles: Role;
@@ -399,6 +417,7 @@ export interface Tables {
   deliveries: Delivery;
   equipment: Equipment;
   system_maintenance: SystemMaintenance;
+  qa_meetings: QaMeeting;
   tasks: Task;
   document_categories: DocumentCategory;
   documents: DocumentRow;
