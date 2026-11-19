@@ -105,6 +105,7 @@ export const NL5: Record<string, string> = {
   "Save": "Opslaan",
   "Saved {number}": "{number} opgeslagen",
   "System maintenance": "Systeemonderhoud",
+  "Supplier": "Leverancier",
   "The file is larger than 25 MB.": "Het bestand is groter dan 25 MB.",
   "The number is given automatically, for example 2026-SO-001.": "Het nummer wordt automatisch toegekend, bijvoorbeeld 2026-SO-001.",
   "Type of maintenance": "Type onderhoud",

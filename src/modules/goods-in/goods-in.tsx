@@ -18,6 +18,7 @@ import { StatusDot, StatusPill } from "@/components/ui/status";
 import { formatDate, formatShortDate, today } from "@/lib/format";
 import { DELIVERY_STATUS, deliveryChecks, type DeliveryCheck } from "../suppliers/rules";
 import { useMaterialSuggestions } from "@/app/smart";
+import { NewActionSheet } from "@/modules/actions/actions";
 import { tr, trn } from "@/lib/i18n";
 
 /** Delivery patch with a rejection note. Needs a `status_note` column (see report). */
@@ -316,6 +317,7 @@ export function DeliveryDetailPage({ id }: { id: string }) {
   const supplierQ = useRow("suppliers", d?.supplier_id);
   const holds = useRows("holds", { eq: { source_id: id } });
   const [sheet, setSheet] = React.useState<null | "hold" | "reject">(null);
+  const [creatingAction, setCreatingAction] = React.useState(false);
 
   if (q.isLoading) return <Loading />;
   if (!d) return <NotFound what={tr("Delivery")} back={{ to: "/goods-in", label: tr("Goods in") }} />;
@@ -333,7 +335,14 @@ export function DeliveryDetailPage({ id }: { id: string }) {
         eyebrow={<span className="num">{d.number}</span>}
         title={d.material}
         actions={
-          <StatusPill tone={DELIVERY_STATUS[d.status].tone}>{DELIVERY_STATUS[d.status].label}</StatusPill>
+          <div className="flex items-center gap-2">
+            <StatusPill tone={DELIVERY_STATUS[d.status].tone}>{DELIVERY_STATUS[d.status].label}</StatusPill>
+            {can("records.edit") ? (
+              <Button variant="secondary" onClick={() => setCreatingAction(true)}>
+                {tr("Create action")}
+              </Button>
+            ) : null}
+          </div>
         }
       />
       <DetailLayout
@@ -427,6 +436,11 @@ export function DeliveryDetailPage({ id }: { id: string }) {
         onOpenChange={close}
       />
       <RejectSheet delivery={d} open={sheet === "reject"} onOpenChange={close} />
+      <NewActionSheet
+        open={creatingAction}
+        onOpenChange={setCreatingAction}
+        initial={{ source_type: "deliveries", source_id: d.id, source_label: d.number }}
+      />
     </Page>
   );
 }

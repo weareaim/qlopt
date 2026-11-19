@@ -15,6 +15,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { MAX_FILE_BYTES } from "@/data/repo";
 import { ACCEPTED_FILES, FileView, formatBytes } from "@/modules/documents/file-view";
 import { formatDate, today } from "@/lib/format";
+import { NewActionSheet } from "@/modules/actions/actions";
 import { tr } from "@/lib/i18n";
 
 function useFields(): FieldDef[] {
@@ -186,6 +187,7 @@ export function MaintenanceDetailPage({ id }: { id: string }) {
   const q = useRow("system_maintenance", id);
   const { update } = useTable("system_maintenance");
   const [busy, setBusy] = React.useState(false);
+  const [creatingAction, setCreatingAction] = React.useState(false);
   if (q.isLoading) return <Loading />;
   const r = q.data;
   if (!r)
@@ -218,7 +220,17 @@ export function MaintenanceDetailPage({ id }: { id: string }) {
 
   return (
     <Page>
-      <PageHeader title={`${r.number} ${tr(r.maintenance_type)}`} description={tr("System maintenance")} />
+      <PageHeader
+        title={`${r.number} ${tr(r.maintenance_type)}`}
+        description={tr("System maintenance")}
+        actions={
+          can("records.edit") ? (
+            <Button variant="secondary" onClick={() => setCreatingAction(true)}>
+              {tr("Create action")}
+            </Button>
+          ) : null
+        }
+      />
       <DetailLayout
         main={
           <div className="flex flex-col gap-8">
@@ -263,6 +275,11 @@ export function MaintenanceDetailPage({ id }: { id: string }) {
             <AuditTrail table="system_maintenance" id={r.id} />
           </SideBlock>
         }
+      />
+      <NewActionSheet
+        open={creatingAction}
+        onOpenChange={setCreatingAction}
+        initial={{ source_type: "system_maintenance", source_id: r.id, source_label: r.number }}
       />
     </Page>
   );

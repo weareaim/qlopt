@@ -1,5 +1,4 @@
 import * as React from "react";
-import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import type { Action } from "@/domain/types";
@@ -38,6 +37,24 @@ const SOURCE_OPTIONS = [
     },
   },
   {
+    value: "deliveries",
+    get label() {
+      return tr("Goods in");
+    },
+  },
+  {
+    value: "suppliers",
+    get label() {
+      return tr("Supplier");
+    },
+  },
+  {
+    value: "system_maintenance",
+    get label() {
+      return tr("System maintenance");
+    },
+  },
+  {
     value: "audit",
     get label() {
       return tr("Audit or inspection");
@@ -66,7 +83,6 @@ export function ActionsPage() {
   const rows = useRows("actions", { order: { column: "created_at", ascending: false } });
   const [filter, setFilter] = React.useState("open");
   const [query, setQuery] = React.useState("");
-  const [creating, setCreating] = React.useState(false);
   const all = rows.data ?? [];
 
   const groups: Record<string, (a: Action) => boolean> = {
@@ -90,14 +106,6 @@ export function ActionsPage() {
       <PageHeader
         title={tr("Actions")}
         description={tr("Corrective and preventive actions, each traceable to where it came from.")}
-        actions={
-          can("records.edit") ? (
-            <Button onClick={() => setCreating(true)}>
-              <Plus />
-              {tr("New action")}
-            </Button>
-          ) : null
-        }
       />
       <ListToolbar
         query={query}
@@ -146,7 +154,6 @@ export function ActionsPage() {
           text={tr("Actions you create, or that the quality agent prepares, will appear in this list.")}
         />
       )}
-      <NewActionSheet open={creating} onOpenChange={setCreating} />
     </Page>
   );
 }

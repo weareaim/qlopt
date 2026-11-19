@@ -20,6 +20,7 @@ import { formatDate, formatShortDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DELIVERY_STATUS, RISK_LABEL, certHint, certState, scoreCategory } from "./rules";
 import { useSuggestions } from "@/app/data";
+import { NewActionSheet } from "@/modules/actions/actions";
 import { tr } from "@/lib/i18n";
 
 const KIND_OPTIONS = ["Raw material", "Packaging", "Ingredient", "Service", "Logistics"].map((v) => ({
@@ -223,6 +224,7 @@ export function SupplierDetailPage({ id }: { id: string }) {
   });
   const complaints = useRows("complaints", { order: { column: "received_on", ascending: false } });
   const [sheet, setSheet] = React.useState<null | "assess" | "status" | "cert">(null);
+  const [creatingAction, setCreatingAction] = React.useState(false);
   const s = q.data;
 
   if (q.isLoading) return <Loading />;
@@ -240,7 +242,14 @@ export function SupplierDetailPage({ id }: { id: string }) {
         back={{ to: "/suppliers", label: tr("Suppliers") }}
         title={s.name}
         actions={
-          <StatusPill tone={SUPPLIER_STATUS[s.status].tone}>{SUPPLIER_STATUS[s.status].label}</StatusPill>
+          <div className="flex items-center gap-2">
+            <StatusPill tone={SUPPLIER_STATUS[s.status].tone}>{SUPPLIER_STATUS[s.status].label}</StatusPill>
+            {can("records.edit") ? (
+              <Button variant="secondary" onClick={() => setCreatingAction(true)}>
+                {tr("Create action")}
+              </Button>
+            ) : null}
+          </div>
         }
       />
       <DetailLayout
@@ -414,6 +423,11 @@ export function SupplierDetailPage({ id }: { id: string }) {
       <AssessmentSheet supplier={s} open={sheet === "assess"} onOpenChange={close} />
       <StatusSheet supplier={s} open={sheet === "status"} onOpenChange={close} />
       <CertificateSheet supplier={s} open={sheet === "cert"} onOpenChange={close} />
+      <NewActionSheet
+        open={creatingAction}
+        onOpenChange={setCreatingAction}
+        initial={{ source_type: "suppliers", source_id: s.id, source_label: s.name }}
+      />
     </Page>
   );
 }
