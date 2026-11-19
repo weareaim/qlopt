@@ -790,6 +790,10 @@ export function buildSeed() {
     owner_id: owner,
     due_date: dayOffset(dueOff),
     food_safety: foodSafety,
+    root_cause_required: foodSafety,
+    related_to: foodSafety ? "food_safety" : "quality",
+    control_point_id: null,
+    review_note: null,
     root_cause: status === "closed" || status === "in_review" ? "Gasket beyond replacement interval." : null,
     action_taken:
       status === "closed" || status === "in_review"

@@ -513,12 +513,12 @@ export function LabDetailPage({ id }: { id: string }) {
         open={acting}
         onOpenChange={setActing}
         initial={{
-          title: tr("Investigate out of specification result for {product}", { product: r.product }),
-          description: `${r.number}${r.batch ? tr(", batch {batch}", { batch: r.batch }) : ""}: ${tr("{parameters} out of specification.", { parameters: failedNames.join(", ") })}`,
+          title: `${tr("Investigate out of specification result for {product}", { product: r.product })}. `+`${r.number}${r.batch ? tr(", batch {batch}", { batch: r.batch }) : ""}: ${tr("{parameters} out of specification.", { parameters: failedNames.join(", ") })}`,
           source_type: "lab_results",
           source_id: r.id,
           source_label: r.number,
-          food_safety: true,
+          root_cause_required: true,
+          related_to: "food_safety",
         }}
       />
     </Page>

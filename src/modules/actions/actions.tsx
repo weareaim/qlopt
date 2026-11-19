@@ -8,10 +8,11 @@ import { useReadySession } from "@/app/session";
 import { Page, PageHeader, Section, EmptyState, Loading, NotFound } from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, Facts, SideBlock, SourceLink } from "@/components/app/detail";
-import { FormSheet, type FieldDef } from "@/components/app/form";
+import { FormFields, validate, type FieldDef, type FormValues } from "@/components/app/form";
+import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status";
 import { dueLabel, formatDate, formatDateTime, today } from "@/lib/format";
 import { inDays } from "@/app/smart";
@@ -158,6 +159,45 @@ export function ActionsPage() {
   );
 }
 
+const YES_NO = [
+  {
+    value: "yes",
+    get label() {
+      return tr("Yes");
+    },
+  },
+  {
+    value: "no",
+    get label() {
+      return tr("No");
+    },
+  },
+];
+
+export const RELATED_TO_OPTIONS = [
+  {
+    value: "quality",
+    get label() {
+      return tr("Quality");
+    },
+  },
+  {
+    value: "food_safety",
+    get label() {
+      return tr("Food safety");
+    },
+  },
+  {
+    value: "other",
+    get label() {
+      return tr("Other");
+    },
+  },
+];
+
+const labelOf = (opts: { value: string; label: string }[], v: string | null | undefined) =>
+  opts.find((o) => o.value === v)?.label ?? v ?? "-";
+
 export function NewActionSheet({
   open,
   onOpenChange,
@@ -170,39 +210,109 @@ export function NewActionSheet({
   const { options } = usePeople();
   const { me } = useReadySession();
   const { insert } = useTable("actions");
+  const cps = useRows("control_points", { order: { column: "code", ascending: true } });
   const navigate = useNavigate();
+  const [values, setValues] = React.useState<FormValues>({});
+  const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const [busy, setBusy] = React.useState(false);
+
+  React.useEffect(() => {
+    if (open) {
+      setValues({
+        owner_id: me.id,
+        due_date: inDays(14),
+        title: initial?.title ?? "",
+        root_cause_required: initial?.root_cause_required ? "yes" : "",
+        related_to: initial?.related_to ?? "",
+        cp_linked: "",
+      });
+      setErrors({});
+    }
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const fields: FieldDef[] = [
-    { name: "title", label: tr("What needs to happen"), type: "text", required: true, wide: true },
-    { name: "description", label: tr("Background"), type: "textarea" },
-    { name: "source_type", label: tr("Comes from"), type: "select", options: SOURCE_OPTIONS },
-    { name: "source_label", label: tr("Reference"), type: "text", placeholder: `${tr("e.g.")} CMP-2026-004` },
+    { name: "title", label: tr("What needs to happen"), type: "textarea", required: true, wide: true },
+    { name: "root_cause_required", label: tr("Root cause analysis needed?"), type: "select", options: YES_NO, required: true },
+    { name: "related_to", label: tr("Action related to"), type: "select", options: RELATED_TO_OPTIONS, required: true },
+    { name: "cp_linked", label: tr("Action linked to an ABM/OBM/CCP?"), type: "select", options: YES_NO, required: true },
+    ...(values.cp_linked === "yes"
+      ? [
+          {
+            name: "control_point_id",
+            label: tr("ABM/OBM/CCP"),
+            type: "select" as const,
+            required: true,
+            options: (cps.data ?? []).map((c) => ({ value: c.id, label: `${c.code} ${c.name}` })),
+          },
+        ]
+      : []),
     { name: "owner_id", label: tr("Owner"), type: "select", options, required: true },
     { name: "due_date", label: tr("Due date"), type: "date", required: true },
-    {
-      name: "food_safety",
-      label: tr("Food safety related"),
-      type: "switch",
-      hint: tr("Requires a root cause before it can be closed."),
-    },
   ];
+
+  const submit = async () => {
+    const e = validate(fields, values);
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    setBusy(true);
+    try {
+      const row = await insert.mutateAsync({
+        title: String(values.title).trim(),
+        source_type: initial?.source_type ?? null,
+        source_id: initial?.source_id ?? null,
+        source_label: initial?.source_label ?? null,
+        root_cause_required: values.root_cause_required === "yes",
+        food_safety: values.related_to === "food_safety",
+        related_to: values.related_to as Action["related_to"],
+        control_point_id: values.cp_linked === "yes" ? (values.control_point_id as string) : null,
+        owner_id: values.owner_id as string,
+        due_date: values.due_date as string,
+        status: "open",
+        created_by_agent: false,
+      });
+      toast.success(tr("{number} created", { number: row.number }));
+      onOpenChange(false);
+      void navigate({ to: "/actions/$id", params: { id: row.id } });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <FormSheet
+    <Sheet
       open={open}
       onOpenChange={onOpenChange}
       title={tr("New action")}
-      fields={fields}
-      initial={{ food_safety: false, owner_id: me.id, due_date: inDays(14), ...initial }}
-      submitLabel={tr("Create action")}
-      onSubmit={async (v) => {
-        const row = await insert.mutateAsync({
-          ...(v as Partial<Action>),
-          status: "open",
-          created_by_agent: false,
-        });
-        toast.success(tr("{number} created", { number: row.number }));
-        void navigate({ to: "/actions/$id", params: { id: row.id } });
-      }}
-    />
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            {tr("Cancel")}
+          </Button>
+          <Button onClick={submit} disabled={busy}>
+            {busy ? tr("Saving…") : tr("Create action")}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={tr("Comes from")}>
+            <Input value={labelOf(SOURCE_OPTIONS, initial?.source_type)} disabled readOnly />
+          </Field>
+          <Field label={tr("Reference")}>
+            <Input value={initial?.source_label ?? "-"} disabled readOnly />
+          </Field>
+        </div>
+        <FormFields
+          fields={fields}
+          values={values}
+          onChange={(name, v) => setValues((prev) => ({ ...prev, [name]: v }))}
+          errors={errors}
+        />
+      </div>
+    </Sheet>
   );
 }
 
@@ -210,6 +320,7 @@ export function ActionDetailPage({ id }: { id: string }) {
   const { me, can } = useReadySession();
   const { nameOf } = usePeople();
   const q = useRow("actions", id);
+  const cp = useRow("control_points", q.data?.control_point_id ?? undefined);
   const { update } = useTable("actions");
   const [draft, setDraft] = React.useState({ root_cause: "", action_taken: "", preventive_action: "" });
   const [note, setNote] = React.useState("");
@@ -227,11 +338,13 @@ export function ActionDetailPage({ id }: { id: string }) {
   if (q.isLoading) return <Loading />;
   if (!a) return <NotFound what={tr("Action")} back={{ to: "/actions", label: tr("Actions") }} />;
 
-  const editable = (a.status === "open" || a.status === "draft") && can("records.edit");
-  const missing: string[] = [];
-  if (!draft.action_taken.trim()) missing.push(tr("the action taken"));
-  if (a.food_safety && !draft.root_cause.trim()) missing.push(tr("the root cause"));
   const isOwner = a.owner_id === me.id;
+  const rca = a.root_cause_required;
+  const editable = (a.status === "open" || a.status === "draft") && isOwner;
+  const missing: string[] = [];
+  if (rca && !draft.root_cause.trim()) missing.push(tr("the root cause"));
+  if (!draft.action_taken.trim()) missing.push(tr("the action taken"));
+  if (rca && !draft.preventive_action.trim()) missing.push(tr("the preventive action"));
   const isSubmitter = a.submitted_by === me.full_name;
   const canVerify = a.status === "in_review" && can("actions.verify") && !isOwner && !isSubmitter;
 
@@ -265,20 +378,33 @@ export function ActionDetailPage({ id }: { id: string }) {
                     label: tr("Comes from"),
                     value: <SourceLink type={a.source_type} id={a.source_id} label={a.source_label} />,
                   },
+                  { label: tr("Root cause analysis needed?"), value: rca ? tr("Yes") : tr("No") },
+                  { label: tr("Action related to"), value: labelOf(RELATED_TO_OPTIONS, a.related_to) },
                   {
-                    label: tr("Food safety"),
-                    value: a.food_safety ? tr("Yes, root cause required") : tr("No"),
+                    label: tr("Action linked to an ABM/OBM/CCP?"),
+                    value: a.control_point_id
+                      ? cp.data
+                        ? `${tr("Yes")}: ${cp.data.code} ${cp.data.name}`
+                        : tr("Yes")
+                      : tr("No"),
                   },
-                  ...(a.description ? [{ label: tr("Background"), value: a.description, wide: true }] : []),
+                  ...(a.description ? [{ label: tr("Notes"), value: a.description, wide: true }] : []),
+                  ...(a.review_note
+                    ? [{ label: tr("Note from QA meeting"), value: a.review_note, wide: true }]
+                    : []),
                   ...(a.created_by_agent
                     ? [{ label: tr("Origin"), value: tr("Prepared by the quality agent"), wide: true }]
                     : []),
                 ]}
               />
             </Section>
-            <Section title={tr("Investigation and follow-up")}>
+            <Section title={tr("Handling")}>
               <div className="flex flex-col gap-4">
-                <Field label={a.food_safety ? tr("Root cause") : tr("Root cause (optional)")} htmlFor="rc">
+                {!editable && a.status === "open" ? (
+                  <p className="text-[14px] text-muted">{tr("Only the owner can handle this action.")}</p>
+                ) : null}
+                {rca ? (
+                <Field label={tr("Root cause")} htmlFor="rc">
                   <Textarea
                     id="rc"
                     disabled={!editable}
@@ -287,6 +413,7 @@ export function ActionDetailPage({ id }: { id: string }) {
                     placeholder={tr("Why did it happen? Ask why until you reach a cause you can remove.")}
                   />
                 </Field>
+                ) : null}
                 <Field label={tr("Action taken")} htmlFor="at">
                   <Textarea
                     id="at"
@@ -295,6 +422,7 @@ export function ActionDetailPage({ id }: { id: string }) {
                     onChange={(e) => setDraft({ ...draft, action_taken: e.target.value })}
                   />
                 </Field>
+                {rca ? (
                 <Field
                   label={tr("Preventive action")}
                   htmlFor="pa"
@@ -307,6 +435,7 @@ export function ActionDetailPage({ id }: { id: string }) {
                     onChange={(e) => setDraft({ ...draft, preventive_action: e.target.value })}
                   />
                 </Field>
+                ) : null}
                 {editable ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <Button variant="secondary" onClick={() => save(draft, tr("Progress saved"))}>
@@ -317,11 +446,11 @@ export function ActionDetailPage({ id }: { id: string }) {
                       onClick={() =>
                         save(
                           { ...draft, status: "in_review", submitted_by: me.full_name },
-                          tr("Submitted for verification"),
+                          tr("Submitted for the QA meeting"),
                         )
                       }
                     >
-                      {tr("Submit for verification")}
+                      {tr("Submit for QA meeting")}
                     </Button>
                     {missing.length ? (
                       <span className="text-[13px] text-muted">
@@ -337,7 +466,7 @@ export function ActionDetailPage({ id }: { id: string }) {
         side={
           <>
             {a.status === "in_review" ? (
-              <SideBlock title={tr("Verification")}>
+              <SideBlock title={tr("Review in QA meeting")}>
                 {canVerify ? (
                   <div className="flex flex-col gap-3">
                     <p className="text-[14px]">
@@ -356,11 +485,11 @@ export function ActionDetailPage({ id }: { id: string }) {
                             verified_by: me.full_name,
                             closed_at: new Date().toISOString(),
                           },
-                          tr("{number} verified and closed", { number: a.number }),
+                          tr("{number} approved and archived", { number: a.number }),
                         )
                       }
                     >
-                      {tr("Verify and close")}
+                      {tr("Approve and archive")}
                     </Button>
                     <Button
                       variant="secondary"
@@ -369,7 +498,7 @@ export function ActionDetailPage({ id }: { id: string }) {
                         save(
                           {
                             status: "open",
-                            description: `${a.description ? a.description + "\n\n" : ""}${tr("Sent back by {name}", { name: me.full_name })}: ${note.trim()}`,
+                            review_note: `${tr("Sent back by {name}", { name: me.full_name })}: ${note.trim()}`,
                           },
                           tr("Sent back to the owner"),
                         )
@@ -390,7 +519,7 @@ export function ActionDetailPage({ id }: { id: string }) {
               </SideBlock>
             ) : null}
             {a.status === "closed" ? (
-              <SideBlock title={tr("Closed")}>
+              <SideBlock title={tr("Archive")}>
                 <p className="text-[14px]">
                   {tr("Verified by")} {a.verified_by ?? "-"}
                   <br />

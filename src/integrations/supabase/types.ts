@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           action_taken: string | null
           closed_at: string | null
+          control_point_id: string | null
           created_at: string
           created_by_agent: boolean
           description: string | null
@@ -28,7 +29,10 @@ export type Database = {
           organization_id: string
           owner_id: string | null
           preventive_action: string | null
+          related_to: string | null
+          review_note: string | null
           root_cause: string | null
+          root_cause_required: boolean
           source_id: string | null
           source_label: string | null
           source_type: string | null
@@ -41,6 +45,7 @@ export type Database = {
         Insert: {
           action_taken?: string | null
           closed_at?: string | null
+          control_point_id?: string | null
           created_at?: string
           created_by_agent?: boolean
           description?: string | null
@@ -51,7 +56,10 @@ export type Database = {
           organization_id: string
           owner_id?: string | null
           preventive_action?: string | null
+          related_to?: string | null
+          review_note?: string | null
           root_cause?: string | null
+          root_cause_required?: boolean
           source_id?: string | null
           source_label?: string | null
           source_type?: string | null
@@ -64,6 +72,7 @@ export type Database = {
         Update: {
           action_taken?: string | null
           closed_at?: string | null
+          control_point_id?: string | null
           created_at?: string
           created_by_agent?: boolean
           description?: string | null
@@ -74,7 +83,10 @@ export type Database = {
           organization_id?: string
           owner_id?: string | null
           preventive_action?: string | null
+          related_to?: string | null
+          review_note?: string | null
           root_cause?: string | null
+          root_cause_required?: boolean
           source_id?: string | null
           source_label?: string | null
           source_type?: string | null
@@ -85,6 +97,13 @@ export type Database = {
           verified_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "actions_control_point_id_fkey"
+            columns: ["control_point_id"]
+            isOneToOne: false
+            referencedRelation: "control_points"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "actions_organization_id_fkey"
             columns: ["organization_id"]

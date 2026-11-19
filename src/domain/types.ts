@@ -151,6 +151,10 @@ export interface Action extends BaseRow {
   owner_id: ID | null;
   due_date: ISODate | null;
   food_safety: boolean;
+  root_cause_required: boolean;
+  related_to: "quality" | "food_safety" | "other" | null;
+  control_point_id: ID | null;
+  review_note: string | null;
   root_cause: string | null;
   action_taken: string | null;
   preventive_action: string | null;

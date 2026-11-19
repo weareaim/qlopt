@@ -23,19 +23,19 @@ export const ACTION_STATUS: StatusMap<ActionStatus> = {
   },
   open: {
     get label() {
-      return tr("Open");
+      return tr("Handling");
     },
     tone: "primary",
   },
   in_review: {
     get label() {
-      return tr("In review");
+      return tr("Review (QA meeting)");
     },
     tone: "warn",
   },
   closed: {
     get label() {
-      return tr("Closed");
+      return tr("Archive");
     },
     tone: "good",
   },
