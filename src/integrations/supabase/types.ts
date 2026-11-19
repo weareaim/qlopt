@@ -1299,6 +1299,59 @@ export type Database = {
           },
         ]
       }
+      system_maintenance: {
+        Row: {
+          attachment_mime: string | null
+          attachment_name: string | null
+          attachment_path: string | null
+          attachment_size: number | null
+          created_at: string
+          id: string
+          maintenance_type: string
+          note: string | null
+          number: string | null
+          organization_id: string
+          performed_on: string
+          updated_at: string
+        }
+        Insert: {
+          attachment_mime?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_size?: number | null
+          created_at?: string
+          id?: string
+          maintenance_type: string
+          note?: string | null
+          number?: string | null
+          organization_id: string
+          performed_on?: string
+          updated_at?: string
+        }
+        Update: {
+          attachment_mime?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_size?: number | null
+          created_at?: string
+          id?: string
+          maintenance_type?: string
+          note?: string | null
+          number?: string | null
+          organization_id?: string
+          performed_on?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_maintenance_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           assignee_id: string | null
