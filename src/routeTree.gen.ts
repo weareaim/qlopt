@@ -10,33 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AanpakRouteImport } from './routes/aanpak'
+import { Route as AuditklaarScanRouteImport } from './routes/auditklaar-scan'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as ProductRouteImport } from './routes/product'
+import { Route as TeamRouteImport } from './routes/team'
+import { Route as VoedingsindustrieRouteImport } from './routes/voedingsindustrie'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AanpakRoute = AanpakRouteImport.update({
+  id: '/aanpak',
+  path: '/aanpak',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuditklaarScanRoute = AuditklaarScanRouteImport.update({
+  id: '/auditklaar-scan',
+  path: '/auditklaar-scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductRoute = ProductRouteImport.update({
+  id: '/product',
+  path: '/product',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamRoute = TeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VoedingsindustrieRoute = VoedingsindustrieRouteImport.update({
+  id: '/voedingsindustrie',
+  path: '/voedingsindustrie',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/aanpak': typeof AanpakRoute
+  '/auditklaar-scan': typeof AuditklaarScanRoute
+  '/contact': typeof ContactRoute
+  '/product': typeof ProductRoute
+  '/team': typeof TeamRoute
+  '/voedingsindustrie': typeof VoedingsindustrieRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/aanpak': typeof AanpakRoute
+  '/auditklaar-scan': typeof AuditklaarScanRoute
+  '/contact': typeof ContactRoute
+  '/product': typeof ProductRoute
+  '/team': typeof TeamRoute
+  '/voedingsindustrie': typeof VoedingsindustrieRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/aanpak': typeof AanpakRoute
+  '/auditklaar-scan': typeof AuditklaarScanRoute
+  '/contact': typeof ContactRoute
+  '/product': typeof ProductRoute
+  '/team': typeof TeamRoute
+  '/voedingsindustrie': typeof VoedingsindustrieRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/aanpak'
+    | '/auditklaar-scan'
+    | '/contact'
+    | '/product'
+    | '/team'
+    | '/voedingsindustrie'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/aanpak'
+    | '/auditklaar-scan'
+    | '/contact'
+    | '/product'
+    | '/team'
+    | '/voedingsindustrie'
+  id:
+    | '__root__'
+    | '/'
+    | '/aanpak'
+    | '/auditklaar-scan'
+    | '/contact'
+    | '/product'
+    | '/team'
+    | '/voedingsindustrie'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AanpakRoute: typeof AanpakRoute
+  AuditklaarScanRoute: typeof AuditklaarScanRoute
+  ContactRoute: typeof ContactRoute
+  ProductRoute: typeof ProductRoute
+  TeamRoute: typeof TeamRoute
+  VoedingsindustrieRoute: typeof VoedingsindustrieRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +130,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/aanpak': {
+      id: '/aanpak'
+      path: '/aanpak'
+      fullPath: '/aanpak'
+      preLoaderRoute: typeof AanpakRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auditklaar-scan': {
+      id: '/auditklaar-scan'
+      path: '/auditklaar-scan'
+      fullPath: '/auditklaar-scan'
+      preLoaderRoute: typeof AuditklaarScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/product': {
+      id: '/product'
+      path: '/product'
+      fullPath: '/product'
+      preLoaderRoute: typeof ProductRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/team': {
+      id: '/team'
+      path: '/team'
+      fullPath: '/team'
+      preLoaderRoute: typeof TeamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/voedingsindustrie': {
+      id: '/voedingsindustrie'
+      path: '/voedingsindustrie'
+      fullPath: '/voedingsindustrie'
+      preLoaderRoute: typeof VoedingsindustrieRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AanpakRoute: AanpakRoute,
+  AuditklaarScanRoute: AuditklaarScanRoute,
+  ContactRoute: ContactRoute,
+  ProductRoute: ProductRoute,
+  TeamRoute: TeamRoute,
+  VoedingsindustrieRoute: VoedingsindustrieRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
