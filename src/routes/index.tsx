@@ -3,10 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Q-alina, de kwaliteitsassistent voor voedingsbedrijven" },
-      { name: "description", content: "Elke dag auditklaar. Q-alina controleert registraties, jaagt leveranciers na, ziet afwijkingen vroeg en zet je auditdossier klaar. Jij houdt de regie." },
-      { property: "og:title", content: "Q-alina, de kwaliteitsassistent voor voedingsbedrijven" },
-      { property: "og:description", content: "Elke dag auditklaar. Q-alina controleert registraties, jaagt leveranciers na, ziet afwijkingen vroeg en zet je auditdossier klaar. Jij houdt de regie." },
+      { title: "Qlopt, de kwaliteitsassistent voor voedingsbedrijven" },
+      { name: "description", content: "Elke dag auditklaar. Qlopt controleert registraties, jaagt leveranciers na, ziet afwijkingen vroeg en zet je auditdossier klaar. Jij houdt de regie." },
+      { property: "og:title", content: "Qlopt, de kwaliteitsassistent voor voedingsbedrijven" },
+      { property: "og:description", content: "Elke dag auditklaar. Qlopt controleert registraties, jaagt leveranciers na, ziet afwijkingen vroeg en zet je auditdossier klaar. Jij houdt de regie." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: HomePage,
@@ -19,14 +21,14 @@ function HomePage() {
         <div className="wrap hero-grid">
           <div>
             <h1>Elke dag auditklaar.</h1>
-            <p className="lede">Q-alina is de kwaliteitsassistent voor voedingsbedrijven. Ze leest elke registratie, jaagt leveranciers na en ziet een afwijking voordat de auditor dat doet. Jij beslist.</p>
+            <p className="lede">Qlopt is de kwaliteitsassistent voor voedingsbedrijven. Hij leest elke registratie, jaagt leveranciers na en ziet een afwijking voordat de auditor dat doet. Jij beslist.</p>
             <div className="btns">
               <a className="btn" href="/auditklaar-scan">Doe de Auditklaar-scan</a>
               <a className="btn btn--line" href="/product">Bekijk hoe het werkt</a>
             </div>
           </div>
 
-          <div className="hero-visual" role="group" aria-label="Voorbeelden van wat Q-alina op een ochtend doet">
+          <div className="hero-visual" role="group" aria-label="Voorbeelden van wat Qlopt op een ochtend doet">
             <div className="panel" aria-hidden="true"></div>
 
             <article className="ai ai--doc">
@@ -47,7 +49,7 @@ function HomePage() {
             <article className="ai ai--main">
               <div className="ai-head">
                 <img src="/favicon.svg" alt="" width="30" height="30" />
-                <div><div className="ai-title">Q-alina, ochtendronde</div><div className="ai-sub">Vandaag 07:00, 46 registraties gecontroleerd</div></div>
+                <div><div className="ai-title">Qlopt, ochtendronde</div><div className="ai-sub">Vandaag 07:00, 46 registraties gecontroleerd</div></div>
               </div>
               <div className="ai-body">
                 <div className="ai-item"><span className="ai-dot ai-dot--red"></span><div>Koelcel 2: zeven dagen op rij exact 3,0&nbsp;°C, steeds om 07:00 en met dezelfde paraaf. Gemeten of ingevuld?<div className="ai-actions"><span className="ai-btn ai-btn--solid">Vraag de ploegleider</span><span className="ai-btn">Bekijk de lijst</span></div></div></div>
@@ -85,14 +87,14 @@ function HomePage() {
       <section className="block block--dark">
         <div className="wrap">
           <div className="head">
-            <h2>Een assistent die elke dag haar ronde loopt.</h2>
-            <p className="lede">Geen vraagbaak die wacht tot je iets vraagt. Q-alina doet het coördinatiewerk dat nu blijft liggen, en laat je alleen zien wat aandacht vraagt.</p>
+            <h2>Een assistent die elke dag zijn ronde loopt.</h2>
+            <p className="lede">Geen vraagbaak die wacht tot je iets vraagt. Qlopt doet het coördinatiewerk dat nu blijft liggen, en laat je alleen zien wat aandacht vraagt.</p>
           </div>
           <div className="day">
             <div><time>07:00</time><h3>Ochtendronde</h3><p>Controleert alle registraties, metingen en documenten van gisteren en zet de uitzonderingen klaar.</p></div>
             <div><time>09:00</time><h3>Alles verwerken</h3><p>Leest analysecertificaten, klachten en mails die binnenkomen, en zet ze op de juiste plek.</p></div>
             <div><time>14:00</time><h3>Opvolgen</h3><p>Herinnert actie-eigenaren, mailt leveranciers en zit achter ontbrekende registraties aan.</p></div>
-            <div><time>17:00</time><h3>Samenvatting</h3><p>Laat zien wat Q-alina zelf heeft gedaan, zodat jij kunt meelezen en terugdraaien.</p></div>
+            <div><time>17:00</time><h3>Samenvatting</h3><p>Laat zien wat Qlopt zelf heeft gedaan, zodat jij kunt meelezen en terugdraaien.</p></div>
           </div>
         </div>
       </section>
@@ -100,12 +102,12 @@ function HomePage() {
       <section className="block">
         <div className="wrap">
           <div className="head">
-            <h2>Wat Q-alina doet, en wat jij blijft doen.</h2>
+            <h2>Wat Qlopt doet, en wat jij blijft doen.</h2>
             <p className="lede">Per taak is afgesproken wie wat doet. Een greep uit de taakcatalogus.</p>
           </div>
-          <div className="table-scroll" tabIndex={0} role="region" aria-label="Taakverdeling tussen Q-alina en jou">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Taakverdeling tussen Qlopt en jou">
             <table className="spec">
-              <thead><tr><th scope="col">Taak</th><th scope="col">Q-alina</th><th scope="col">Jij</th></tr></thead>
+              <thead><tr><th scope="col">Taak</th><th scope="col">Qlopt</th><th scope="col">Jij</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Registraties controleren</th><td>Leest alles van gisteren, meldt gaten aan de verantwoordelijke, toetst op echtheid</td><td className="you">Ziet alleen de uitzonderingen</td></tr>
                 <tr><th scope="row">Trends in CCP- en labmetingen</th><td>Regelkaarten per meting, meldt een verschuiving voordat er een overschrijding is</td><td className="you">Besluit over de maatregel</td></tr>
@@ -123,8 +125,8 @@ function HomePage() {
       <section className="block block--rvs">
         <div className="wrap">
           <div className="head">
-            <h2>Begint als stagiair. Krijgt pas ruimte als ze laat zien dat ze het kan.</h2>
-            <p className="lede">Net als een arts in opleiding krijgt Q-alina per taak een niveau. Jij ziet hoe goed ze presteert, en keurt elke stap omhoog goed.</p>
+            <h2>Begint als stagiair. Krijgt pas ruimte als hij laat zien dat hij het kan.</h2>
+            <p className="lede">Net als een arts in opleiding krijgt Qlopt per taak een niveau. Jij ziet hoe goed hij presteert, en keurt elke stap omhoog goed.</p>
           </div>
           <div className="scale" role="list">
             <div role="listitem"><b>1</b><h3>Meekijken</h3><p>Doet het parallel. Alleen jouw werk telt.</p></div>
@@ -144,7 +146,7 @@ function HomePage() {
           </div>
           <div className="table-scroll" tabIndex={0} role="region" aria-label="Vergelijking van vier manieren om kwaliteit te regelen">
             <table className="compare">
-              <thead><tr><th scope="col"><span className="sr-only">Onderwerp</span></th><th scope="col">Excel en papier</th><th scope="col">Adviseur met handboek</th><th scope="col">Zware kwaliteitssoftware</th><th scope="col" className="us">Q-alina</th></tr></thead>
+              <thead><tr><th scope="col"><span className="sr-only">Onderwerp</span></th><th scope="col">Excel en papier</th><th scope="col">Adviseur met handboek</th><th scope="col">Zware kwaliteitssoftware</th><th scope="col" className="us">Qlopt</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Gegevens</th><td>Met de hand, vaak dubbel</td><td>Met de hand</td><td>Handmatig, naast het ERP</td><td className="us">Komen vanzelf binnen</td></tr>
                 <tr><th scope="row">Afwijkingen</th><td>Als het al mis is</td><td>Bij de volgende audit</td><td>Als iemand zoekt</td><td className="us">Elke dag gecontroleerd, trends vooraf gemeld</td></tr>
@@ -171,9 +173,9 @@ function HomePage() {
         <div className="wrap split split--mid">
           <h2>We starten met een kleine groep pilotbedrijven.</h2>
           <div>
-            <p>Je werkt direct met de makers. We richten Q-alina samen in op jouw risico's en werkwijze, en meten vanaf dag één wat het oplevert.</p>
+            <p>Je werkt direct met de makers. We richten Qlopt samen in op jouw risico's en werkwijze, en meten vanaf dag één wat het oplevert.</p>
             <div className="btns">
-              <a className="btn" href="/contact">Pilotplek aanvragen</a>
+              <a className="btn" href="/contact">Vraag een pilotplek aan</a>
               <a className="btn btn--line" href="/auditklaar-scan">Eerst de scan doen</a>
             </div>
           </div>

@@ -4,10 +4,12 @@ import { Scan } from "@/components/site/Scan";
 export const Route = createFileRoute("/auditklaar-scan")({
   head: () => ({
     meta: [
-      { title: "Auditklaar-scan, hoe auditklaar is jouw voedingsbedrijf? Q-alina" },
+      { title: "Auditklaar-scan, hoe auditklaar is jouw voedingsbedrijf? Qlopt" },
       { name: "description", content: "Tien vragen, drie minuten. Zie direct per onderdeel hoe auditklaar je voedingsbedrijf is, met drie concrete adviezen." },
-      { property: "og:title", content: "Auditklaar-scan, hoe auditklaar is jouw voedingsbedrijf? Q-alina" },
+      { property: "og:title", content: "Auditklaar-scan, hoe auditklaar is jouw voedingsbedrijf? Qlopt" },
       { property: "og:description", content: "Tien vragen, drie minuten. Zie direct per onderdeel hoe auditklaar je voedingsbedrijf is, met drie concrete adviezen." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AuditklaarScanPage,

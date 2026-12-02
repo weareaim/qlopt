@@ -27,7 +27,7 @@ const QUESTIONS: Q[] = [
 ];
 
 const ADVICE: Record<string, string> = {
-  Registraties: "Laat registraties elke ochtend automatisch controleren op volledigheid, tijdigheid en echtheid. Q-alina meldt wat ontbreekt aan de verantwoordelijke.",
+  Registraties: "Laat registraties elke ochtend automatisch controleren op volledigheid, tijdigheid en echtheid. Qlopt meldt wat ontbreekt aan de verantwoordelijke.",
   Procesbeheersing: "Zet regelkaarten op je CCP- en labmetingen. Dan zie je een verschuiving voordat er een overschrijding is.",
   Leveranciers: "Laat certificaten en specificaties automatisch uitlezen en bewaken, en verlopen documenten zelf opvragen. Koppel een risicoanalyse aan elke grondstof.",
   Traceerbaarheid: "Leg batches en grondstoffen vast in één model. Dan wordt een terugroepoefening een zoekvraag van minuten.",
@@ -38,7 +38,7 @@ const ADVICE: Record<string, string> = {
 };
 
 const LEVELS: [number, string, string][] = [
-  [90, "Auditklaar", "Sterk. Je kwaliteitssysteem staat. Q-alina kan je vooral tijd besparen, zodat je kwaliteitsmensen meer aan verbeteren toekomen."],
+  [90, "Auditklaar", "Sterk. Je kwaliteitssysteem staat. Qlopt kan je vooral tijd besparen, zodat je kwaliteitsmensen meer aan verbeteren toekomen."],
   [70, "Goed op orde", "Je basis staat, maar een deel hangt nog op handwerk en oplettendheid. Daar zit je winst."],
   [40, "Op weg", "Er is een systeem, maar het leunt op een paar mensen. Een onaangekondigde audit of een zieke collega kan het laten wankelen."],
   [0, "Kwetsbaar", "Je kwaliteit hangt nu vooral af van inzet en geluk. Met een paar gerichte stappen ben je snel een stuk verder."],
@@ -118,10 +118,10 @@ export function Scan() {
               style={{ visibility: i === 0 ? "hidden" : "visible" }}
               onClick={() => setI(Math.max(0, i - 1))}
             >
-              Vorige vraag
+              Ga naar de vorige vraag
             </button>
             <button type="submit" className="btn" disabled={current === null}>
-              {i === QUESTIONS.length - 1 ? "Bekijk je resultaat" : "Volgende vraag"}
+              {i === QUESTIONS.length - 1 ? "Bekijk je resultaat" : "Ga naar de volgende vraag"}
             </button>
           </div>
         </form>
@@ -153,7 +153,7 @@ export function Scan() {
           </ul>
           <div className="btns">
             <a className="btn" href={`/contact?score=${total}`}>Bespreek je resultaat</a>
-            <button type="button" className="btn btn--line" onClick={restart}>Scan opnieuw doen</button>
+            <button type="button" className="btn btn--line" onClick={restart}>Doe de scan opnieuw</button>
           </div>
         </div>
       )}

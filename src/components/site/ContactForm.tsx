@@ -10,7 +10,7 @@ export function ContactForm() {
   useEffect(() => {
     const score = new URLSearchParams(window.location.search).get("score");
     if (score) {
-      setMessage(`Mijn Auditklaar-score is ${score}%. Ik wil graag bespreken waar Q-alina kan helpen.`);
+      setMessage(`Mijn Auditklaar-score is ${score}%. Ik wil graag bespreken waar Qlopt kan helpen.`);
       setInterest("scan");
     }
   }, []);
@@ -25,7 +25,7 @@ export function ContactForm() {
         if (!form.reportValidity()) return;
         const body = [...new FormData(form).entries()].map(([k, v]) => `${k}: ${String(v)}`).join("\n");
         setSent(true);
-        window.location.href = `mailto:hallo@q-alina.nl?subject=${encodeURIComponent("Aanvraag via de website")}&body=${encodeURIComponent(body)}`;
+        window.location.href = `mailto:hallo@qlopt.nl?subject=${encodeURIComponent("Aanvraag via de website")}&body=${encodeURIComponent(body)}`;
       }}
     >
       <div className="row">
@@ -51,7 +51,7 @@ export function ContactForm() {
         </div>
       </div>
       <div className="field"><label htmlFor="bericht">Waar loop je nu tegenaan?</label><textarea id="bericht" name="bericht" value={message} onChange={(e) => setMessage(e.target.value)} /></div>
-      <button className="btn" type="submit">Aanvraag versturen</button>
+      <button className="btn" type="submit">Verstuur je aanvraag</button>
       <p className="small">We gebruiken je gegevens alleen om contact met je op te nemen.</p>
       <div className={sent ? "form-done show" : "form-done"} role="status">
         Je mailprogramma opent met je aanvraag. Verstuur de mail, dan reageren we binnen één werkdag.

@@ -3,10 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/voedingsindustrie")({
   head: () => ({
     meta: [
-      { title: "Voor de voedingsindustrie, Q-alina" },
-      { name: "description", content: "Q-alina is ingericht op BRCGS, IFS Food, FSSC 22000 en HACCP. Voor voedingsproducenten die elke dag auditklaar willen zijn en aan retail willen leveren." },
-      { property: "og:title", content: "Voor de voedingsindustrie, Q-alina" },
-      { property: "og:description", content: "Q-alina is ingericht op BRCGS, IFS Food, FSSC 22000 en HACCP. Voor voedingsproducenten die elke dag auditklaar willen zijn en aan retail willen leveren." },
+      { title: "Voor de voedingsindustrie, Qlopt" },
+      { name: "description", content: "Qlopt is ingericht op BRCGS, IFS Food, FSSC 22000 en HACCP. Voor voedingsproducenten die elke dag auditklaar willen zijn en aan retail willen leveren." },
+      { property: "og:title", content: "Voor de voedingsindustrie, Qlopt" },
+      { property: "og:description", content: "Qlopt is ingericht op BRCGS, IFS Food, FSSC 22000 en HACCP. Voor voedingsproducenten die elke dag auditklaar willen zijn en aan retail willen leveren." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: VoedingsindustriePage,
@@ -19,9 +21,9 @@ function VoedingsindustriePage() {
         <div className="wrap split split--mid">
           <div>
             <h1>Gemaakt voor de productievloer.</h1>
-            <p className="lede">Voedselveiligheid is geen papierwerk, maar het moet wel aantoonbaar zijn. Q-alina kent de normen, de risico's en het ritme van een voedingsbedrijf, van bakkerij tot zuivel.</p>
+            <p className="lede">Voedselveiligheid is geen papierwerk, maar het moet wel aantoonbaar zijn. Qlopt kent de normen, de risico's en het ritme van een voedingsbedrijf, van bakkerij tot zuivel.</p>
           </div>
-          <figure className="sheet" aria-label="Voorbeeld: Q-alina controleert een etiket">
+          <figure className="sheet" aria-label="Voorbeeld: Qlopt controleert een etiket">
             <div className="sheet-top">
               <div><span>Product</span><b>Kruidenbrood 400 g</b></div>
               <div><span>Etiketversie</span><b>v7</b></div>
@@ -52,9 +54,9 @@ function VoedingsindustriePage() {
           <div className="norm-list">
             <div><h3>BRCGS Food Safety</h3><p>Ontstaan bij de Britse retail en wereldwijd erkend. Elk bewijsstuk hangt aan de clausule waar het bij hoort.</p></div>
             <div><h3>IFS Food</h3><p>Ontstaan bij de Duitse en Franse retail en breed geaccepteerd in Europa. Ook klaar voor een onaangekondigde audit.</p></div>
-            <div><h3>FSSC 22000</h3><p>ISO 22000 met aanvullende eisen. Q-alina sluit aan op de managementsysteemstructuur die je al hebt.</p></div>
+            <div><h3>FSSC 22000</h3><p>ISO 22000 met aanvullende eisen. Qlopt sluit aan op de managementsysteemstructuur die je al hebt.</p></div>
             <div><h3>HACCP</h3><p>Gevarenanalyse, CCP-bewaking en verificatie, elke dag gecontroleerd.</p></div>
-            <div><h3>ISO 9001</h3><p>De basis. Van hieruit groeit Q-alina mee naar milieu, arbo of informatiebeveiliging.</p></div>
+            <div><h3>ISO 9001</h3><p>De basis. Van hieruit groeit Qlopt mee naar milieu, arbo of informatiebeveiliging.</p></div>
             <div><h3>Voedselveiligheidscultuur</h3><p>Een GFSI-eis die je moet kunnen meten, met korte pulsmetingen per afdeling.</p></div>
           </div>
         </div>
@@ -65,7 +67,7 @@ function VoedingsindustriePage() {
           <div>
             <h2>Klaar om aan de supermarkt te leveren.</h2>
             <p className="lede">Wil je als kleinere producent aan een supermarkt leveren? Dan moet je kwaliteitssysteem op orde zijn en aantoonbaar blijven, ook zonder kwaliteitsafdeling.</p>
-            <p>Onze adviseurs begeleiden de stap naar een certificering die bij je omvang past. Q-alina houdt je daarna elke dag op niveau.</p>
+            <p>Onze adviseurs begeleiden de stap naar een certificering die bij je omvang past. Qlopt houdt je daarna elke dag op niveau.</p>
             <div className="btns"><a className="btn" href="/contact">Bespreek je situatie</a></div>
           </div>
           <div>
@@ -86,7 +88,7 @@ function VoedingsindustriePage() {
         <div className="wrap split">
           <div>
             <h2>Methoden van vakgebieden die dit al decennia doen.</h2>
-            <p className="lede">Een goede kwaliteitsmanager kijkt naar het verloop van metingen, niet alleen naar de grens. Q-alina neemt de methode over, niet alleen de woorden.</p>
+            <p className="lede">Een goede kwaliteitsmanager kijkt naar het verloop van metingen, niet alleen naar de grens. Qlopt neemt de methode over, niet alleen de woorden.</p>
           </div>
           <dl className="rows">
             <div><dt>Procesbeheersing</dt><dd>Zoals een statisticus: regelkaarten en Western Electric-regels per CCP en labparameter. Een trend valt op voordat er een overschrijding is.</dd></div>
@@ -101,11 +103,11 @@ function VoedingsindustriePage() {
         <div className="wrap">
           <div className="head">
             <h2>Harde doelen, eerlijk gemeten.</h2>
-            <p className="lede">Dit zijn de doelen waarop we Q-alina bouwen en toetsen. Bij elke pilot meten we vanaf dag één, zodat de waarde zichtbaar is en niet beweerd.</p>
+            <p className="lede">Dit zijn de doelen waarop we Qlopt bouwen en toetsen. Bij elke pilot meten we vanaf dag één, zodat de waarde zichtbaar is en niet beweerd.</p>
           </div>
           <div className="targets">
             <div><b>10 min</b><p>Doel voor een volledige terugroepoefening met sluitende massabalans.</p></div>
-            <div><b>50%</b><p>Doel voor het aandeel uren kwaliteitswerk dat Q-alina na drie maanden overneemt.</p></div>
+            <div><b>50%</b><p>Doel voor het aandeel uren kwaliteitswerk dat Qlopt na drie maanden overneemt.</p></div>
             <div><b>0</b><p>Besluiten over voedselveiligheid zonder mens. Dat is een grens, geen doel.</p></div>
             <div><b>1 dag</b><p>Doel om een nieuwe klant live te zetten met eigen data.</p></div>
           </div>

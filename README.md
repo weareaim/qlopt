@@ -1,6 +1,6 @@
-# Q-alina website
+# Qlopt website
 
-leeg project voor mijn q-alina website
+leeg project voor mijn qlopt website
 
 This project was built with [Lovable](https://lovable.dev).
 
@@ -14,7 +14,7 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Prefer working locally? You need Node.js and npm , [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
 git clone <this-repository-url>

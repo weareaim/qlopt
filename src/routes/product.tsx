@@ -3,10 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/product")({
   head: () => ({
     meta: [
-      { title: "Product, Q-alina kwaliteitsassistent" },
-      { name: "description", content: "Hoe Q-alina werkt: de volledige taakcatalogus, auditmodus, AI-intake en verdiende autonomie. De mens beslist altijd." },
-      { property: "og:title", content: "Product, Q-alina kwaliteitsassistent" },
-      { property: "og:description", content: "Hoe Q-alina werkt: de volledige taakcatalogus, auditmodus, AI-intake en verdiende autonomie. De mens beslist altijd." },
+      { title: "Product, Qlopt kwaliteitsassistent" },
+      { name: "description", content: "Hoe Qlopt werkt: de volledige taakcatalogus, auditmodus, AI-intake en verdiende autonomie. De mens beslist altijd." },
+      { property: "og:title", content: "Product, Qlopt kwaliteitsassistent" },
+      { property: "og:description", content: "Hoe Qlopt werkt: de volledige taakcatalogus, auditmodus, AI-intake en verdiende autonomie. De mens beslist altijd." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ProductPage,
@@ -19,13 +21,13 @@ function ProductPage() {
         <div className="wrap split split--mid">
           <div>
             <h1>Van vraagbaak naar regisseur.</h1>
-            <p className="lede">Q-alina wacht niet tot iemand iets vraagt. Ze loopt elke dag haar ronde, zet taken met deadlines klaar en laat je alleen zien wat aandacht vraagt.</p>
-            <div className="btns"><a className="btn" href="/contact">Demo aanvragen</a><a className="btn btn--line" href="/auditklaar-scan">Doe de scan</a></div>
+            <p className="lede">Qlopt wacht niet tot iemand iets vraagt. Hij loopt elke dag zijn ronde, zet taken met deadlines klaar en laat je alleen zien wat aandacht vraagt.</p>
+            <div className="btns"><a className="btn" href="/contact">Vraag een demo aan</a><a className="btn btn--line" href="/auditklaar-scan">Doe de scan</a></div>
           </div>
           <figure className="sheet" aria-label="Voorbeeld van het takenoverzicht">
             <div className="sheet-top">
               <div><span>Locatie</span><b>Productie</b></div>
-              <div><span>Datum</span><b>dinsdag 18 nov</b></div>
+              <div><span>Datum</span><b>18 november 2026</b></div>
               <div><span>Auditklaar</span><b>92%</b></div>
             </div>
             <div className="sheet-title">Vandaag</div>
@@ -35,7 +37,7 @@ function ProductPage() {
                 <tr><td><span className="flag flag--red">Besluit</span> Batch 24-118 geblokkeerd na afwijking CCP 2. Bewijs en opties staan klaar.</td><td>Kwaliteit</td><td>Nu</td></tr>
                 <tr><td>Traceability test eipoeder, steekproef van 3 batches</td><td>Jan</td><td>14:00</td></tr>
                 <tr><td>Nieuw etiket kruidenmix controleren, foto volstaat</td><td>Productie</td><td>Deze week</td></tr>
-                <tr><td><span className="flag flag--blue">Gedaan</span> 3 analysecertificaten verwerkt, 2 leveranciers herinnerd</td><td>Q-alina</td><td>08:40</td></tr>
+                <tr><td><span className="flag flag--blue">Gedaan</span> 3 analysecertificaten verwerkt, 2 leveranciers herinnerd</td><td>Qlopt</td><td>08:40</td></tr>
               </tbody>
             </table>
             <div className="sheet-foot"><span>4 taken, 1 besluit</span><span>Voorbeeld</span></div>
@@ -47,14 +49,14 @@ function ProductPage() {
         <div className="wrap">
           <div className="head">
             <h2>De taakcatalogus</h2>
-            <p className="lede">Alles wat een kwaliteitscoördinator in het MKB doet, met per taak wat Q-alina doet, wat jij doet en hoe ver Q-alina daarin mag groeien.</p>
+            <p className="lede">Alles wat een kwaliteitscoördinator in het MKB doet, met per taak wat Qlopt doet, wat jij doet en hoe ver Qlopt daarin mag groeien.</p>
             <p className="small">Niveau: het startniveau en het hoogste niveau dat de taak kan bereiken, op de schaal van 1 tot 5 hieronder.</p>
           </div>
 
           <div className="table-scroll" tabIndex={0} role="region" aria-label="Dagelijkse bewaking">
             <table className="spec">
               <caption>Dagelijkse bewaking</caption>
-              <thead><tr><th scope="col">Taak</th><th scope="col">Q-alina</th><th scope="col">Jij</th><th scope="col">Niveau</th></tr></thead>
+              <thead><tr><th scope="col">Taak</th><th scope="col">Qlopt</th><th scope="col">Jij</th><th scope="col">Niveau</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Registraties controleren</th><td>Controleert alles van gisteren op volledigheid en tijdigheid, meldt gaten aan de verantwoordelijke</td><td className="you">Ziet alleen de uitzonderingen</td><td className="lvl">3 tot 5</td></tr>
                 <tr><th scope="row">Echtheid van registraties</th><td>Zoekt patronen van invullen zonder meten: steeds dezelfde waarde, alles op dezelfde minuut</td><td className="you">Spreekt de medewerker aan</td><td className="lvl">2 tot 3</td></tr>
@@ -70,7 +72,7 @@ function ProductPage() {
           <div className="table-scroll" tabIndex={0} role="region" aria-label="Leveranciers en grondstoffen">
             <table className="spec">
               <caption>Leveranciers en grondstoffen</caption>
-              <thead><tr><th scope="col">Taak</th><th scope="col">Q-alina</th><th scope="col">Jij</th><th scope="col">Niveau</th></tr></thead>
+              <thead><tr><th scope="col">Taak</th><th scope="col">Qlopt</th><th scope="col">Jij</th><th scope="col">Niveau</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Certificaten en specificaties</th><td>Leest ze, controleert geldigheid en scope, archiveert</td><td className="you">Bevestigt bij twijfel</td><td className="lvl">2 tot 4</td></tr>
                 <tr><th scope="row">Verlopen documenten</th><td>Mailt de leverancier en volgt op tot het binnen is</td><td className="you">Belt als mailen niet werkt</td><td className="lvl">2 tot 4</td></tr>
@@ -85,7 +87,7 @@ function ProductPage() {
           <div className="table-scroll" tabIndex={0} role="region" aria-label="Klachten en afwijkingen">
             <table className="spec">
               <caption>Klachten en afwijkingen</caption>
-              <thead><tr><th scope="col">Taak</th><th scope="col">Q-alina</th><th scope="col">Jij</th><th scope="col">Niveau</th></tr></thead>
+              <thead><tr><th scope="col">Taak</th><th scope="col">Qlopt</th><th scope="col">Jij</th><th scope="col">Niveau</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Klacht registreren</th><td>Haalt de klacht uit mail of telefoonnotitie, zoekt batch en eerdere klachten</td><td className="you">Controleert</td><td className="lvl">2 tot 4</td></tr>
                 <tr><th scope="row">Analyse en antwoord</th><td>Schrijft een concept-oorzaakanalyse en een conceptantwoord aan de klant</td><td className="you">Beoordeelt en verstuurt</td><td className="lvl">2 tot 3</td></tr>
@@ -100,7 +102,7 @@ function ProductPage() {
           <div className="table-scroll" tabIndex={0} role="region" aria-label="Documenten, audits en mensen">
             <table className="spec">
               <caption>Documenten, audits en mensen</caption>
-              <thead><tr><th scope="col">Taak</th><th scope="col">Q-alina</th><th scope="col">Jij</th><th scope="col">Niveau</th></tr></thead>
+              <thead><tr><th scope="col">Taak</th><th scope="col">Qlopt</th><th scope="col">Jij</th><th scope="col">Niveau</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Werkinstructies</th><td>Schrijft een versie op B1-niveau, in de talen van je medewerkers</td><td className="you">Keurt goed</td><td className="lvl">2 tot 2</td></tr>
                 <tr><th scope="row">Normwijziging</th><td>Gap-analyse: wat verandert, wat raakt ons, welke documenten moeten mee</td><td className="you">Bepaalt de aanpak</td><td className="lvl">2 tot 2</td></tr>
@@ -119,7 +121,7 @@ function ProductPage() {
         <div className="wrap split">
           <div>
             <h2>Auditmodus. De auditor leunt achterover.</h2>
-            <p className="lede">Op de auditdag staat alles wat de auditor nodig heeft in één presentatie op het grote scherm, per normonderdeel, met het bewijs erbij. Vervolgvragen beantwoordt Q-alina met de bron.</p>
+            <p className="lede">Op de auditdag staat alles wat de auditor nodig heeft in één presentatie op het grote scherm, per normonderdeel, met het bewijs erbij. Vervolgvragen beantwoordt Qlopt met de bron.</p>
           </div>
           <ul className="check">
             <li>Dossier per normeis, elke dag actueel</li>
@@ -134,11 +136,11 @@ function ProductPage() {
         <div className="wrap split">
           <div>
             <h2>Gooi het erin.</h2>
-            <p className="lede">Eén plek voor alles: uploaden, doorsturen naar een eigen mailadres, of een foto vanaf de vloer. Q-alina herkent het document, leest de velden uit en markeert waar ze staan. Bij twijfel bevestigt een mens.</p>
-            <p>Het origineel blijft bewaard als bewijs. Per leverancier leert Q-alina de opmaak, zodat het volgende document sneller gaat.</p>
+            <p className="lede">Eén plek voor alles: uploaden, doorsturen naar een eigen mailadres, of een foto vanaf de vloer. Qlopt herkent het document, leest de velden uit en markeert waar ze staan. Bij twijfel bevestigt een mens.</p>
+            <p>Het origineel blijft bewaard als bewijs. Per leverancier leert Qlopt de opmaak, zodat het volgende document sneller gaat.</p>
           </div>
           <table className="intake">
-            <thead><tr><td>Wat binnenkomt</td><td></td><td>Wat Q-alina ermee doet</td></tr></thead>
+            <thead><tr><td>Wat binnenkomt</td><td></td><td>Wat Qlopt ermee doet</td></tr></thead>
             <tbody>
               <tr><td>Analysecertificaat van het lab, als pdf</td><td aria-hidden="true">›</td><td>Labresultaat bij de juiste batch, getoetst aan de specificatie</td></tr>
               <tr><td>Foto van een ingevulde HACCP-lijst</td><td aria-hidden="true">›</td><td>Registraties ingevoerd, ontbrekende velden gemeld</td></tr>
@@ -154,7 +156,7 @@ function ProductPage() {
         <div className="wrap">
           <div className="head">
             <h2>Vertrouwen bouw je per taak op.</h2>
-            <p className="lede">Elke taak begint als stagiair. Pas als Q-alina over minstens 50 gevallen 95% overeenstemt met jouw oordeel, zonder kritieke fout, stelt het systeem een hoger niveau voor. Jij keurt dat goed. Gaat het mis, dan zakt de taak automatisch een niveau terug.</p>
+            <p className="lede">Elke taak begint als stagiair. Pas als Qlopt over minstens 50 gevallen 95% overeenstemt met jouw oordeel, zonder kritieke fout, stelt het systeem een hoger niveau voor. Jij keurt dat goed. Gaat het mis, dan zakt de taak automatisch een niveau terug.</p>
           </div>
           <div className="scale" role="list">
             <div role="listitem"><b>1</b><h3>Meekijken</h3><p>Doet de taak parallel. Alleen jouw werk telt; het systeem vergelijkt.</p></div>
@@ -174,7 +176,7 @@ function ProductPage() {
                 <li>Alles wat met mensen te maken heeft: instrueren, aanspreken, belonen</li>
               </ul>
             </div>
-            <div className="never"><p>Deze grenzen zijn in de database afgedwongen. Ook op niveau 5 kan Q-alina niets vrijgeven, goedkeuren of sluiten. Elke stap staat in een logboek dat achteraf niet te wijzigen is.</p></div>
+            <div className="never"><p>Deze grenzen zijn in de database afgedwongen. Ook op niveau 5 kan Qlopt niets vrijgeven, goedkeuren of sluiten. Elke stap staat in een logboek dat achteraf niet te wijzigen is.</p></div>
           </div>
         </div>
       </section>
@@ -183,7 +185,7 @@ function ProductPage() {
         <div className="wrap split">
           <div>
             <h2>Werkt met wat je al hebt.</h2>
-            <p className="lede">Geen dubbele invoer. Q-alina haalt gegevens op uit de systemen die er al zijn, en je data blijft van jou.</p>
+            <p className="lede">Geen dubbele invoer. Qlopt haalt gegevens op uit de systemen die er al zijn, en je data blijft van jou.</p>
           </div>
           <dl className="rows">
             <div><dt>ERP</dt><dd>Exact Online eerst, daarna AFAS, Business Central en SAP. Grondstoffen, batches, stuklijsten en leveranciers komen vanzelf binnen.</dd></div>
@@ -198,8 +200,8 @@ function ProductPage() {
         <div className="wrap split split--mid">
           <h2>Een demo met jouw eigen registraties.</h2>
           <div>
-            <p>Neem een paar echte lijsten, certificaten of klachten mee. We laten zien wat Q-alina ermee doet.</p>
-            <div className="btns"><a className="btn" href="/contact">Demo aanvragen</a></div>
+            <p>Neem een paar echte lijsten, certificaten of klachten mee. We laten zien wat Qlopt ermee doet.</p>
+            <div className="btns"><a className="btn" href="/contact">Vraag een demo aan</a></div>
           </div>
         </div>
       </section>

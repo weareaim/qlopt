@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Site branding
+- Keep official wordmark paths unchanged; use the Logo variant and site.css semantic tokens for light/dark branding so both placements share one source.

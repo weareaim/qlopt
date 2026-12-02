@@ -15,7 +15,7 @@ export function Header() {
   return (
     <header className="site-header">
       <nav className="wrap nav" aria-label="Hoofdmenu">
-        <Link className="brand" to="/" aria-label="Q-alina, naar de homepage">
+        <Link className="brand" to="/" aria-label="Qlopt, naar de homepage">
           <Logo />
         </Link>
         <ul className={open ? "nav-links open" : "nav-links"} id="nav-links">
@@ -36,7 +36,7 @@ export function Header() {
             Doe de scan
           </Link>
           <Link className="btn" to="/contact">
-            Pilotplek aanvragen
+            Vraag een pilotplek aan
           </Link>
           <button
             type="button"
@@ -45,7 +45,7 @@ export function Header() {
             aria-controls="nav-links"
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? "Sluiten" : "Menu"}
+            {open ? "Sluit menu" : "Open menu"}
           </button>
         </div>
       </nav>

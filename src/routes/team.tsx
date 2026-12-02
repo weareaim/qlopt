@@ -3,10 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/team")({
   head: () => ({
     meta: [
-      { title: "Team, Q-alina" },
-      { name: "description", content: "Q-alina is opgericht door kwaliteitsadviseurs Maarten en Jan en softwareondernemer Michiel. Inhoud uit de praktijk, techniek die werkt." },
-      { property: "og:title", content: "Team, Q-alina" },
-      { property: "og:description", content: "Q-alina is opgericht door kwaliteitsadviseurs Maarten en Jan en softwareondernemer Michiel. Inhoud uit de praktijk, techniek die werkt." },
+      { title: "Team, Qlopt" },
+      { name: "description", content: "Qlopt is opgericht door kwaliteitsadviseurs Maarten en Jan en softwareondernemer Michiel. Inhoud uit de praktijk, techniek die werkt." },
+      { property: "og:title", content: "Team, Qlopt" },
+      { property: "og:description", content: "Qlopt is opgericht door kwaliteitsadviseurs Maarten en Jan en softwareondernemer Michiel. Inhoud uit de praktijk, techniek die werkt." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: TeamPage,
@@ -18,7 +20,7 @@ function TeamPage() {
       <section className="page-hero">
         <div className="wrap">
           <h1>Inhoud en techniek aan één tafel.</h1>
-          <p className="lede">Maarten en Jan zagen bij hun klanten steeds hetzelfde: goede mensen die verdrinken in registraties. Michiel bouwt al twintig jaar software die mensen werk uit handen neemt. Daarom begonnen we Q-alina samen.</p>
+          <p className="lede">Maarten en Jan zagen bij hun klanten steeds hetzelfde: goede mensen die verdrinken in registraties. Michiel bouwt al twintig jaar software die mensen werk uit handen neemt. Daarom begonnen we Qlopt samen.</p>
         </div>
       </section>
 
@@ -45,7 +47,7 @@ function TeamPage() {
               </div>
               <h3>Jan</h3>
               <p className="role">Normen, wetgeving en audits</p>
-              <p>Jan is de man van het detail. Hij kent de normen en de wetgeving tot op de clausule, en weet wat een auditor wil zien. Hij zorgt dat wat Q-alina doet inhoudelijk klopt.</p>
+              <p>Jan is de man van het detail. Hij kent de normen en de wetgeving tot op de clausule, en weet wat een auditor wil zien. Hij zorgt dat wat Qlopt doet inhoudelijk klopt.</p>
               <ul>
                 <li>Kwaliteitsadviseur in de voedingsindustrie</li>
                 <li>Normen, wetgeving en interne audits</li>
@@ -62,7 +64,7 @@ function TeamPage() {
               <ul>
                 <li>Oprichter van we are AIM</li>
                 <li>Medeoprichter van Invitado</li>
-                <li>Architectuur, AI en koppelingen van Q-alina</li>
+                <li>Architectuur, AI en koppelingen van Qlopt</li>
               </ul>
             </article>
           </div>
@@ -74,7 +76,7 @@ function TeamPage() {
           <h2>Waar we voor staan.</h2>
           <dl className="rows">
             <div><dt>De mens beslist</dt><dd>De assistent signaleert en bereidt voor. Besluiten over voedselveiligheid nemen mensen, altijd.</dd></div>
-            <div><dt>Meten, niet beweren</dt><dd>We meten bij elke klant wat Q-alina oplevert, en zeggen het eerlijk als iets niet werkt.</dd></div>
+            <div><dt>Meten, niet beweren</dt><dd>We meten bij elke klant wat Qlopt oplevert, en zeggen het eerlijk als iets niet werkt.</dd></div>
             <div><dt>Kort en direct</dt><dd>Korte lijnen, snel schakelen, meerwerk vooraf melden. Je werkt met de makers zelf.</dd></div>
           </dl>
         </div>

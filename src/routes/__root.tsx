@@ -24,7 +24,7 @@ function NotFoundComponent() {
         <p className="lede">De pagina is verplaatst of het adres klopt niet.</p>
         <div className="btns">
           <Link className="btn" to="/">
-            Naar de homepage
+            Ga naar de homepage
           </Link>
         </div>
       </div>
@@ -53,10 +53,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               reset();
             }}
           >
-            Opnieuw proberen
+            Probeer opnieuw
           </button>
           <a className="btn btn--line" href="/">
-            Naar de homepage
+            Ga naar de homepage
           </a>
         </div>
       </div>
@@ -71,14 +71,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Q-alina, de kwaliteitsassistent voor voedingsbedrijven" },
+      { title: "Qlopt, de kwaliteitsassistent voor voedingsbedrijven" },
       {
         name: "description",
         content:
-          "Elke dag auditklaar. Q-alina controleert registraties, jaagt leveranciers na en ziet afwijkingen vroeg. Jij beslist.",
+          "Elke dag auditklaar. Qlopt controleert registraties, jaagt leveranciers na en ziet afwijkingen vroeg. Jij beslist.",
       },
-      { name: "author", content: "Q-alina" },
-      { name: "theme-color", content: "#0f2740" },
+      { name: "author", content: "Qlopt" },
+      { name: "theme-color", content: "#0E5A61" },
       { property: "og:type", content: "website" },
       { property: "og:locale", content: "nl_NL" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -86,13 +86,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "stylesheet", href: siteCss },
-      {
-        rel: "preload",
-        href: "/fonts/archivo-latin-wdth-normal.woff2",
-        as: "font",
-        type: "font/woff2",
-        crossOrigin: "anonymous",
-      },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
   }),
@@ -122,7 +118,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <a className="skip" href="#main">
-        Naar de inhoud
+        Ga naar de inhoud
       </a>
       <Header />
       <main id="main">
