@@ -24,9 +24,6 @@ revoke execute on function public.audit_row(), public.guard_workflow(), public.t
 revoke execute on function public.is_member(uuid), public.has_permission(uuid, text), public.is_service() from public, anon;
 grant execute on function public.is_member(uuid), public.has_permission(uuid, text), public.is_service() to authenticated, service_role;
 
--- pg_net outside the public schema.
-drop extension if exists pg_net;
-create extension pg_net with schema extensions;
 
 -- Table access: RLS decides per row; the audit trail is read-only, counters are internal.
 grant usage on schema public to authenticated, service_role;

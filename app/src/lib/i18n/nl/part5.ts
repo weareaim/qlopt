@@ -164,4 +164,10 @@ export const NL5: Record<string, string> = {
   "To review in this meeting": "Te beoordelen in dit overleg",
   "No actions waiting for review.": "Geen acties die wachten op beoordeling.",
   "History": "Geschiedenis",
+  "Enter your email address and password.": "Vul je e-mailadres en wachtwoord in.",
+  "Too many attempts. Try again in 15 minutes.": "Te veel pogingen. Probeer het over 15 minuten opnieuw.",
+  "Invalid email address or password.": "Onjuist e-mailadres of wachtwoord.",
+  "This record was not found, or you may not change it.": "Deze registratie bestaat niet, of je mag hem niet wijzigen.",
+  "You no longer have access to this organisation.": "Je hebt geen toegang meer tot deze organisatie.",
+  "The file could not be saved. Try again.": "Het bestand kon niet worden opgeslagen. Probeer het opnieuw.",
 };

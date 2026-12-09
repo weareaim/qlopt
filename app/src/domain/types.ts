@@ -1,5 +1,5 @@
 // Domain model. Field names match the database columns (snake_case) one to one,
-// so the same rows flow through the demo store and Supabase unchanged.
+// so the same rows flow through the demo store and Postgres unchanged.
 
 export type ID = string;
 export type ISODate = string; // YYYY-MM-DD

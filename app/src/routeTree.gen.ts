@@ -28,6 +28,7 @@ import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SuppliersRouteImport } from './routes/suppliers'
 import { Route as ActionsIdRouteImport } from './routes/actions_.$id'
+import { Route as ApiFilesRouteImport } from './routes/api/files'
 import { Route as ComplaintsIdRouteImport } from './routes/complaints_.$id'
 import { Route as DocumentsIdRouteImport } from './routes/documents_.$id'
 import { Route as EquipmentIdRouteImport } from './routes/equipment_.$id'
@@ -137,6 +138,11 @@ const ActionsIdRoute = ActionsIdRouteImport.update({
   path: '/actions/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFilesRoute = ApiFilesRouteImport.update({
+  id: '/api/files',
+  path: '/api/files',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ComplaintsIdRoute = ComplaintsIdRouteImport.update({
   id: '/complaints_/$id',
   path: '/complaints/$id',
@@ -223,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/actions/$id': typeof ActionsIdRoute
+  '/api/files': typeof ApiFilesRoute
   '/complaints/$id': typeof ComplaintsIdRoute
   '/documents/$id': typeof DocumentsIdRoute
   '/equipment/$id': typeof EquipmentIdRoute
@@ -257,6 +264,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/actions/$id': typeof ActionsIdRoute
+  '/api/files': typeof ApiFilesRoute
   '/complaints/$id': typeof ComplaintsIdRoute
   '/documents/$id': typeof DocumentsIdRoute
   '/equipment/$id': typeof EquipmentIdRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/actions_/$id': typeof ActionsIdRoute
+  '/api/files': typeof ApiFilesRoute
   '/complaints_/$id': typeof ComplaintsIdRoute
   '/documents_/$id': typeof DocumentsIdRoute
   '/equipment_/$id': typeof EquipmentIdRoute
@@ -328,6 +337,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/actions/$id'
+    | '/api/files'
     | '/complaints/$id'
     | '/documents/$id'
     | '/equipment/$id'
@@ -362,6 +372,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/actions/$id'
+    | '/api/files'
     | '/complaints/$id'
     | '/documents/$id'
     | '/equipment/$id'
@@ -396,6 +407,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/actions_/$id'
+    | '/api/files'
     | '/complaints_/$id'
     | '/documents_/$id'
     | '/equipment_/$id'
@@ -431,6 +443,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SuppliersRoute: typeof SuppliersRoute
   ActionsIdRoute: typeof ActionsIdRoute
+  ApiFilesRoute: typeof ApiFilesRoute
   ComplaintsIdRoute: typeof ComplaintsIdRoute
   DocumentsIdRoute: typeof DocumentsIdRoute
   EquipmentIdRoute: typeof EquipmentIdRoute
@@ -581,6 +594,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ActionsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/files': {
+      id: '/api/files'
+      path: '/api/files'
+      fullPath: '/api/files'
+      preLoaderRoute: typeof ApiFilesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/complaints_/$id': {
       id: '/complaints_/$id'
       path: '/complaints/$id'
@@ -695,6 +715,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SuppliersRoute: SuppliersRoute,
   ActionsIdRoute: ActionsIdRoute,
+  ApiFilesRoute: ApiFilesRoute,
   ComplaintsIdRoute: ComplaintsIdRoute,
   DocumentsIdRoute: DocumentsIdRoute,
   EquipmentIdRoute: EquipmentIdRoute,

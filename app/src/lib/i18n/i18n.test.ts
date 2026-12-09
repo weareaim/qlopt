@@ -68,7 +68,7 @@ function dynamicKeys(): Set<string> {
     "expiring certificate",
   ];
   const sqlLists = fs
-    .readFileSync(path.resolve(SRC, "../supabase/migrations/20261104000000_verity_baseline.sql"), "utf8")
+    .readFileSync(path.resolve(SRC, "../db/migrations/0001_baseline.sql"), "utf8")
     .matchAll(
       /\('(?:complaint_category|hold_reason|equipment_type|sample_type|activity_type|department|supplier_kind)', '([^']+)'/g,
     );

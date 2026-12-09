@@ -1,6 +1,6 @@
 # Migratie: Lovable en Supabase eruit, naar Cubli
 
-Stand 9 december 2026.
+Stand 9 december 2026, eind van de dag: fase 1, 2 en 3 uitgevoerd (zie "Uitgevoerd" onderaan).
 
 ## Uitgangssituatie
 
@@ -40,3 +40,15 @@ Stand 9 december 2026.
 
 - Oude repo's archiveren, Lovable-projecten en Supabase-project `nqjygffxlhbskjlvdukt` opzeggen na controle.
 - Supabase-databasewachtwoord resetten na de dataverhuizing.
+
+## Uitgevoerd (9 december)
+
+Afwijkingen van het plan hierboven, met reden:
+
+- **Auth:** geen Better Auth maar een eigen, kleine implementatie in `app/src/server/auth.ts`: e-mail en wachtwoord (scrypt), sessietoken in een httpOnly-cookie, alleen de hash in de database, maximaal 10 mislukte pogingen per e-mailadres per kwartier. Minder afhankelijkheden, en de tabellen (`auth.users`, `auth.sessions`) passen op de bestaande koppeling `people.user_id`.
+- **Database:** `auth.uid()` blijft bestaan (schema `auth`, leest `request.jwt.claim.sub`), net als de rollen `authenticated`, `anon` en `service_role`. Daardoor zijn de Supabase-migraties vrijwel letterlijk overgenomen in `app/db/migrations/`; alleen pg_cron, pg_net en Supabase Storage zijn eruit. Alle 29 databasetests (`app/db/tests.sql`) slagen.
+- **Bestanden:** in de tabel `files` in database `app`, niet op de schijf van de service. Cubli geeft een eigen app geen blijvende schijf: bestanden op de container zouden bij elke deploy verdwijnen. In de database worden ze meegebackupt. Bij de verhuizing stonden er nog geen bestanden in Supabase.
+- **Data:** niet via `move_from_supabase` maar via een eenmalige export (variabele `IMPORT_DATA`), zodat de Supabase-gebruikers met hun eigen id overkomen en de koppeling met `people` intact blijft. Geïmporteerd: 1 organisatie, 5 rollen, 4 personen, 50 lijstwaarden, 13 hoofdstukken, 14 agentregels, auditlog (101) en de losse registraties.
+- **Agent:** timer in de Node-server, elk uur op minuut 7. `/api/agent/run` blijft bestaan voor een extra run van buitenaf (met `AGENT_CRON_SECRET`).
+
+Nog te doen (fase 4): Supabase-project `nqjygffxlhbskjlvdukt` en het Lovable-project opzeggen na controle, oude repo's archiveren.

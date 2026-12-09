@@ -1,4 +1,4 @@
-// Login management for administrators (Supabase mode). Accounts are created by an administrator,
+// Login management for administrators. Accounts are created by an administrator,
 // never by signing up.
 import { tr } from "@/lib/i18n";
 
@@ -14,14 +14,11 @@ export const ACCOUNT_MESSAGES: Record<string, string> = {
 
 /** Creates a login for the person, or sets a new password. Returns an error message, or null. */
 export async function setLoginPassword(personId: string, password: string): Promise<string | null> {
-  const { supabase } = await import("@/integrations/supabase/client");
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) return tr(ACCOUNT_MESSAGES.unauthorized);
   try {
     const res = await fetch("/api/people/login", {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ person_id: personId, password }),
     });
     const body = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string };
@@ -35,9 +32,13 @@ export async function setLoginPassword(personId: string, password: string): Prom
 /** Changes the signed-in person's own password. Returns an error message, or null. */
 export async function changeOwnPassword(password: string): Promise<string | null> {
   if (password.length < 8) return tr(ACCOUNT_MESSAGES.invalid);
-  const { supabase } = await import("@/integrations/supabase/client");
-  const { error } = await supabase.auth.updateUser({ password });
-  return error ? tr(ACCOUNT_MESSAGES.failed) : null;
+  const { changeOwnPassword: change } = await import("@/data/server-fns");
+  try {
+    const { error } = await change({ data: { password } });
+    return error ? tr(ACCOUNT_MESSAGES[error] ?? ACCOUNT_MESSAGES.failed) : null;
+  } catch {
+    return tr(ACCOUNT_MESSAGES.failed);
+  }
 }
 
 /** A readable temporary password: no look-alike characters. */

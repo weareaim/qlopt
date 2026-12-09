@@ -63,7 +63,7 @@ export function ConnectionsTab() {
           <li className="flex items-center justify-between gap-4 px-4 py-3.5 md:px-5">
             <div className="min-w-0">
               <div className="text-[15px] font-medium">
-                {demo ? tr("Demo, in this browser") : tr("Supabase")}
+                {demo ? tr("Demo, in this browser") : tr("Database")}
               </div>
               <div className="text-[13.5px] text-muted">
                 {demo
@@ -71,7 +71,7 @@ export function ConnectionsTab() {
                       "Sample data lives in this browser's storage only. Nothing is shared with other devices.",
                     )
                   : tr(
-                      "Records are stored in your organisation's Supabase database, protected per organisation.",
+                      "Records are stored in the Qlopt database, protected per organisation.",
                     )}
               </div>
             </div>

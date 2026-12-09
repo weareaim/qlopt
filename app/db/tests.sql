@@ -1,3 +1,8 @@
+-- Database tests for the Postgres schema (db/migrations), run as the database owner on an empty database:
+--   for f in db/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -f $f; done; psql -f db/tests.sql
+--   select * from _results where not ok;   -- should return no rows
+-- User requests run as role authenticated with request.jwt.claim.sub set; the agent runs as owner
+-- with request.jwt.claims = {"role":"service_role"} (as src/server/db.ts does).
 \set ON_ERROR_STOP 1
 insert into auth.users values ('11111111-1111-1111-1111-111111111111','eva@x.test'),('22222222-2222-2222-2222-222222222222','sara@x.test'),('33333333-3333-3333-3333-333333333333','other@y.test'),('44444444-4444-4444-4444-444444444444','tom@x.test');
 create table public._results (name text, ok boolean, detail text);
@@ -19,19 +24,21 @@ grant execute on function public._expect_fail(text,text), public._expect_ok(text
 -- Eva bootstraps the organisation (admin)
 set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+reset role;
 select public.bootstrap_organization('Northfield Foods', 'Eva Lindqvist') as org \gset
+set role authenticated;
 insert into public.people (organization_id, user_id, full_name, email, role_key) values
  (:'org','22222222-2222-2222-2222-222222222222','Sara Moreau','sara@x.test','production'),
  (:'org','44444444-4444-4444-4444-444444444444','Tom Becker','tom@x.test','quality_coordinator');
-insert into public.actions (organization_id, title, owner_id, food_safety) select :'org', 'Fix gasket', id, true from public.people where full_name='Eva Lindqvist';
+insert into public.actions (organization_id, title, owner_id, food_safety, root_cause_required) select :'org', 'Fix gasket', id, true, true from public.people where full_name='Eva Lindqvist';
 insert into public.holds (organization_id, item, batch, reason) values (:'org','Soup','B-1','CCP deviation');
 insert into public.control_points (organization_id, code, name, type, limit_min, unit) values (:'org','CCP 1','Cooking','CCP',75,'°C');
 insert into public.documents (organization_id, code, title, section) values (:'org','PR-07','Cleaning','Procedures');
 insert into public.document_versions (organization_id, document_id, version, change_reason, body, status, submitted_by)
   select :'org', id, '1', 'First issue', 'text', 'in_review', 'Eva Lindqvist' from public.documents where code='PR-07';
 insert into public._results select 'numbering', number = 'ACT-' || extract(year from now())::int || '-001', number from public.actions;
-select public._expect_fail('food safety action needs root cause', $$update public.actions set status='in_review', action_taken='done'$$);
-update public.actions set root_cause='worn', action_taken='replaced', status='in_review';
+select public._expect_fail('action needs root cause and preventive action', $$update public.actions set status='in_review', action_taken='done'$$);
+update public.actions set root_cause='worn', preventive_action='check monthly', action_taken='replaced', status='in_review';
 select public._expect_fail('owner cannot verify own action', $$update public.actions set status='closed'$$);
 select public._expect_fail('author cannot approve own document', $$update public.document_versions set status='approved'$$);
 select public._expect_fail('hold decision needs a note', $$update public.holds set status='released'$$);
@@ -47,7 +54,7 @@ select public._expect_fail('production cannot change the HACCP register', $$inse
 select public._expect_ok('production can record a measurement', $$insert into public.measurements (organization_id, control_point_id, batch, value, measured_by) select organization_id, id, 'B-1', 80, 'Sara Moreau' from public.control_points limit 1$$);
 select public._expect_fail('production cannot change roles', $$insert into public.roles (organization_id, key, name) select organization_id,'x','x' from public.people limit 1$$);
 select count(*) as audit_before from public.audit_log \gset
-delete from public.audit_log;
+select public._expect_fail('nobody deletes audit history (refused)', $$delete from public.audit_log$$);
 insert into public._results select 'nobody deletes audit history', count(*) = :audit_before, count(*)::text from public.audit_log;
 
 -- Tom (coordinator, not owner) verifies Eva's action; Tom cannot approve documents
@@ -66,7 +73,9 @@ insert into public._results select 'editor recorded as author', 'Tom Becker' = a
 
 -- Another organisation sees nothing of Northfield
 select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333', false);
+reset role;
 select public.bootstrap_organization('Other Foods', 'Olga Other');
+set role authenticated;
 insert into public._results select 'tenant isolation: actions', count(*) = 0, count(*)::text from public.actions;
 insert into public._results select 'tenant isolation: audit', count(*) = 0 or bool_and(table_name is not null and organization_id <> :'org'), count(*)::text from public.audit_log;
 
@@ -76,7 +85,7 @@ select set_config('request.jwt.claim.sub','', false);
 select public._expect_fail('anon cannot read actions', $$select * from public.actions$$);
 
 -- The agent (service role) may prepare but not decide
-reset role; set role service_role;
+reset role;
 select set_config('request.jwt.claims','{"role":"service_role"}', false);
 select set_config('app.actor','Quality agent', false);
 select public._expect_ok('agent can raise a finding', format($$insert into public.findings (organization_id, rule_key, fingerprint, severity, title, detail, source_type, source_label, autonomy) values (%L,'r','f1','critical','t','d','holds','HLD','act')$$, :'org'));

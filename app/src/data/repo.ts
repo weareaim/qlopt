@@ -11,7 +11,7 @@ export interface ListOptions<T> {
   order?: { column: keyof T & string; ascending?: boolean };
 }
 
-/** One storage interface for every module. Demo mode and Supabase implement the same contract. */
+/** One storage interface for every module. Demo mode (DemoRepo) and Postgres (PgRepo) implement the same contract. */
 export interface Repo {
   list<T extends TableName>(table: T, opts?: ListOptions<Tables[T]>): Promise<Tables[T][]>;
   get<T extends TableName>(table: T, id: ID): Promise<Tables[T] | null>;
