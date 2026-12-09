@@ -62,7 +62,7 @@ export function Segmented<T extends string>({
             className={cn(
               "h-9 min-w-16 rounded-[8px] px-3 text-[13.5px] transition-colors disabled:cursor-not-allowed",
               active
-                ? "bg-surface font-medium text-foreground shadow-[0_0_0_1px_var(--hairline-strong)]"
+                ? "bg-surface font-medium text-foreground shadow-[0_0_0_1px_var(--line-strong)]"
                 : "text-muted hover:text-foreground",
               disabled && !active && "opacity-60",
             )}

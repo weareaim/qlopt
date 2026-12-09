@@ -2,13 +2,14 @@ import * as React from "react";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { Outlet, createRootRouteWithContext, HeadContent, Scripts, Link } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
+import faviconUrl from "../assets/favicon.svg?url";
 import { SessionProvider, useSession } from "@/app/session";
 import { AppShell } from "@/components/app/shell";
 import { SignIn } from "@/components/app/sign-in";
 import { Toaster } from "@/components/ui/toaster";
 import { useScheduledAgent } from "@/app/agent-schedule";
 import { APP_NAME } from "@/app/brand";
-import { Wordmark } from "@/components/app/wordmark";
+import { AppIcon } from "@/components/app/wordmark";
 import { Button } from "@/components/ui/button";
 import { tr } from "@/lib/i18n";
 
@@ -17,7 +18,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#f6f7f8" },
+      { name: "theme-color", content: "#F4F8F7" },
       { title: APP_NAME },
       {
         name: "description",
@@ -25,7 +26,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Quality management for food producers, with an agent that checks your records continuously.",
       },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", type: "image/svg+xml", href: faviconUrl },
+      { rel: "apple-touch-icon", href: faviconUrl },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -61,6 +66,10 @@ function RootComponent() {
 
 function Gate() {
   const session = useSession();
+  // Screen readers and hyphenation follow the chosen language.
+  React.useEffect(() => {
+    document.documentElement.lang = session.locale;
+  }, [session.locale]);
   // Keyed on the language, so switching re-renders every screen in the new language.
   let screen: React.ReactNode;
   if (session.status === "loading") screen = <Splash />;
@@ -80,8 +89,9 @@ function SignedIn() {
 
 function Splash() {
   return (
-    <div className="flex min-h-dvh items-center justify-center">
-      <Wordmark className="opacity-60" />
+    <div className="flex min-h-dvh items-center justify-center" aria-busy="true">
+      <AppIcon className="size-12 animate-pulse" />
+      <span className="sr-only">{tr("Loading…")}</span>
     </div>
   );
 }

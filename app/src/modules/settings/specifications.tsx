@@ -10,6 +10,7 @@ import { Field } from "@/components/ui/field";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import { DecimalInput } from "@/components/app/form";
 import { ReadOnlyNote, RowList, TabIntro } from "./parts";
 import { tr } from "@/lib/i18n";
 
@@ -274,16 +275,5 @@ function NumberInput({
   onChange: (v: number | null) => void;
   disabled?: boolean;
 }) {
-  return (
-    <Input
-      id={id}
-      type="number"
-      inputMode="decimal"
-      step="any"
-      disabled={disabled}
-      className="num"
-      value={value === null ? "" : String(value)}
-      onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
-    />
-  );
+  return <DecimalInput id={id} disabled={disabled} className="num" value={value} onValue={onChange} />;
 }

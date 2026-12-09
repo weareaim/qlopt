@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export const controlClass =
-  "w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-[15px] text-foreground placeholder:text-faint transition-colors focus:border-primary focus:outline-none disabled:bg-background disabled:text-muted";
+  "w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-[15px] text-foreground placeholder:text-faint transition-[border-color,box-shadow] hover:border-faint focus:border-primary focus:shadow-[var(--ring)] focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-bad disabled:cursor-not-allowed disabled:border-line disabled:bg-background disabled:text-muted";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => (

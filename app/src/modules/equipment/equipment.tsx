@@ -4,7 +4,7 @@ import { addMonths, format, parseISO } from "date-fns";
 import type { Equipment } from "@/domain/types";
 import { useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, Section, EmptyState, Loading, NotFound } from "@/components/app/page";
+import { Page, PageHeader, Section, EmptyState, Loading, NotFound, PageLoading } from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, Facts, SideBlock } from "@/components/app/detail";
 import { FormFields, FormSheet, validate, type FieldDef, type FormValues } from "@/components/app/form";
@@ -151,7 +151,7 @@ export function EquipmentDetailPage({ id }: { id: string }) {
   const [sheet, setSheet] = React.useState<null | "calibrate" | "edit">(null);
   const e = q.data;
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <PageLoading />;
   if (!e) return <NotFound what={tr("Equipment")} back={{ to: "/equipment", label: tr("Equipment") }} />;
 
   const state = calibrationState(e);

@@ -6,7 +6,7 @@ import type { Complaint, Hold } from "@/domain/types";
 import { ACTION_STATUS, COMPLAINT_STATUS, HOLD_STATUS } from "@/domain/status";
 import { useListOptions, usePeople, useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, Section, EmptyState, Loading, NotFound } from "@/components/app/page";
+import { Page, PageHeader, Section, EmptyState, Loading, NotFound, PageLoading } from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, Facts, SideBlock } from "@/components/app/detail";
 import { FormSheet, type FieldDef } from "@/components/app/form";
@@ -224,7 +224,7 @@ export function ComplaintDetailPage({ id }: { id: string }) {
     }
   }, [c?.id, c?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <PageLoading />;
   if (!c) return <NotFound what={tr("Complaint")} back={{ to: "/complaints", label: tr("Complaints") }} />;
 
   const canEdit = can("records.edit");

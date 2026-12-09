@@ -7,7 +7,16 @@ import type { Hold, LabResult, LabResultValue, LimitParameter, LimitSet } from "
 import { LAB_STATUS } from "@/domain/status";
 import { useListOptions, useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, Section, EmptyState, Loading, NotFound, Panel } from "@/components/app/page";
+import {
+  Page,
+  PageHeader,
+  Section,
+  EmptyState,
+  Loading,
+  NotFound,
+  Panel,
+  PageLoading,
+} from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, Facts, SideBlock } from "@/components/app/detail";
 import { FormSheet, type FieldDef } from "@/components/app/form";
@@ -170,7 +179,7 @@ export function LabPage() {
 }
 
 function Specifications({ sets, loading }: { sets: LimitSet[]; loading: boolean }) {
-  if (loading) return <Loading />;
+  if (loading) return <PageLoading />;
   if (!sets.length)
     return (
       <EmptyState title={tr("No specifications yet")} text={tr("Limit sets are managed in Settings.")} />
@@ -307,7 +316,7 @@ export function LabDetailPage({ id }: { id: string }) {
     if (r) setValues(r.results.map((x) => ({ ...x })));
   }, [r?.id, r?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <PageLoading />;
   if (!r) return <NotFound what={tr("Lab result")} back={{ to: "/lab", label: tr("Lab results") }} />;
 
   const set = (sets.data ?? []).find((s) => s.id === r.limit_set_id) ?? null;
@@ -513,7 +522,9 @@ export function LabDetailPage({ id }: { id: string }) {
         open={acting}
         onOpenChange={setActing}
         initial={{
-          title: `${tr("Investigate out of specification result for {product}", { product: r.product })}. `+`${r.number}${r.batch ? tr(", batch {batch}", { batch: r.batch }) : ""}: ${tr("{parameters} out of specification.", { parameters: failedNames.join(", ") })}`,
+          title:
+            `${tr("Investigate out of specification result for {product}", { product: r.product })}. ` +
+            `${r.number}${r.batch ? tr(", batch {batch}", { batch: r.batch }) : ""}: ${tr("{parameters} out of specification.", { parameters: failedNames.join(", ") })}`,
           source_type: "lab_results",
           source_id: r.id,
           source_label: r.number,

@@ -1,5 +1,5 @@
 import type { AgentRuleSetting, Finding } from "@/domain/types";
-import { RULES, T, setAgentLocale, type Candidate, type Effect, type Snapshot } from "./rules";
+import { RULES, T, fmtDate, setAgentLocale, type Candidate, type Effect, type Snapshot } from "./rules";
 
 export interface PlannedFinding {
   candidate: Candidate;
@@ -73,7 +73,7 @@ export function describeEffect(effect: Effect): string {
     case "create_task":
       return T('Scheduled "{title}" for {date}', {
         title: effect.fields.title,
-        date: effect.fields.due_date,
+        date: fmtDate(effect.fields.due_date as string | null | undefined),
       });
     case "create_action":
       return T("Opened a draft action: {title}", { title: effect.fields.title });
