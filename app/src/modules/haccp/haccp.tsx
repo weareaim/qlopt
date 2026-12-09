@@ -6,7 +6,16 @@ import type { ControlPoint, ControlType, Hold, Measurement } from "@/domain/type
 import { DEFAULT_ROLES } from "@/domain/permissions";
 import { useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, Section, EmptyState, Loading, NotFound, Panel } from "@/components/app/page";
+import {
+  Page,
+  PageHeader,
+  Section,
+  EmptyState,
+  Loading,
+  NotFound,
+  Panel,
+  PageLoading,
+} from "@/components/app/page";
 import { AuditTrail, DetailLayout, Facts, SideBlock } from "@/components/app/detail";
 import { FormSheet, type FieldDef } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
@@ -330,7 +339,7 @@ export function ControlPointPage({ id }: { id: string }) {
   const [recording, setRecording] = React.useState(false);
   const cp = q.data;
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <PageLoading />;
   if (!cp) return <NotFound what={tr("Control point")} back={{ to: "/haccp", label: "HACCP" }} />;
 
   const since = Date.now() - 7 * 86_400_000;
@@ -589,23 +598,28 @@ function RecordSheet({
           }}
         >
           <Field label={tr("Batch")} required htmlFor="m-batch">
-            <Input id="m-batch" value={v.batch} onChange={set("batch")} placeholder={`${tr("e.g.")} B-1104-01`} />
+            <Input
+              id="m-batch"
+              value={v.batch}
+              onChange={set("batch")}
+              placeholder={`${tr("e.g.")} B-1104-01`}
+            />
           </Field>
           <Field label={tr("Product")} htmlFor="m-product">
             <Input id="m-product" value={v.product} onChange={set("product")} />
           </Field>
           {numeric ? (
             <Field
-              label={`Value${cp.unit ? ` (${cp.unit})` : ""}`}
+              label={cp.unit ? tr("Value ({unit})", { unit: cp.unit }) : tr("Value")}
               required
               htmlFor="m-value"
               className="sm:col-span-2"
             >
               <Input
                 id="m-value"
-                type="number"
+                type="text"
                 inputMode="decimal"
-                step="any"
+                autoComplete="off"
                 value={v.value}
                 onChange={set("value")}
                 className="num"

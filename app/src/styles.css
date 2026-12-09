@@ -1,54 +1,58 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/sora";
 
-/* Verity design tokens.
-   Modern and crisp: cool neutrals, near-black ink, one deep teal accent.
-   Status colours carry meaning only. */
+/* Qlopt design tokens (huisstijl november 2026).
+   Petrol carries the brand. Amber only in the dot of the wordmark.
+   Status colours carry meaning only. Every text colour meets WCAG AA on mint and white. */
 :root {
-  --porcelain: #f6f7f8;
+  --mint: #f4f8f7;
   --paper: #ffffff;
-  --ink: #0c1214;
-  --stone: #5d6670;
-  --mist: #98a0a8;
-  --hairline: #e5e7ea;
-  --hairline-strong: #d3d7dc;
-  --spruce: #0b5d50;
-  --spruce-hover: #084a40;
-  --spruce-tint: #e6f2ef;
-  --sage: #18794e;
-  --sage-tint: #e5f4ec;
-  --ochre: #a96a00;
-  --ochre-tint: #fbf0dc;
-  --bordeaux: #c22d26;
-  --bordeaux-tint: #fbe8e6;
+  --ink: #14292b;
+  --ink-muted: #4a5a5e;
+  --ink-faint: #647477;
+  --line: #d5e2e0;
+  --line-strong: #bfd1ce;
+  --petrol: #0e5a61;
+  --petrol-strong: #0a454b;
+  --petrol-soft: #e3efee;
+  --amber: #e98a3c;
+  --amber-on-dark: #f0a35f;
+  --success: #27704a;
+  --success-soft: #e5f1ea;
+  --warning: #9a5212;
+  --warning-soft: #fbefe2;
+  --danger: #b3261e;
+  --danger-soft: #fbe9e7;
 
-  --radius-control: 8px;
-  --radius-panel: 12px;
+  --radius-control: 10px;
+  --radius-panel: 16px;
   --tabbar-h: 64px;
+  --ring: 0 0 0 3px rgb(14 90 97 / 0.18);
 }
 
 @theme inline {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Inter Variable", Inter, "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Sora Variable", Sora, "Segoe UI", system-ui, sans-serif;
 
-  --color-background: var(--porcelain);
+  --color-background: var(--mint);
   --color-surface: var(--paper);
   --color-foreground: var(--ink);
-  --color-muted: var(--stone);
-  --color-faint: var(--mist);
-  --color-line: var(--hairline);
-  --color-line-strong: var(--hairline-strong);
-  --color-primary: var(--spruce);
-  --color-primary-hover: var(--spruce-hover);
-  --color-primary-tint: var(--spruce-tint);
-  --color-good: var(--sage);
-  --color-good-tint: var(--sage-tint);
-  --color-warn: var(--ochre);
-  --color-warn-tint: var(--ochre-tint);
-  --color-bad: var(--bordeaux);
-  --color-bad-tint: var(--bordeaux-tint);
+  --color-muted: var(--ink-muted);
+  --color-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--petrol);
+  --color-primary-hover: var(--petrol-strong);
+  --color-primary-tint: var(--petrol-soft);
+  --color-accent: var(--amber);
+  --color-good: var(--success);
+  --color-good-tint: var(--success-soft);
+  --color-warn: var(--warning);
+  --color-warn-tint: var(--warning-soft);
+  --color-bad: var(--danger);
+  --color-bad-tint: var(--danger-soft);
 
   --radius-control: var(--radius-control);
   --radius-panel: var(--radius-panel);
@@ -56,26 +60,31 @@
 
 @layer base {
   * {
-    border-color: var(--hairline);
+    border-color: var(--line);
   }
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
   }
   body {
-    background: var(--porcelain);
+    background: var(--mint);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 14.5px;
+    font-size: 15px;
     line-height: 1.5;
-    letter-spacing: -0.006em;
+    font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
   }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
   ::selection {
-    background: var(--spruce-tint);
+    background: var(--petrol-soft);
   }
   :focus-visible {
-    outline: 2px solid var(--spruce);
+    outline: 2px solid var(--petrol);
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -86,31 +95,65 @@
     font: inherit;
     color: inherit;
   }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 
 @layer components {
+  /* Sora for page titles and big numbers only. */
   .font-display {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    letter-spacing: -0.035em;
-    line-height: 1.05;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
   }
-  .font-mono {
-    font-family: var(--font-mono);
+  /* Sora SemiBold for section headings. */
+  .font-heading {
+    font-family: var(--font-heading);
+    font-weight: 600;
     letter-spacing: -0.01em;
   }
-  /* Subtle grid for brand panels. */
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px);
-    background-size: 32px 32px;
+  /* Codes and references: Inter with tabular figures, no monospace (huisstijl). */
+  .font-mono {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
   }
   .num {
     font-variant-numeric: tabular-nums;
   }
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* Edge fade for sideways scrolling rows, so cut-off chips read as "more to the right". */
+  .scroll-fade-x {
+    mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
+  }
+  @media (min-width: 768px) {
+    .scroll-fade-x {
+      mask-image: none;
+    }
+  }
+  /* Fade at the bottom of a scrolling column, so hidden items read as "scroll for more". */
+  .scroll-fade-y {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent 100%);
+  }
+  .skeleton {
+    background: linear-gradient(90deg, var(--petrol-soft) 0%, #eef5f4 50%, var(--petrol-soft) 100%);
+    background-size: 200% 100%;
+    animation: skeleton 1.4s ease-in-out infinite;
+    border-radius: 6px;
+  }
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
   }
 }
 
@@ -137,6 +180,10 @@
 }
 
 /* Word documents rendered in the app */
+.word-view h1,
+.word-view h2 {
+  font-family: var(--font-heading);
+}
 .word-view h1 {
   font-size: 22px;
   font-weight: 600;
@@ -174,7 +221,7 @@
 }
 .word-view td,
 .word-view th {
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--line);
   padding: 6px 8px;
   vertical-align: top;
 }
@@ -183,6 +230,6 @@
   height: auto;
 }
 .word-view a {
-  color: var(--spruce);
+  color: var(--petrol);
   text-decoration: underline;
 }

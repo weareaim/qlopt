@@ -6,7 +6,7 @@ import type { Delivery, Supplier } from "@/domain/types";
 import { SUPPLIER_STATUS } from "@/domain/status";
 import { useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, Section, EmptyState, Loading, NotFound } from "@/components/app/page";
+import { Page, PageHeader, Section, EmptyState, Loading, NotFound, PageLoading } from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, Facts, SideBlock } from "@/components/app/detail";
 import { FormFields, validate, type FieldDef, type FormValues } from "@/components/app/form";
@@ -319,7 +319,7 @@ export function DeliveryDetailPage({ id }: { id: string }) {
   const [sheet, setSheet] = React.useState<null | "hold" | "reject">(null);
   const [creatingAction, setCreatingAction] = React.useState(false);
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <PageLoading />;
   if (!d) return <NotFound what={tr("Delivery")} back={{ to: "/goods-in", label: tr("Goods in") }} />;
 
   const supplier = supplierQ.data;

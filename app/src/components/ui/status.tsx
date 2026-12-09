@@ -10,7 +10,7 @@ const dot: Record<Tone, string> = {
   primary: "bg-primary",
 };
 const pill: Record<Tone, string> = {
-  neutral: "bg-black/[0.04] text-muted",
+  neutral: "bg-[#e9efee] text-muted",
   good: "bg-good-tint text-good",
   warn: "bg-warn-tint text-warn",
   bad: "bg-bad-tint text-bad",
@@ -35,7 +35,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1.5 rounded-[6px] px-2 text-[12px] font-medium whitespace-nowrap",
+        "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold whitespace-nowrap",
         pill[tone],
         className,
       )}

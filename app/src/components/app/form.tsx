@@ -4,7 +4,8 @@ import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { tr } from "@/lib/i18n";
+import { toast } from "sonner";
+import { getLocale, tr } from "@/lib/i18n";
 
 export type FieldDef =
   | {
@@ -67,7 +68,8 @@ export function FormFields({
         const id = `f-${f.name}`;
         const v = values[f.name];
         const wide = f.wide || f.type === "textarea" || f.type === "switch";
-        const common = { id, name: f.name };
+        const invalid = errors?.[f.name] ? true : undefined;
+        const common = { id, name: f.name, "aria-invalid": invalid };
         let control: React.ReactNode;
         switch (f.type) {
           case "textarea":
@@ -108,13 +110,10 @@ export function FormFields({
             );
           case "number":
             control = (
-              <Input
+              <DecimalInput
                 {...common}
-                type="number"
-                inputMode="decimal"
-                step={f.step ?? "any"}
-                value={v === null || v === undefined ? "" : String(v)}
-                onChange={(e) => onChange(f.name, e.target.value === "" ? null : Number(e.target.value))}
+                value={typeof v === "number" ? v : null}
+                onValue={(n) => onChange(f.name, n)}
               />
             );
             break;
@@ -158,6 +157,62 @@ export function FormFields({
       })}
     </div>
   );
+}
+
+/** Parses "4,5", "4.5" and " -1,25 " alike. Returns NaN for anything that is not a number. */
+export function parseDecimal(text: string): number {
+  const t = text.trim().replace(/\s/g, "").replace(",", ".");
+  return t === "" || !/^[-+]?(\d+\.?\d*|\.\d+)$/.test(t) ? Number.NaN : Number(t);
+}
+
+/**
+ * Number field that accepts a decimal comma as well as a point (4,5 °C).
+ * Keeps what you typed while you type; reports a number, or null when empty.
+ */
+export function DecimalInput({
+  value,
+  onValue,
+  ...props
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type"> & {
+  value: number | null;
+  onValue: (n: number | null) => void;
+}) {
+  const show = (n: number | null) =>
+    n === null ? "" : getDecimalSeparator() === "," ? String(n).replace(".", ",") : String(n);
+  const [text, setText] = React.useState(show(value));
+  React.useEffect(() => {
+    // Only overwrite the text when the value changed from outside this field.
+    const parsed = parseDecimal(text);
+    if (value === null ? text.trim() !== "" && !Number.isNaN(parsed) : parsed !== value) setText(show(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  const bad = text.trim() !== "" && Number.isNaN(parseDecimal(text));
+  return (
+    <Input
+      {...props}
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      value={text}
+      aria-invalid={bad || props["aria-invalid"] ? true : undefined}
+      onChange={(e) => {
+        setText(e.target.value);
+        const n = parseDecimal(e.target.value);
+        onValue(e.target.value.trim() === "" ? null : Number.isNaN(n) ? null : n);
+      }}
+    />
+  );
+}
+
+function getDecimalSeparator() {
+  return getLocale() === "nl" ? "," : ".";
+}
+
+/** Moves focus to the first field with an error, so keyboard and screen reader users land on it. */
+export function focusFirstError(errors: Record<string, string>) {
+  const first = Object.keys(errors)[0];
+  if (!first) return;
+  requestAnimationFrame(() => document.getElementById(`f-${first}`)?.focus());
 }
 
 export function validate(fields: FieldDef[], values: FormValues) {
@@ -213,11 +268,18 @@ export function FormSheet({
   const submit = async () => {
     const e = validate(fields, values);
     setErrors(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) {
+      focusFirstError(e);
+      return;
+    }
     setBusy(true);
     try {
       await onSubmit(values);
       onOpenChange(false);
+    } catch (err) {
+      toast.error(
+        tr("Could not save. {reason}", { reason: err instanceof Error ? err.message : String(err) }),
+      );
     } finally {
       setBusy(false);
     }
@@ -249,13 +311,19 @@ export function FormSheet({
         <FormFields
           fields={fields}
           values={values}
-          onChange={(n, v) =>
+          onChange={(n, v) => {
+            if (errors[n])
+              setErrors((prev) => {
+                const rest = { ...prev };
+                delete rest[n];
+                return rest;
+              });
             setValues((p) => {
               const next = { ...p, [n]: v };
               const extra = derive?.(next, n);
               return extra ? { ...next, ...extra } : next;
-            })
-          }
+            });
+          }}
           errors={errors}
         />
         {typeof children === "function" ? children(values) : children}

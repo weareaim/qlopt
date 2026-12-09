@@ -12,7 +12,7 @@ export function DropdownContent({ className, ...props }: React.ComponentProps<ty
         sideOffset={6}
         align="end"
         className={cn(
-          "z-50 min-w-48 rounded-[12px] border border-line bg-surface p-1 shadow-[0_8px_24px_rgba(22,32,29,0.08)] data-[state=open]:animate-in data-[state=open]:fade-in-0",
+          "z-50 min-w-48 rounded-[var(--radius-control)] border border-line bg-surface p-1 shadow-[0_8px_24px_rgba(20,41,43,0.10)] data-[state=open]:animate-in data-[state=open]:fade-in-0",
           className,
         )}
         {...props}

@@ -19,7 +19,7 @@ export function Facts({
     <dl className={cn("grid grid-cols-1 gap-x-10 gap-y-4 sm:grid-cols-2", className)}>
       {items.map((it) => (
         <div key={it.label} className={cn("min-w-0", it.wide && "sm:col-span-2")}>
-          <dt className="text-[13px] text-muted">{it.label}</dt>
+          <dt className="text-[13px] font-medium text-muted">{it.label}</dt>
           <dd className="mt-0.5 whitespace-pre-line break-words text-[15px]">{it.value ?? "-"}</dd>
         </div>
       ))}
@@ -40,7 +40,7 @@ export function DetailLayout({ main, side }: { main: React.ReactNode; side: Reac
 export function SideBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-5">
-      <h3 className="mb-3 text-[13px] text-muted">{title}</h3>
+      <h3 className="font-heading mb-3 text-[14.5px] text-foreground">{title}</h3>
       {children}
     </div>
   );
@@ -130,7 +130,9 @@ export function AuditTrail({ table, id }: { table: TableName; id: string }) {
           <span
             className={cn(
               "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full",
-              e.actor_kind === "agent" ? "bg-primary-tint text-primary" : "bg-background text-muted",
+              e.actor_kind === "agent"
+                ? "bg-primary-tint text-primary"
+                : "bg-background text-muted ring-1 ring-line",
             )}
           >
             {e.actor_kind === "agent" ? <Bot className="size-3.5" /> : <UserRound className="size-3.5" />}

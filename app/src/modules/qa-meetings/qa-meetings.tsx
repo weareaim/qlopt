@@ -6,7 +6,7 @@ import type { Action, QaMeeting } from "@/domain/types";
 import { ACTION_STATUS } from "@/domain/status";
 import { usePeople, useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, EmptyState, Loading, NotFound } from "@/components/app/page";
+import { Page, PageHeader, EmptyState, Loading, NotFound, PageLoading } from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, SideBlock } from "@/components/app/detail";
 import { Button } from "@/components/ui/button";
@@ -18,46 +18,77 @@ import { formatDate, formatDateTime, today } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 
 type TextKey =
-  | "opening"
-  | "action_items"
-  | "complaints"
-  | "maintenance"
-  | "analyses"
-  | "development"
-  | "ccp"
-  | "other";
+  "opening" | "action_items" | "complaints" | "maintenance" | "analyses" | "development" | "ccp" | "other";
 
 const SECTIONS: { key: TextKey; label: () => string; hint: () => string }[] = [
-  { key: "opening", label: () => tr("Opening and approval"), hint: () => tr("Minutes of the previous meeting approved, nothing special at the opening") },
-  { key: "action_items", label: () => tr("Action items"), hint: () => tr("Which action items were reviewed, which open action items were discussed, etc.") },
-  { key: "complaints", label: () => tr("VSR / Complaints"), hint: () => tr("Were there complaints, were VSRs closed, etc.") },
-  { key: "maintenance", label: () => tr("System maintenance"), hint: () => tr("Points of note from system maintenance (internal / external audits / hygiene rounds / pests / etc.)") },
-  { key: "analyses", label: () => tr("Analyses"), hint: () => tr("How were the results, points of note, etc.") },
-  { key: "development", label: () => tr("Product/process development"), hint: () => tr("Which projects are running (always include validation)? Are there changes in processes / instructions / procedures worth discussing?") },
-  { key: "ccp", label: () => tr("CCP control"), hint: () => tr("Are there points of note or deviations regarding CCPs?") },
+  {
+    key: "opening",
+    label: () => tr("Opening and approval"),
+    hint: () => tr("Minutes of the previous meeting approved, nothing special at the opening"),
+  },
+  {
+    key: "action_items",
+    label: () => tr("Action items"),
+    hint: () => tr("Which action items were reviewed, which open action items were discussed, etc."),
+  },
+  {
+    key: "complaints",
+    label: () => tr("VSR / Complaints"),
+    hint: () => tr("Were there complaints, were VSRs closed, etc."),
+  },
+  {
+    key: "maintenance",
+    label: () => tr("System maintenance"),
+    hint: () =>
+      tr(
+        "Points of note from system maintenance (internal / external audits / hygiene rounds / pests / etc.)",
+      ),
+  },
+  {
+    key: "analyses",
+    label: () => tr("Analyses"),
+    hint: () => tr("How were the results, points of note, etc."),
+  },
+  {
+    key: "development",
+    label: () => tr("Product/process development"),
+    hint: () =>
+      tr(
+        "Which projects are running (always include validation)? Are there changes in processes / instructions / procedures worth discussing?",
+      ),
+  },
+  {
+    key: "ccp",
+    label: () => tr("CCP control"),
+    hint: () => tr("Are there points of note or deviations regarding CCPs?"),
+  },
   { key: "other", label: () => tr("Any other business"), hint: () => tr("Per person") },
 ];
 
 const MEETING_STATUS = {
-  draft: { get label() { return tr("Draft"); }, tone: "primary" as const },
-  archived: { get label() { return tr("Archived"); }, tone: "good" as const },
+  draft: {
+    get label() {
+      return tr("Draft");
+    },
+    tone: "primary" as const,
+  },
+  archived: {
+    get label() {
+      return tr("Archived");
+    },
+    tone: "good" as const,
+  },
 };
 
 /** Summary of actions created since the previous meeting (or the last 3 months). */
-export function summarizeActions(
-  actions: Action[],
-  since: string,
-  nameOf: (id: string | null) => string,
-) {
+export function summarizeActions(actions: Action[], since: string, nameOf: (id: string | null) => string) {
   const list = actions
     .filter((a) => a.created_at.slice(0, 10) >= since)
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
   if (!list.length) return tr("No new actions since {date}.", { date: formatDate(since) });
   return [
     tr("Actions created since {date}:", { date: formatDate(since) }),
-    ...list.map(
-      (a) => `- ${a.number} ${a.title} (${ACTION_STATUS[a.status].label}, ${nameOf(a.owner_id)})`,
-    ),
+    ...list.map((a) => `- ${a.number} ${a.title} (${ACTION_STATUS[a.status].label}, ${nameOf(a.owner_id)})`),
   ].join("\n");
 }
 
@@ -149,9 +180,8 @@ export function QaMeetingDetailPage({ id }: { id: string }) {
     if (m) setDraft(m);
   }, [m?.id, m?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (q.isLoading) return <Loading />;
-  if (!m)
-    return <NotFound what={tr("Meeting")} back={{ to: "/qa-meetings", label: tr("QA/MT meeting") }} />;
+  if (q.isLoading) return <PageLoading />;
+  if (!m) return <NotFound what={tr("Meeting")} back={{ to: "/qa-meetings", label: tr("QA/MT meeting") }} />;
 
   const editable = m.status === "draft" && can("records.edit");
   const save = async (archive: boolean) => {

@@ -28,10 +28,10 @@ export function LanguageSwitch({ className, inverted = false }: { className?: st
               "rounded-[6px] px-3 text-[13px] transition-colors",
               inverted
                 ? on
-                  ? "bg-white font-medium text-foreground"
-                  : "text-white/70 hover:text-white"
+                  ? "bg-white font-medium text-primary"
+                  : "text-white/75 hover:text-white"
                 : on
-                  ? "bg-foreground font-medium text-white"
+                  ? "bg-primary font-medium text-white"
                   : "text-muted hover:text-foreground",
             )}
           >

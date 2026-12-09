@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { SystemMaintenance } from "@/domain/types";
 import { useListOptions, useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, EmptyState, Loading, NotFound } from "@/components/app/page";
+import { Page, PageHeader, EmptyState, Loading, NotFound, PageLoading } from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, Facts, SideBlock } from "@/components/app/detail";
 import { FormFields, validate, type FieldDef, type FormValues } from "@/components/app/form";
@@ -22,7 +22,13 @@ function useFields(): FieldDef[] {
   const types = useListOptions("maintenance_type");
   return [
     { name: "performed_on", label: tr("Date"), type: "date", required: true },
-    { name: "maintenance_type", label: tr("Type of maintenance"), type: "select", options: types, required: true },
+    {
+      name: "maintenance_type",
+      label: tr("Type of maintenance"),
+      type: "select",
+      options: types,
+      required: true,
+    },
     { name: "note", label: tr("Notes"), type: "textarea" },
   ];
 }
@@ -35,10 +41,7 @@ export function MaintenancePage() {
   const filtered = useFilteredRows(
     rows.data ?? [],
     query,
-    React.useCallback(
-      (r: SystemMaintenance) => `${r.number} ${tr(r.maintenance_type)} ${r.note ?? ""}`,
-      [],
-    ),
+    React.useCallback((r: SystemMaintenance) => `${r.number} ${tr(r.maintenance_type)} ${r.note ?? ""}`, []),
   );
   return (
     <Page>
@@ -71,7 +74,9 @@ export function MaintenancePage() {
               meta={r.note ?? undefined}
               trailing={
                 <span className="inline-flex items-center gap-2">
-                  {r.attachment_path ? <Paperclip className="size-3.5" aria-label={tr("Attachment")} /> : null}
+                  {r.attachment_path ? (
+                    <Paperclip className="size-3.5" aria-label={tr("Attachment")} />
+                  ) : null}
                   {formatDate(r.performed_on)}
                 </span>
               }
@@ -188,12 +193,10 @@ export function MaintenanceDetailPage({ id }: { id: string }) {
   const { update } = useTable("system_maintenance");
   const [busy, setBusy] = React.useState(false);
   const [creatingAction, setCreatingAction] = React.useState(false);
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <PageLoading />;
   const r = q.data;
   if (!r)
-    return (
-      <NotFound what={tr("Record")} back={{ to: "/maintenance", label: tr("System maintenance") }} />
-    );
+    return <NotFound what={tr("Record")} back={{ to: "/maintenance", label: tr("System maintenance") }} />;
 
   const attach = async (file: File | undefined) => {
     if (!file) return;

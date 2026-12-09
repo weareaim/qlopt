@@ -96,7 +96,7 @@ export function SettingsPage() {
 
   return (
     <Page>
-      <PageHeader title={tr("Settings")} description={tr("How Verity is set up for your organisation.")} />
+      <PageHeader title={tr("Settings")} description={tr("How Qlopt is set up for your organisation.")} />
       <Tabs value={tab} onValueChange={change}>
         <TabsList ref={listRef} className="-mx-4 px-4 md:mx-0 md:px-0">
           {TABS.map((t) => (

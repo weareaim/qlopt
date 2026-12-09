@@ -6,7 +6,7 @@ import type { Hold, HoldStatus } from "@/domain/types";
 import { ACTION_STATUS, HOLD_STATUS } from "@/domain/status";
 import { useListOptions, usePeople, useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, Section, EmptyState, Loading, NotFound } from "@/components/app/page";
+import { Page, PageHeader, Section, EmptyState, Loading, NotFound, PageLoading } from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, Facts, SideBlock, SourceLink } from "@/components/app/detail";
 import { FormSheet, type FieldDef } from "@/components/app/form";
@@ -257,7 +257,7 @@ export function HoldDetailPage({ id }: { id: string }) {
   const [creatingAction, setCreatingAction] = React.useState(false);
   const h = q.data;
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <PageLoading />;
   if (!h) return <NotFound what={tr("Hold")} back={{ to: "/holds", label: tr("Holds") }} />;
 
   const open = h.status === "on_hold" || h.status === "under_review";

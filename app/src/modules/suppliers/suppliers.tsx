@@ -7,7 +7,7 @@ import type { Certificate, Supplier, SupplierStatus } from "@/domain/types";
 import { COMPLAINT_STATUS, SUPPLIER_STATUS } from "@/domain/status";
 import { useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, Section, EmptyState, Loading, NotFound } from "@/components/app/page";
+import { Page, PageHeader, Section, EmptyState, Loading, NotFound, PageLoading } from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, Facts, SideBlock } from "@/components/app/detail";
 import { FormSheet, type FieldDef } from "@/components/app/form";
@@ -227,7 +227,7 @@ export function SupplierDetailPage({ id }: { id: string }) {
   const [creatingAction, setCreatingAction] = React.useState(false);
   const s = q.data;
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <PageLoading />;
   if (!s) return <NotFound what={tr("Supplier")} back={{ to: "/suppliers", label: tr("Suppliers") }} />;
 
   const category = scoreCategory(s.score);
