@@ -97,11 +97,13 @@ strong { font-weight: 600; }
 .nav-links a[aria-current="page"] { border-bottom-color: var(--blue); }
 .nav-cta { display: flex; gap: .6rem; align-items: center; }
 .nav-cta .btn { padding: .6rem 1rem; font-size: .95rem; }
+.nav-links .nav-login { display: none; }
 .menu-toggle { display: none; font: 600 1rem var(--font); color: var(--blue); background: none; border: 2px solid var(--blue); border-radius: 10px; padding: .45rem .9rem; cursor: pointer; }
 @media (max-width: 960px) {
   .menu-toggle { display: inline-block; }
   .nav-links, .nav-cta .btn--line { display: none; }
   .nav-links.open { display: flex; flex-direction: column; gap: 0; position: absolute; top: 72px; left: 0; right: 0; background: var(--white); padding: .5rem var(--pad) 1.25rem; border-bottom: 1px solid var(--line); }
+  .nav-links .nav-login { display: block; }
   .nav-links.open a { display: block; padding: .85rem 0; font-size: 1.2rem; border-bottom: 1px solid var(--rvs); }
 }
 @media (max-width: 460px) { .nav-cta .btn { display: none; } }
