@@ -9,7 +9,7 @@ const MIN_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
  * In demo mode the agent runs in the browser: on sign-in, and then hourly while the app is open.
- * With Supabase it runs server-side on a schedule (/api/agent/run), so nothing happens here.
+ * Live, it runs on the server every hour (src/server/scheduler.ts), so nothing happens here.
  */
 export function useScheduledAgent() {
   const { repo, demo, organization } = useReadySession();

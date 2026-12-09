@@ -23,32 +23,48 @@ Working title; the product name lives in `src/app/brand.ts`.
 
 ```bash
 bun install
-bun run dev          # http://localhost:5173, demo mode when no Supabase is configured
+bun run dev          # http://localhost:8080, needs DATABASE_URL (or use the demo build)
 bun run test         # agent and lab evaluation tests
 bun run typecheck
-bun run build        # production build (Lovable / Cloudflare via nitro)
+bun run build        # Node server in .output/ (Cubli), start with: bun run start
 bun run build:demo   # static demo in dist/client (sample data, runs on any static host)
 ```
 
 ### Demo mode
 
-Without `VITE_SUPABASE_URL` the app runs entirely in the browser with Northfield Foods, a fictional
-producer of chilled soups and sauces. Choose a person at sign-in to see each role. Data stays in
-localStorage; reset it from the account menu.
+The demo build (`build:demo`, `VITE_DEMO=1`) runs entirely in the browser with Northfield Foods, a
+fictional producer of chilled soups and sauces. Choose a person at sign-in to see each role. Data
+stays in localStorage; reset it from the account menu.
 
-### Supabase mode
+### Live mode (Postgres)
 
-1. Apply `supabase/migrations/*` (Lovable Cloud does this when the files are in the repository).
-2. Public configuration lives in `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`). Server secrets:
-   `SERVICE_ROLE_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) and `AGENT_CRON_SECRET` (32+ characters).
-3. The first user chooses "Create an account" on the sign-in screen, then sets up the organisation
-   (this calls `bootstrap_organization`); they become admin.
-4. Schedule the agent: store the secret in Vault and call `schedule_quality_agent('https://your-app')`
-   (see `supabase/migrations/20261104000100_agent_schedule.sql`).
+One Node server and one Postgres database. Environment:
 
-Database behaviour is tested with `supabase/tests.sql` on a plain Postgres with
-`supabase/test-auth-stub.sql` (28 checks: permissions, four eyes, tenant isolation, no anonymous
-access, agent limits, audit trail).
+| Variable | |
+|---|---|
+| `DATABASE_URL` | Postgres; Cubli sets it when the database is connected |
+| `AGENT_CRON_SECRET` | optional, 32+ characters: opens `POST /api/agent/run` for an extra run from outside |
+| `AGENT_SCHEDULE=off` | optional: no hourly agent on this server |
+| `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD` | optional, one time: password for an existing login that has none |
+| `IMPORT_DATA` | optional, one time: gzip+base64 JSON export, imported into an empty database |
+
+- At start the server applies `db/migrations/*.sql` (once each, recorded in `schema_migrations`)
+  and runs the quality agent every hour at minute 7 (`src/server/scheduler.ts`).
+- Every user request runs in a transaction as role `authenticated` with the user's id in
+  `request.jwt.claim.sub`, so the row level security policies and workflow triggers decide what is
+  allowed (`src/server/db.ts`). The agent runs as the database owner, marked as service role.
+- Sign-in: email and password (scrypt), session in an httpOnly cookie (`src/server/auth.ts`).
+  Accounts are created by an administrator in Settings, People.
+- Files (documents, attachments) are stored in the table `files`, read and written through
+  `/api/files` with the same access rules.
+
+Database behaviour is tested with `db/tests.sql` on an empty Postgres (29 checks: permissions,
+four eyes, tenant isolation, no anonymous access, agent limits, audit trail):
+
+```bash
+for f in db/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -f "$f" "$DATABASE_URL"; done
+psql -f db/tests.sql "$DATABASE_URL" && psql -c "select * from _results where not ok" "$DATABASE_URL"
+```
 
 ## Structure
 
@@ -57,11 +73,12 @@ src/
   agent/        rules (pure functions), engine (planning), run (executor), lab evaluation, tests
   app/          session, data hooks, navigation, brand, agent scheduling
   components/   ui primitives and app building blocks (page, records, detail, form, shell)
-  data/         repository interface, demo store and seed, Supabase implementation
+  data/         repository interface, demo store and seed, Postgres repo and server functions
   domain/       types, permissions, status labels
   modules/      one folder per module
   routes/       file routes; each only renders a module component
-supabase/       migrations and database tests
+  server/       database, sign-in, migrations, hourly agent (server only)
+db/             migrations and database tests
 ```
 
 See `BUILD_GUIDE.md` for design and code conventions.

@@ -5,7 +5,7 @@ import { isDemoMode } from "@/lib/mode";
 import type { Actor, Repo } from "@/data/repo";
 import { DemoRepo, getDemoRepo } from "@/data/demo-repo";
 import { DEFAULT_ROLES } from "@/domain/permissions";
-import { browserLocale, rememberLocale, setLocale, storedLocale, type Locale } from "@/lib/i18n";
+import { browserLocale, rememberLocale, setLocale, storedLocale, tr, type Locale } from "@/lib/i18n";
 
 interface SessionState {
   status: "loading" | "signed_out" | "needs_organization" | "ready";
@@ -110,9 +110,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setState({ status: ctx.me ? "ready" : "signed_out", demo, repo, ...ctx });
       return;
     }
-    const { supabase } = await import("@/integrations/supabase/client");
-    const { data } = await supabase.auth.getSession();
-    const uid = data.session?.user.id;
+    const { getSessionInfo } = await import("@/data/server-fns");
+    const { user, person } = await getSessionInfo();
+    const uid = user?.id;
     if (!uid) {
       setState({
         status: "signed_out",
@@ -125,8 +125,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       });
       return;
     }
-    // Membership decides the organisation; RLS limits every query to it.
-    const { data: person } = await supabase.from("people").select("*").eq("user_id", uid).maybeSingle();
+    // Membership decides the organisation; row level security limits every query to it.
     if (!person) {
       // Signed in, but not an active member of any organisation: no access until an administrator adds them.
       setState({
@@ -140,8 +139,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       });
       return;
     }
-    const { SupabaseRepo } = await import("@/data/supabase-repo");
-    const repo = new SupabaseRepo(person.organization_id);
+    const { PgRepo } = await import("@/data/pg-repo");
+    const repo = new PgRepo(person.organization_id);
     const ctx = await loadContext(repo, (p) => p.user_id === uid);
     setState({ status: "ready", demo, repo, ...ctx });
   }, [demo]);
@@ -176,9 +175,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             return;
           }
         } else {
-          const { supabase } = await import("@/integrations/supabase/client");
-          const { error } = await supabase.rpc("set_my_locale", { new_locale: l });
-          if (error) return;
+          const { setMyLocale } = await import("@/data/server-fns");
+          try {
+            await setMyLocale({ data: { locale: l } });
+          } catch {
+            return;
+          }
         }
         setState((s) => (s.me ? { ...s, me: { ...s.me, locale: l } } : s));
       },
@@ -194,9 +196,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         await boot();
       },
       signInWithPassword: async (email, password) => {
-        const { supabase } = await import("@/integrations/supabase/client");
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) return error.message;
+        const { signIn } = await import("@/data/server-fns");
+        const { error } = await signIn({ data: { email, password } });
+        if (error) return tr(error);
         await boot();
         return null;
       },
@@ -208,8 +210,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             /* ignore */
           }
         } else {
-          const { supabase } = await import("@/integrations/supabase/client");
-          await supabase.auth.signOut();
+          const { signOut } = await import("@/data/server-fns");
+          await signOut();
         }
         queryClient.clear();
         await boot();

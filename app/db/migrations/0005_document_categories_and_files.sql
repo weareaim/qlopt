@@ -131,21 +131,5 @@ end $$;
 revoke execute on function public.track_authors(), public.protect_document_versions() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
--- Storage: one private bucket, a folder per organisation (<organisation id>/<document id>/...)
+-- Files are stored in public.files (see 0010_files.sql).
 -- ---------------------------------------------------------------------------
-insert into storage.buckets (id, name, public, file_size_limit)
-values ('documents', 'documents', false, 26214400)
-on conflict (id) do nothing;
-
--- The organisation a storage path belongs to (its first folder), or null when it is not an id.
-create or replace function public.storage_org(path text)
-returns uuid language sql immutable set search_path = public as $$
-  select case when split_part(path, '/', 1) ~ '^[0-9a-fA-F-]{36}$' then split_part(path, '/', 1)::uuid end;
-$$;
-grant execute on function public.storage_org(text) to authenticated;
-
-create policy documents_read on storage.objects for select to authenticated
-  using (bucket_id = 'documents' and public.is_member(public.storage_org(name)));
-create policy documents_upload on storage.objects for insert to authenticated
-  with check (bucket_id = 'documents' and public.has_permission(public.storage_org(name), 'documents.edit'));
--- Files are never overwritten or removed from the app: a new version gets a new file.

@@ -1,5 +1,5 @@
 // The default chapters of an IFS / BRCGS quality manual. Kept in step with
-// supabase/migrations/20261106000000_document_categories_and_files.sql (seed_document_categories).
+// db/migrations/0005_document_categories_and_files.sql (seed_document_categories).
 // Names and descriptions are English and shown translated.
 export const DEFAULT_CATEGORIES: {
   number: number;

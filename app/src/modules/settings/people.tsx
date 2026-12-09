@@ -26,7 +26,7 @@ export function PeopleTab() {
   const roles = useRows("roles");
   const [editing, setEditing] = React.useState<Person | "new" | null>(null);
   const [login, setLogin] = React.useState<Person | null>(null);
-  // Logins exist only with Supabase; in the demo everyone signs in by picking a person.
+  // Logins exist only with the database backend; in the demo everyone signs in by picking a person.
   const manageLogins = editable && !demo;
   const roleName = (key: string) => roles.data?.find((r) => r.key === key)?.name ?? key;
   const all = people.data ?? [];

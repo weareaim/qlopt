@@ -1,6 +1,30 @@
-// @lovable.dev/vite-tanstack-config already includes tanstackStart, viteReact, tailwindcss,
-// tsConfigPaths, nitro (cloudflare target), componentTagger (dev), VITE_* env injection,
-// the @ path alias and React/TanStack dedupe. Do NOT add them again.
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { defineConfig } from "vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import tsConfigPaths from "vite-tsconfig-paths";
+import { nitro } from "nitro/vite";
 
-export default defineConfig({});
+// Node-server build for Cubli: `bun run build`, then `node .output/server/index.mjs` (listens on PORT).
+// At start the server applies the database migrations and starts the hourly quality agent (src/server.ts).
+export default defineConfig({
+  server: { port: 8080 },
+  plugins: [
+    tailwindcss(),
+    tsConfigPaths({ projects: ["./tsconfig.json"] }),
+    tanstackStart({ server: { entry: "server" } }),
+    nitro({ preset: "node-server" }),
+    viteReact(),
+  ],
+  resolve: {
+    alias: { "@": `${process.cwd()}/src` },
+    dedupe: [
+      "react",
+      "react-dom",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "@tanstack/react-query",
+      "@tanstack/query-core",
+    ],
+  },
+});

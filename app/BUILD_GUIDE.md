@@ -1,6 +1,6 @@
 # Build guide (conventions for every module)
 
-Stack: TanStack Start (file routes in `src/routes`), React 19, Tailwind 4, Supabase or demo store.
+Stack: TanStack Start (file routes in `src/routes`), React 19, Tailwind 4, Postgres (server functions, `src/server`) or demo store.
 Language: everything in the UI is English, sentence case, plain verbs. No em dashes in copy.
 
 ## Design

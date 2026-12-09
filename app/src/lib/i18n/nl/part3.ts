@@ -74,8 +74,8 @@ export const NL3: Record<string, string> = {
   Recorded: "Vastgelegd",
   "Recorded by": "Vastgelegd door",
   Records: "Registraties",
-  "Records are stored in your organisation's Supabase database, protected per organisation.":
-    "Registraties staan in de Supabase-database van je organisatie, per organisatie afgeschermd.",
+  "Records are stored in the Qlopt database, protected per organisation.":
+    "Registraties staan in de Qlopt-database, per organisatie afgeschermd.",
   "Records, checks and reports for food producers. A quality agent reviews every result and tells you what needs attention.":
     "Registraties, controles en rapportages voor voedselproducenten. Een kwaliteitsagent beoordeelt elk resultaat en vertelt je wat aandacht vraagt.",
   Reference: "Referentie",
@@ -264,7 +264,7 @@ export const NL3: Record<string, string> = {
   "Submitted for verification": "Ter verificatie ingediend",
   Summary: "Samenvatting",
   Sun: "zo",
-  Supabase: "Supabase",
+  Database: "Database",
   Superseded: "Vervangen",
   Supplier: "Leverancier",
   "Supplier approved": "Leverancier goedgekeurd",

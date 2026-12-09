@@ -1,0 +1,128 @@
+// Server functions the browser calls (TanStack Start RPC). The handlers run on the server only;
+// server modules are imported inside them so they never reach the client bundle.
+// Who you are comes from the httpOnly session cookie, never from the request body.
+import { createServerFn } from "@tanstack/react-start";
+import type { Person, TableName } from "@/domain/types";
+
+async function currentUser() {
+  const { getCookie } = await import("@tanstack/react-start/server");
+  const { SESSION_COOKIE, userForToken } = await import("@/server/auth");
+  return userForToken(getCookie(SESSION_COOKIE));
+}
+
+async function requireUser() {
+  const user = await currentUser();
+  if (!user) throw new Error("Your session has expired. Sign in again.");
+  return user;
+}
+
+const str = (v: unknown, max = 500) => (typeof v === "string" && v.length <= max ? v : "");
+
+export const getSessionInfo = createServerFn({ method: "GET" }).handler(async () => {
+  const user = await currentUser();
+  if (!user) return { user: null, person: null as Person | null };
+  const { asUser } = await import("@/server/db");
+  const person = await asUser(user.id, async (tx) => {
+    const [r] =
+      await tx`select to_jsonb(p) as row from public.people p where p.user_id = ${user.id} and p.active`;
+    return (r?.row as Person) ?? null;
+  });
+  return { user, person };
+});
+
+export const signIn = createServerFn({ method: "POST" })
+  .validator((d: { email: string; password: string }) => ({
+    email: str(d?.email, 320),
+    password: str(d?.password, 200),
+  }))
+  .handler(async ({ data }) => {
+    const { getRequest, setCookie } = await import("@tanstack/react-start/server");
+    const auth = await import("@/server/auth");
+    const email = auth.normalizeEmail(data.email);
+    if (!email || !data.password) return { error: "Enter your email address and password." };
+    if (auth.loginBlocked(email)) return { error: "Too many attempts. Try again in 15 minutes." };
+    const userId = await auth.checkLogin(email, data.password);
+    if (!userId) {
+      auth.recordFailure(email);
+      return { error: "Invalid email address or password." };
+    }
+    const token = await auth.createSession(userId);
+    setCookie(auth.SESSION_COOKIE, token, auth.sessionCookieOptions(getRequest()));
+    return { error: null };
+  });
+
+export const signOut = createServerFn({ method: "POST" }).handler(async () => {
+  const { getCookie, deleteCookie } = await import("@tanstack/react-start/server");
+  const auth = await import("@/server/auth");
+  await auth.endSession(getCookie(auth.SESSION_COOKIE));
+  deleteCookie(auth.SESSION_COOKIE, { path: "/" });
+  return { ok: true };
+});
+
+export const changeOwnPassword = createServerFn({ method: "POST" })
+  .validator((d: { password: string }) => ({ password: str(d?.password, 200) }))
+  .handler(async ({ data }) => {
+    if (data.password.length < 8 || data.password.length > 72) return { error: "invalid" };
+    const user = await requireUser();
+    const { getCookie } = await import("@tanstack/react-start/server");
+    const auth = await import("@/server/auth");
+    await auth.setPassword(user.id, data.password, getCookie(auth.SESSION_COOKIE));
+    return { error: null };
+  });
+
+export const setMyLocale = createServerFn({ method: "POST" })
+  .validator((d: { locale: string }) => ({ locale: str(d?.locale, 5) }))
+  .handler(async ({ data }) => {
+    const user = await requireUser();
+    const { asUser } = await import("@/server/db");
+    await asUser(user.id, (tx) => tx`select public.set_my_locale(${data.locale})`);
+    return { ok: true };
+  });
+
+type RepoOp =
+  | {
+      op: "list";
+      table: string;
+      opts?: { eq?: Record<string, unknown>; order?: { column: string; ascending?: boolean } };
+    }
+  | { op: "get"; table: string; id: string }
+  | { op: "insert"; table: string; row: Record<string, unknown> }
+  | { op: "update"; table: string; id: string; patch: Record<string, unknown> }
+  | { op: "remove"; table: string; id: string }
+  | { op: "auditTrail"; table: string; id: string };
+
+/** Every data call from the Repo in the browser. RLS and the workflow triggers decide what is allowed. */
+export const repoCall = createServerFn({ method: "POST" })
+  .validator((d: RepoOp) => d)
+  .handler(async ({ data }) => {
+    const user = await requireUser();
+    const { asUser } = await import("@/server/db");
+    const { SqlRepo, TABLES } = await import("@/server/sql-repo");
+    if (!(TABLES as readonly string[]).includes(data.table)) throw new Error("Unknown table");
+    const table = data.table as TableName;
+    const actor = { id: null, name: "", kind: "user" as const };
+    // Sent as JSON text: rows are plain JSON built by Postgres.
+    const result = await asUser(user.id, async (tx) => {
+      const [me] = await tx`select organization_id from public.people where user_id = ${user.id} and active`;
+      if (!me) throw new Error("You no longer have access to this organisation.");
+      const repo = new SqlRepo(me.organization_id as string, (fn) => fn(tx));
+      switch (data.op) {
+        case "list":
+          return repo.list(table, data.opts as never);
+        case "get":
+          return repo.get(table, str(data.id, 64));
+        case "insert":
+          return repo.insert(table, data.row as never, actor);
+        case "update":
+          return repo.update(table, str(data.id, 64), data.patch as never, actor);
+        case "remove":
+          await repo.remove(table, str(data.id, 64), actor);
+          return null;
+        case "auditTrail":
+          return repo.auditTrail(table, str(data.id, 64));
+        default:
+          throw new Error("Unknown operation");
+      }
+    });
+    return { json: JSON.stringify(result ?? null) };
+  });

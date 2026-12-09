@@ -36,7 +36,3 @@ revoke execute on function public.set_maintenance_number() from public, anon, au
 create trigger set_number before insert on public.system_maintenance for each row execute function public.set_maintenance_number();
 create trigger touch before update on public.system_maintenance for each row execute function public.touch_updated_at();
 create trigger audit after insert or update or delete on public.system_maintenance for each row execute function public.audit_row();
-
-create policy maintenance_upload on storage.objects for insert to authenticated
-  with check (bucket_id = 'documents' and split_part(name,'/',2) = 'maintenance'
-    and public.has_permission(public.storage_org(name), 'records.edit'));
