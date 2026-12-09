@@ -30,11 +30,14 @@ export function Header() {
               </Link>
             </li>
           ))}
+          <li className="nav-login">
+            <a href="https://app.qlopt-kwaliteit.nl">Inloggen</a>
+          </li>
         </ul>
         <div className="nav-cta">
-          <Link className="btn btn--line" to="/auditklaar-scan">
-            Doe de scan
-          </Link>
+          <a className="btn btn--line" href="https://app.qlopt-kwaliteit.nl">
+            Inloggen
+          </a>
           <Link className="btn" to="/contact">
             Vraag een pilotplek aan
           </Link>
