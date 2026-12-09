@@ -7,7 +7,7 @@
 //   INITIAL_ADMIN_PASSWORD    so the first administrator can sign in; remove afterwards
 //   AGENT_SCHEDULE=off        optional: no hourly agent on this server
 import { gunzipSync } from "node:zlib";
-import { db } from "./db";
+import { asSystem, db } from "./db";
 import { migrate } from "./migrate";
 
 let started: Promise<void> | undefined;
@@ -31,6 +31,8 @@ async function start() {
   const applied = await migrate();
   if (applied.length) console.log("[startup] migrations applied:", applied.join(", "));
   await importOnce();
+  // Self-healing: memberships follow people and roles (also after an import with triggers off).
+  await asSystem((tx) => tx`select public.refresh_memberships(id) from public.organizations`);
   await initialAdminPassword();
   const { startScheduler } = await import("./scheduler");
   startScheduler();
@@ -68,8 +70,7 @@ const IMPORT_ORDER = [
 async function importOnce() {
   const raw = process.env.IMPORT_DATA;
   if (!raw) return;
-  const sql = db();
-  const [{ n }] = await sql`select count(*)::int as n from public.organizations`;
+  const [{ n }] = await asSystem((tx) => tx`select count(*)::int as n from public.organizations`);
   if (n > 0) {
     console.log("[import] database is not empty; IMPORT_DATA ignored (remove the variable)");
     return;
@@ -79,7 +80,7 @@ async function importOnce() {
     tables: Record<string, Record<string, unknown>[]>;
   };
   const counts: Record<string, number> = {};
-  await sql.begin(async (tx) => {
+  await asSystem(async (tx) => {
     for (const u of data.users ?? [])
       await tx`insert into auth.users (id, email) values (${u.id}, ${u.email.trim().toLowerCase()}) on conflict do nothing`;
     for (const table of IMPORT_ORDER) {

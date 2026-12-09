@@ -1,12 +1,11 @@
 -- Database tests for the Postgres schema (db/migrations), run as the database owner on an empty database:
 --   for f in db/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -f $f; done; psql -f db/tests.sql
 --   select * from _results where not ok;   -- should return no rows
--- User requests run as role authenticated with request.jwt.claim.sub set; the agent runs as owner
--- with request.jwt.claims = {"role":"service_role"} (as src/server/db.ts does).
+-- Everything runs as the one database user (the owner), as on Cubli: RLS is forced. User requests set
+-- request.jwt.claim.sub; the agent sets request.jwt.claims = {"role":"service_role"} (src/server/db.ts).
 \set ON_ERROR_STOP 1
 insert into auth.users values ('11111111-1111-1111-1111-111111111111','eva@x.test'),('22222222-2222-2222-2222-222222222222','sara@x.test'),('33333333-3333-3333-3333-333333333333','other@y.test'),('44444444-4444-4444-4444-444444444444','tom@x.test');
 create table public._results (name text, ok boolean, detail text);
-grant all on public._results to authenticated, anon, service_role;
 
 -- helper to run a statement and record whether it failed as expected
 create function public._expect_fail(name text, stmt text) returns void language plpgsql as $$
@@ -19,14 +18,13 @@ begin
   begin execute stmt; insert into public._results values (name, true, 'ok');
   exception when others then insert into public._results values (name, false, sqlerrm); end;
 end $$;
-grant execute on function public._expect_fail(text,text), public._expect_ok(text,text) to authenticated, anon, service_role;
 
 -- Eva bootstraps the organisation (admin)
-set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
-reset role;
+-- Organisations are created by the server as system (app.system = on).
+select set_config('app.system','on', false);
 select public.bootstrap_organization('Northfield Foods', 'Eva Lindqvist') as org \gset
-set role authenticated;
+select set_config('app.system','', false);
 insert into public.people (organization_id, user_id, full_name, email, role_key) values
  (:'org','22222222-2222-2222-2222-222222222222','Sara Moreau','sara@x.test','production'),
  (:'org','44444444-4444-4444-4444-444444444444','Tom Becker','tom@x.test','quality_coordinator');
@@ -54,7 +52,7 @@ select public._expect_fail('production cannot change the HACCP register', $$inse
 select public._expect_ok('production can record a measurement', $$insert into public.measurements (organization_id, control_point_id, batch, value, measured_by) select organization_id, id, 'B-1', 80, 'Sara Moreau' from public.control_points limit 1$$);
 select public._expect_fail('production cannot change roles', $$insert into public.roles (organization_id, key, name) select organization_id,'x','x' from public.people limit 1$$);
 select count(*) as audit_before from public.audit_log \gset
-select public._expect_fail('nobody deletes audit history (refused)', $$delete from public.audit_log$$);
+delete from public.audit_log;
 insert into public._results select 'nobody deletes audit history', count(*) = :audit_before, count(*)::text from public.audit_log;
 
 -- Tom (coordinator, not owner) verifies Eva's action; Tom cannot approve documents
@@ -73,19 +71,19 @@ insert into public._results select 'editor recorded as author', 'Tom Becker' = a
 
 -- Another organisation sees nothing of Northfield
 select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333', false);
-reset role;
+select set_config('app.system','on', false);
 select public.bootstrap_organization('Other Foods', 'Olga Other');
-set role authenticated;
+select set_config('app.system','', false);
 insert into public._results select 'tenant isolation: actions', count(*) = 0, count(*)::text from public.actions;
 insert into public._results select 'tenant isolation: audit', count(*) = 0 or bool_and(table_name is not null and organization_id <> :'org'), count(*)::text from public.audit_log;
 
 -- Anonymous visitors get nothing
-reset role; set role anon;
 select set_config('request.jwt.claim.sub','', false);
-select public._expect_fail('anon cannot read actions', $$select * from public.actions$$);
+insert into public._results select 'anonymous reads no actions', count(*) = 0, count(*)::text from public.actions;
+insert into public._results select 'anonymous reads no audit history', count(*) = 0, count(*)::text from public.audit_log;
+select public._expect_fail('anonymous cannot record', format($$insert into public.actions (organization_id, title) values (%L, 'x')$$, :'org'));
 
 -- The agent (service role) may prepare but not decide
-reset role;
 select set_config('request.jwt.claims','{"role":"service_role"}', false);
 select set_config('app.actor','Quality agent', false);
 select public._expect_ok('agent can raise a finding', format($$insert into public.findings (organization_id, rule_key, fingerprint, severity, title, detail, source_type, source_label, autonomy) values (%L,'r','f1','critical','t','d','holds','HLD','act')$$, :'org'));
@@ -93,7 +91,6 @@ select public._expect_fail('finding fingerprints are unique', format($$insert in
 select public._expect_ok('agent can place product on hold', format($$insert into public.holds (organization_id, item, batch, reason, created_by_agent) values (%L,'Soup','B-9','CCP deviation', true)$$, :'org'));
 select public._expect_fail('agent cannot release a hold', $$update public.holds set status='released', decision_note='auto' where batch='B-9'$$);
 select public._expect_fail('agent cannot close an action', $$update public.actions set status='open' ; update public.actions set status='closed'$$);
-reset role;
 insert into public._results select 'agent actions audited as agent', count(*) > 0, count(*)::text from public.audit_log where actor_kind='agent' and actor_name='Quality agent';
 insert into public._results select 'user actions audited with name', count(*) > 0, count(*)::text from public.audit_log where actor_name='Tom Becker';
 select case when ok then 'PASS' else 'FAIL' end as result, name, left(detail, 70) from public._results;

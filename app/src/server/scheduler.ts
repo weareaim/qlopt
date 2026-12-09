@@ -1,14 +1,14 @@
 // The hourly quality agent, run inside the app server (no pg_cron or outside scheduler needed).
 // Each database call of the agent is its own transaction as the service role: the workflow
 // triggers let it prepare and signal, never decide.
-import { asService, db } from "./db";
+import { asService } from "./db";
 import { SqlRepo } from "./sql-repo";
 
 let running = false;
 
 export async function runAgentForAll(): Promise<Record<string, unknown>> {
   const { runAgent, AGENT_ACTOR } = await import("@/agent/run");
-  const orgs = await db()`select id, modules from public.organizations`;
+  const orgs = await asService(AGENT_ACTOR.name, (tx) => tx`select id, modules from public.organizations`);
   const results: Record<string, unknown> = {};
   for (const org of orgs) {
     if ((org.modules as Record<string, boolean> | null)?.agent === false) continue;

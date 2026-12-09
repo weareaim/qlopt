@@ -23,7 +23,7 @@ export const Route = createFileRoute("/api/people/login")({
 
 async function handle(request: Request): Promise<Response> {
   const auth = await import("@/server/auth");
-  const { asUser, db } = await import("@/server/db");
+  const { asUser, asSystem } = await import("@/server/db");
   const caller = await auth.userForToken(auth.readCookie(request, auth.SESSION_COOKIE));
   if (!caller) return fail("unauthorized", 401);
 
@@ -54,10 +54,11 @@ async function handle(request: Request): Promise<Response> {
     return Response.json({ ok: true, created: false });
   }
 
-  // New login, linked to the person. Owner rights: auth.users is not reachable for users.
+  // New login, linked to the person, as system: auth.users is not reachable for users, and the
+  // browser may never set people.user_id itself.
   const email = auth.normalizeEmail(String(person.email));
   const hash = await auth.hashPassword(password);
-  const created = await db().begin(async (tx) => {
+  const created = await asSystem(async (tx) => {
     const [taken] = await tx`select 1 from auth.users where email = ${email}`;
     if (taken) return false;
     const [u] =

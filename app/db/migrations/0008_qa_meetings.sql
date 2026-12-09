@@ -11,8 +11,6 @@ create table public.qa_meetings (
   updated_at timestamptz not null default now(),
   unique (organization_id, number)
 );
-grant select, insert, update, delete on public.qa_meetings to authenticated;
-grant all on public.qa_meetings to service_role;
 alter table public.qa_meetings enable row level security;
 create policy member_read on public.qa_meetings for select using (public.is_member(organization_id));
 create policy permitted_insert on public.qa_meetings for insert with check (public.has_permission(organization_id, 'records.edit'));
@@ -42,7 +40,6 @@ begin
   end if;
   return new;
 end $$;
-revoke execute on function public.qa_meeting_guard() from public, anon, authenticated;
 
 create trigger guard before insert or update or delete on public.qa_meetings for each row execute function public.qa_meeting_guard();
 create trigger touch before update on public.qa_meetings for each row execute function public.touch_updated_at();

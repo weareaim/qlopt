@@ -50,15 +50,16 @@ One Node server and one Postgres database. Environment:
 
 - At start the server applies `db/migrations/*.sql` (once each, recorded in `schema_migrations`)
   and runs the quality agent every hour at minute 7 (`src/server/scheduler.ts`).
-- Every user request runs in a transaction as role `authenticated` with the user's id in
-  `request.jwt.claim.sub`, so the row level security policies and workflow triggers decide what is
-  allowed (`src/server/db.ts`). The agent runs as the database owner, marked as service role.
+- One database user (the table owner; no extra roles needed). Row level security is forced on the
+  business tables, so every user request, run in a transaction with the user's id in
+  `request.jwt.claim.sub`, is checked by the policies and workflow triggers (`src/server/db.ts`,
+  `db/migrations/0010_single_user_rls.sql`). The agent marks its transactions as service role.
 - Sign-in: email and password (scrypt), session in an httpOnly cookie (`src/server/auth.ts`).
   Accounts are created by an administrator in Settings, People.
 - Files (documents, attachments) are stored in the table `files`, read and written through
   `/api/files` with the same access rules.
 
-Database behaviour is tested with `db/tests.sql` on an empty Postgres (29 checks: permissions,
+Database behaviour is tested with `db/tests.sql` on an empty Postgres, as a user without extra rights (30 checks: permissions,
 four eyes, tenant isolation, no anonymous access, agent limits, audit trail):
 
 ```bash

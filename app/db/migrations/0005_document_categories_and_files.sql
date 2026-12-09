@@ -20,14 +20,14 @@ create table public.document_categories (
 create index on public.document_categories (organization_id);
 
 alter table public.document_categories enable row level security;
-create policy member_read on public.document_categories for select to authenticated
+create policy member_read on public.document_categories for select
   using (public.is_member(organization_id));
-create policy permitted_insert on public.document_categories for insert to authenticated
+create policy permitted_insert on public.document_categories for insert
   with check (public.has_permission(organization_id, 'settings.manage'));
-create policy permitted_update on public.document_categories for update to authenticated
+create policy permitted_update on public.document_categories for update
   using (public.has_permission(organization_id, 'settings.manage'))
   with check (public.has_permission(organization_id, 'settings.manage'));
-create policy permitted_delete on public.document_categories for delete to authenticated
+create policy permitted_delete on public.document_categories for delete
   using (public.has_permission(organization_id, 'settings.manage'));
 
 create trigger touch before update on public.document_categories
@@ -35,8 +35,6 @@ create trigger touch before update on public.document_categories
 create trigger audit after insert or update or delete on public.document_categories
   for each row execute function public.audit_row();
 
-grant select, insert, update, delete on public.document_categories to authenticated;
-grant all on public.document_categories to service_role;
 
 -- The default chapters of an IFS / BRCGS quality manual. Names are English and shown translated.
 create or replace function public.seed_document_categories(org uuid)
@@ -60,7 +58,6 @@ returns void language sql security definer set search_path = public as $$
   ) as c(number, prefix, name, description, icon)
   where not exists (select 1 from public.document_categories d where d.organization_id = org);
 $$;
-revoke execute on function public.seed_document_categories(uuid) from public, anon, authenticated;
 
 select public.seed_document_categories(id) from public.organizations;
 
@@ -71,7 +68,6 @@ begin
   perform public.seed_document_categories(new.id);
   return new;
 end $$;
-revoke execute on function public.seed_categories_for_new_org() from public, anon, authenticated;
 create trigger seed_document_categories after insert on public.organizations
   for each row execute function public.seed_categories_for_new_org();
 
@@ -128,7 +124,6 @@ begin
   end if;
   return new;
 end $$;
-revoke execute on function public.track_authors(), public.protect_document_versions() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Files are stored in public.files (see 0010_files.sql).

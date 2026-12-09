@@ -1,9 +1,11 @@
 // Postgres access for the server. Never import in client code.
 //
-// Every user request runs in its own transaction as role "authenticated" with the user's id in
-// request.jwt.claim.sub, so the row level security policies and workflow triggers in
-// db/migrations decide what the user may see and do, exactly as they did on Supabase.
-// The quality agent runs as the database owner, marked as the service role for the triggers.
+// The app uses one database user, the owner of the tables. Row level security is forced on the
+// business tables (db/migrations/0010_single_user_rls.sql), so the policies apply to it as well:
+//   * a user request runs in its own transaction with the user's id in request.jwt.claim.sub, so the
+//     policies and workflow triggers decide what the user may see and do, as they did on Supabase;
+//   * the quality agent marks its transactions as service role (triggers keep it from deciding);
+//   * server housekeeping (import, linking logins) marks its transactions as system.
 import postgres from "postgres";
 
 export type Sql = postgres.Sql;
@@ -29,7 +31,6 @@ export function db(): Sql {
 export async function asUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   return (await db().begin(async (tx) => {
     await tx`select set_config('request.jwt.claim.sub', ${userId}, true)`;
-    await tx`set local role authenticated`;
     return fn(tx);
   })) as T;
 }
@@ -39,6 +40,14 @@ export async function asService<T>(actor: string, fn: (tx: Tx) => Promise<T>): P
   return (await db().begin(async (tx) => {
     await tx`select set_config('request.jwt.claims', '{"role":"service_role"}', true)`;
     await tx`select set_config('app.actor', ${actor}, true)`;
+    return fn(tx);
+  })) as T;
+}
+
+/** Runs fn in a transaction as the server itself (import, linking logins): every row is reachable. */
+export async function asSystem<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return (await db().begin(async (tx) => {
+    await tx`select set_config('app.system', 'on', true)`;
     return fn(tx);
   })) as T;
 }
