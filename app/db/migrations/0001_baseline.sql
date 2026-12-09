@@ -659,39 +659,38 @@ begin
       else 'records.edit'
     end;
     execute format('alter table public.%I enable row level security', t);
-    execute format('create policy member_read on public.%I for select to authenticated using (public.is_member(organization_id))', t);
-    execute format('create policy permitted_insert on public.%I for insert to authenticated with check (public.has_permission(organization_id, %L))', t, write_perm);
-    execute format('create policy permitted_update on public.%I for update to authenticated using (public.has_permission(organization_id, %L)) with check (public.has_permission(organization_id, %L))', t, write_perm, write_perm);
-    execute format('create policy permitted_delete on public.%I for delete to authenticated using (public.has_permission(organization_id, %L))', t, write_perm);
+    execute format('create policy member_read on public.%I for select using (public.is_member(organization_id))', t);
+    execute format('create policy permitted_insert on public.%I for insert with check (public.has_permission(organization_id, %L))', t, write_perm);
+    execute format('create policy permitted_update on public.%I for update using (public.has_permission(organization_id, %L)) with check (public.has_permission(organization_id, %L))', t, write_perm, write_perm);
+    execute format('create policy permitted_delete on public.%I for delete using (public.has_permission(organization_id, %L))', t, write_perm);
   end loop;
 end $$;
 
 -- Approvers may update document versions (to approve) without draft rights.
-create policy approver_update on public.document_versions for update to authenticated
+create policy approver_update on public.document_versions for update
   using (public.has_permission(organization_id, 'documents.approve'))
   with check (public.has_permission(organization_id, 'documents.approve'));
 -- People who decide on holds, evaluate lab results or approve suppliers may update those rows.
-create policy decider_update on public.holds for update to authenticated
+create policy decider_update on public.holds for update
   using (public.has_permission(organization_id, 'holds.decide')) with check (public.has_permission(organization_id, 'holds.decide'));
-create policy evaluator_update on public.lab_results for update to authenticated
+create policy evaluator_update on public.lab_results for update
   using (public.has_permission(organization_id, 'lab.evaluate')) with check (public.has_permission(organization_id, 'lab.evaluate'));
-create policy approver_update on public.suppliers for update to authenticated
+create policy approver_update on public.suppliers for update
   using (public.has_permission(organization_id, 'suppliers.approve')) with check (public.has_permission(organization_id, 'suppliers.approve'));
 
 alter table public.organizations enable row level security;
-create policy member_read on public.organizations for select to authenticated using (public.is_member(id));
-create policy settings_update on public.organizations for update to authenticated
+create policy member_read on public.organizations for select using (public.is_member(id));
+create policy settings_update on public.organizations for update
   using (public.has_permission(id, 'settings.manage')) with check (public.has_permission(id, 'settings.manage'));
 
 alter table public.audit_log enable row level security;
-create policy member_read on public.audit_log for select to authenticated using (public.is_member(organization_id));
+create policy member_read on public.audit_log for select using (public.is_member(organization_id));
 -- No insert/update/delete policies: only the audit trigger writes, and nobody edits history.
 
 alter table public.counters enable row level security;
 -- No policies: only next_number() (security definer) touches counters.
 
 -- Nothing is readable or writable without signing in.
-revoke all on all tables in schema public from anon;
 
 -- ---------------------------------------------------------------------------
 -- Onboarding: the first user of a new organisation becomes its administrator.
@@ -755,5 +754,3 @@ begin
   return org;
 end $$;
 
-revoke all on function public.bootstrap_organization(text, text) from anon, public;
-grant execute on function public.bootstrap_organization(text, text) to authenticated;

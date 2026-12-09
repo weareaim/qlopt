@@ -11,5 +11,3 @@ begin
   update public.people set locale = new_locale, updated_at = now() where user_id = auth.uid();
 end $$;
 
-revoke all on function public.set_my_locale(text) from public, anon;
-grant execute on function public.set_my_locale(text) to authenticated;

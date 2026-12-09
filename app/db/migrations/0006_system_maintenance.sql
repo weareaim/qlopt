@@ -13,13 +13,11 @@ create table public.system_maintenance (
   updated_at timestamptz not null default now(),
   unique (organization_id, number)
 );
-grant select, insert, update, delete on public.system_maintenance to authenticated;
-grant all on public.system_maintenance to service_role;
 alter table public.system_maintenance enable row level security;
-create policy member_read on public.system_maintenance for select to authenticated using (public.is_member(organization_id));
-create policy permitted_insert on public.system_maintenance for insert to authenticated with check (public.has_permission(organization_id,'records.edit'));
-create policy permitted_update on public.system_maintenance for update to authenticated using (public.has_permission(organization_id,'records.edit')) with check (public.has_permission(organization_id,'records.edit'));
-create policy permitted_delete on public.system_maintenance for delete to authenticated using (public.has_permission(organization_id,'records.edit'));
+create policy member_read on public.system_maintenance for select using (public.is_member(organization_id));
+create policy permitted_insert on public.system_maintenance for insert with check (public.has_permission(organization_id,'records.edit'));
+create policy permitted_update on public.system_maintenance for update using (public.has_permission(organization_id,'records.edit')) with check (public.has_permission(organization_id,'records.edit'));
+create policy permitted_delete on public.system_maintenance for delete using (public.has_permission(organization_id,'records.edit'));
 
 create or replace function public.set_maintenance_number() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -32,7 +30,6 @@ begin
   end if;
   return new;
 end $$;
-revoke execute on function public.set_maintenance_number() from public, anon, authenticated;
 create trigger set_number before insert on public.system_maintenance for each row execute function public.set_maintenance_number();
 create trigger touch before update on public.system_maintenance for each row execute function public.touch_updated_at();
 create trigger audit after insert or update or delete on public.system_maintenance for each row execute function public.audit_row();
