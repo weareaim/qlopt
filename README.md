@@ -5,7 +5,7 @@ Eén repo voor de Qlopt-website en de Qlopt-software. Twee losse projecten, elk 
 | Map | Wat | Adres | Database (Cubli) |
 |---|---|---|---|
 | `site/` | Marketingsite | qlopt-kwaliteit.nl | `site` |
-| `app/` | Kwaliteitssoftware (los te verkopen pakket) | qlopt-kwaliteit.nl/app | `app` |
+| `app/` | Kwaliteitssoftware (los te verkopen pakket) | app.qlopt-kwaliteit.nl | `app` |
 
 - `app/` mag niets importeren uit `site/` en omgekeerd: de software moet zonder de site te leveren zijn.
 - Hosting: Cubli-project `qlopt-kwaliteit.nl` (`prj_jzsa8zifyp84uev9`).

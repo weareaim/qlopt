@@ -26,16 +26,15 @@ Stand 9 december 2026.
 - **Database:** migraties omzetten naar gewone Postgres. `auth.uid()` wordt `app.current_user_id()`, dat `current_setting('app.user_id')` leest. De server zet per transactie `set local app.user_id`. Zo blijven de RLS-policies, triggers en de 28 tests vrijwel ongewijzigd.
 - **Datatoegang:** de browser praat niet meer direct met de database. `SupabaseRepo` wordt `PgRepo` achter TanStack server functions, met `postgres` (postgres.js). De `Repo`-interface blijft, dus de modules veranderen niet. Aan te passen: `src/app/session.tsx`, `src/routes/api/people/login.ts`, `src/routes/api/agent/run.ts`.
 - **Auth:** Better Auth met eigen tabellen in database `app` (e-mail + wachtwoord; uitnodigen collega's later). `people.user_id` gaat naar de nieuwe gebruikerstabel.
-- **Bestanden:** [KEUZE: S3-compatibele objectopslag in de EU, of opslag op de Cubli-server].
-- **Agent:** `pg_cron`/`pg_net`/Vault vervalt. Elk uur een aanroep van `/api/agent/run` met `AGENT_CRON_SECRET` uit de Cubli-variabelen. [KEUZE: geplande taak op Cubli, of n8n].
-- **Data:** [KEUZE: huidige Supabase-data overzetten met de Cubli-import, of leeg starten]. Supabase-gebruikers gaan niet mee: opnieuw aanmaken.
+- **Bestanden:** op de schijf van service `app` op Cubli (besloten 9 december). Downloads via een server-route met rechtencheck in plaats van signed URLs. Bestaande bestanden uit bucket `documents` eenmalig kopiëren.
+- **Agent:** `pg_cron`/`pg_net`/Vault vervalt. Elk uur een aanroep van `/api/agent/run` met `AGENT_CRON_SECRET` uit de Cubli-variabelen. Timer in de Node-server van de app (besloten 9 december).
+- **Data:** overzetten (besloten 9 december). Volgorde: Cubli-import (`move_from_supabase`) neemt de tabellen in schema `public` over zonder RLS en zonder verwijzingen naar `auth.users`; daarna één omzetmigratie die `app.current_user_id()`, de policies en de Better Auth-tabellen toevoegt. Supabase-logins gaan niet mee: gebruikers opnieuw aanmaken en koppelen aan hun bestaande `people`-rij op e-mailadres.
 - **Demomodus** (`bun run build:demo`, zonder database) blijft bestaan.
 
-## Fase 3: /app onder het domein
+## Fase 3: app op subdomein
 
-- App bouwen met basispad `/app` (router `basepath`, Vite `base`).
-- [KEUZE: route `/app` via de site-server door naar service `app`, of subdomein app.qlopt-kwaliteit.nl.] Te controleren bij Cubli of routering op pad tussen twee services binnen één project kan.
-- Link "Inloggen" in de header van de site naar `/app`.
+- Besloten 9 december: subdomein **app.qlopt-kwaliteit.nl**. Service `app` in hetzelfde Cubli-project, bouwt uit map `app/`; het subdomein komt op die service. Geen basispad `/app` nodig.
+- Link "Inloggen" in de header van de site naar https://app.qlopt-kwaliteit.nl.
 
 ## Fase 4: afronden
 
