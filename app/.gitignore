@@ -12,3 +12,5 @@ dist-demo
 .dev.vars
 .DS_Store
 *.log
+
+.env
