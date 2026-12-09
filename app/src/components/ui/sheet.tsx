@@ -1,0 +1,66 @@
+import * as React from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
+
+/** Bottom sheet on phones, side panel from md up. */
+export function Sheet({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  footer,
+  wide,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-[#16201d]/30 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
+        <Dialog.Content
+          className={cn(
+            "fixed z-50 flex flex-col bg-surface outline-none",
+            "inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[20px]",
+            "data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom",
+            "md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[480px] md:rounded-none md:border-l md:border-line",
+            "md:data-[state=open]:slide-in-from-right md:data-[state=closed]:slide-out-to-right md:data-[state=open]:slide-in-from-bottom-0",
+            wide && "md:w-[640px]",
+          )}
+        >
+          <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong md:hidden" aria-hidden />
+          <div className="flex items-start justify-between gap-4 px-5 pb-3 pt-4 md:px-6 md:pt-6">
+            <div>
+              <Dialog.Title className="text-[17px] font-semibold tracking-tight">{title}</Dialog.Title>
+              {description ? (
+                <Dialog.Description className="mt-0.5 text-[14px] text-muted">
+                  {description}
+                </Dialog.Description>
+              ) : (
+                <Dialog.Description className="sr-only">{title}</Dialog.Description>
+              )}
+            </div>
+            <Dialog.Close className="-mr-2 rounded-full p-2 text-muted hover:bg-black/[0.04] hover:text-foreground">
+              <X className="size-5" />
+              <span className="sr-only">{tr("Close")}</span>
+            </Dialog.Close>
+          </div>
+          <div className="flex-1 overflow-y-auto px-5 pb-6 md:px-6">{children}</div>
+          {footer ? (
+            <div className="safe-bottom flex justify-end gap-2 border-t border-line px-5 py-3 md:px-6">
+              {footer}
+            </div>
+          ) : null}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

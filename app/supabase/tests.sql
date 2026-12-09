@@ -1,0 +1,90 @@
+\set ON_ERROR_STOP 1
+insert into auth.users values ('11111111-1111-1111-1111-111111111111','eva@x.test'),('22222222-2222-2222-2222-222222222222','sara@x.test'),('33333333-3333-3333-3333-333333333333','other@y.test'),('44444444-4444-4444-4444-444444444444','tom@x.test');
+create table public._results (name text, ok boolean, detail text);
+grant all on public._results to authenticated, anon, service_role;
+
+-- helper to run a statement and record whether it failed as expected
+create function public._expect_fail(name text, stmt text) returns void language plpgsql as $$
+begin
+  begin execute stmt; insert into public._results values (name, false, 'did not fail');
+  exception when others then insert into public._results values (name, true, sqlerrm); end;
+end $$;
+create function public._expect_ok(name text, stmt text) returns void language plpgsql as $$
+begin
+  begin execute stmt; insert into public._results values (name, true, 'ok');
+  exception when others then insert into public._results values (name, false, sqlerrm); end;
+end $$;
+grant execute on function public._expect_fail(text,text), public._expect_ok(text,text) to authenticated, anon, service_role;
+
+-- Eva bootstraps the organisation (admin)
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+select public.bootstrap_organization('Northfield Foods', 'Eva Lindqvist') as org \gset
+insert into public.people (organization_id, user_id, full_name, email, role_key) values
+ (:'org','22222222-2222-2222-2222-222222222222','Sara Moreau','sara@x.test','production'),
+ (:'org','44444444-4444-4444-4444-444444444444','Tom Becker','tom@x.test','quality_coordinator');
+insert into public.actions (organization_id, title, owner_id, food_safety) select :'org', 'Fix gasket', id, true from public.people where full_name='Eva Lindqvist';
+insert into public.holds (organization_id, item, batch, reason) values (:'org','Soup','B-1','CCP deviation');
+insert into public.control_points (organization_id, code, name, type, limit_min, unit) values (:'org','CCP 1','Cooking','CCP',75,'°C');
+insert into public.documents (organization_id, code, title, section) values (:'org','PR-07','Cleaning','Procedures');
+insert into public.document_versions (organization_id, document_id, version, change_reason, body, status, submitted_by)
+  select :'org', id, '1', 'First issue', 'text', 'in_review', 'Eva Lindqvist' from public.documents where code='PR-07';
+insert into public._results select 'numbering', number = 'ACT-' || extract(year from now())::int || '-001', number from public.actions;
+select public._expect_fail('food safety action needs root cause', $$update public.actions set status='in_review', action_taken='done'$$);
+update public.actions set root_cause='worn', action_taken='replaced', status='in_review';
+select public._expect_fail('owner cannot verify own action', $$update public.actions set status='closed'$$);
+select public._expect_fail('author cannot approve own document', $$update public.document_versions set status='approved'$$);
+select public._expect_fail('hold decision needs a note', $$update public.holds set status='released'$$);
+select public._expect_ok('quality manager role (admin) releases with note', $$update public.holds set status='released', decision_note='Checked, fine'$$);
+insert into public._results select 'decided_by set by database', decided_by='Eva Lindqvist', decided_by from public.holds;
+insert into public.holds (organization_id, item, batch, reason) values (:'org','Sauce','B-2','Labelling error');
+
+-- Sara (production) can record, but not decide or verify
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+insert into public._results select 'production reads org data', count(*) = 2, count(*)::text from public.holds;
+select public._expect_fail('production cannot release a hold', $$update public.holds set status='released', decision_note='x' where batch='B-2'$$);
+select public._expect_fail('production cannot change the HACCP register', $$insert into public.control_points (organization_id, code, name, type) select organization_id, 'CCP 9','Cook','CCP' from public.people limit 1$$);
+select public._expect_ok('production can record a measurement', $$insert into public.measurements (organization_id, control_point_id, batch, value, measured_by) select organization_id, id, 'B-1', 80, 'Sara Moreau' from public.control_points limit 1$$);
+select public._expect_fail('production cannot change roles', $$insert into public.roles (organization_id, key, name) select organization_id,'x','x' from public.people limit 1$$);
+select count(*) as audit_before from public.audit_log \gset
+delete from public.audit_log;
+insert into public._results select 'nobody deletes audit history', count(*) = :audit_before, count(*)::text from public.audit_log;
+
+-- Tom (coordinator, not owner) verifies Eva's action; Tom cannot approve documents
+select set_config('request.jwt.claim.sub','44444444-4444-4444-4444-444444444444', false);
+select public._expect_ok('another verifier closes the action', $$update public.actions set status='closed'$$);
+insert into public._results select 'verified_by set by database', verified_by='Tom Becker', verified_by from public.actions;
+select public._expect_fail('coordinator cannot approve documents', $$update public.document_versions set status='approved'$$);
+insert into public.document_versions (organization_id, document_id, version, change_reason, body, status)
+  select organization_id, document_id, '2', 'Tom edits', 'new text', 'draft' from public.document_versions where version = '1';
+
+-- Eva submits Tom's draft; Tom wrote it, Eva submitted it: neither may approve
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+update public.document_versions set status='in_review', submitted_by='Eva Lindqvist' where version='2';
+select public._expect_fail('submitter cannot approve', $$update public.document_versions set status='approved' where version='2'$$);
+insert into public._results select 'editor recorded as author', 'Tom Becker' = any(authors), array_to_string(authors, ',') from public.document_versions where version='2';
+
+-- Another organisation sees nothing of Northfield
+select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333', false);
+select public.bootstrap_organization('Other Foods', 'Olga Other');
+insert into public._results select 'tenant isolation: actions', count(*) = 0, count(*)::text from public.actions;
+insert into public._results select 'tenant isolation: audit', count(*) = 0 or bool_and(table_name is not null and organization_id <> :'org'), count(*)::text from public.audit_log;
+
+-- Anonymous visitors get nothing
+reset role; set role anon;
+select set_config('request.jwt.claim.sub','', false);
+select public._expect_fail('anon cannot read actions', $$select * from public.actions$$);
+
+-- The agent (service role) may prepare but not decide
+reset role; set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}', false);
+select set_config('app.actor','Quality agent', false);
+select public._expect_ok('agent can raise a finding', format($$insert into public.findings (organization_id, rule_key, fingerprint, severity, title, detail, source_type, source_label, autonomy) values (%L,'r','f1','critical','t','d','holds','HLD','act')$$, :'org'));
+select public._expect_fail('finding fingerprints are unique', format($$insert into public.findings (organization_id, rule_key, fingerprint, severity, title, detail, source_type, source_label, autonomy) values (%L,'r','f1','critical','t','d','holds','HLD','act')$$, :'org'));
+select public._expect_ok('agent can place product on hold', format($$insert into public.holds (organization_id, item, batch, reason, created_by_agent) values (%L,'Soup','B-9','CCP deviation', true)$$, :'org'));
+select public._expect_fail('agent cannot release a hold', $$update public.holds set status='released', decision_note='auto' where batch='B-9'$$);
+select public._expect_fail('agent cannot close an action', $$update public.actions set status='open' ; update public.actions set status='closed'$$);
+reset role;
+insert into public._results select 'agent actions audited as agent', count(*) > 0, count(*)::text from public.audit_log where actor_kind='agent' and actor_name='Quality agent';
+insert into public._results select 'user actions audited with name', count(*) > 0, count(*)::text from public.audit_log where actor_name='Tom Becker';
+select case when ok then 'PASS' else 'FAIL' end as result, name, left(detail, 70) from public._results;
