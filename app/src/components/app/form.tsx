@@ -6,6 +6,12 @@ import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { getLocale, tr } from "@/lib/i18n";
+import {
+  AiUploadBar,
+  linkExtraction,
+  type DocumentUpload,
+  type Extraction,
+} from "@/components/app/ai-upload";
 
 export type FieldDef =
   | {
@@ -239,6 +245,7 @@ export function FormSheet({
   onSubmit,
   derive,
   children,
+  upload,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -247,7 +254,10 @@ export function FormSheet({
   fields: FieldDef[];
   initial?: FormValues;
   submitLabel: string;
-  onSubmit: (values: FormValues) => Promise<void> | void;
+  /** Saves. Return the saved row to link an uploaded document to it. */
+  onSubmit: (values: FormValues) => Promise<unknown> | unknown;
+  /** Shows "Upload document" at the top: the AI reads the fields from a photo, scan or PDF. */
+  upload?: DocumentUpload;
   /** Fills in related fields after a change, e.g. the product that belongs to a batch. Return only what to set. */
   derive?: (values: FormValues, changed: string) => FormValues | null | undefined;
   /** Extra content under the fields, such as a preview of the code a record will get. */
@@ -265,6 +275,29 @@ export function FormSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const extraction = React.useRef<Extraction | null>(null);
+  React.useEffect(() => {
+    if (open) extraction.current = null;
+  }, [open]);
+
+  /** Saves with these values; throws when that fails. Used by the save button and the document upload. */
+  const save = async (v: FormValues) => {
+    const e = validate(fields, v);
+    if (Object.keys(e).length) {
+      setErrors(e);
+      focusFirstError(e);
+      throw new Error(tr("Fill in the required fields."));
+    }
+    setBusy(true);
+    try {
+      const row = await onSubmit(v);
+      if (upload) await linkExtraction(extraction.current, upload.table, row);
+      onOpenChange(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = async () => {
     const e = validate(fields, values);
     setErrors(e);
@@ -272,16 +305,12 @@ export function FormSheet({
       focusFirstError(e);
       return;
     }
-    setBusy(true);
     try {
-      await onSubmit(values);
-      onOpenChange(false);
+      await save(values);
     } catch (err) {
       toast.error(
         tr("Could not save. {reason}", { reason: err instanceof Error ? err.message : String(err) }),
       );
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -302,6 +331,29 @@ export function FormSheet({
         </>
       }
     >
+      {upload ? (
+        <AiUploadBar
+          upload={upload}
+          fields={fields}
+          values={values}
+          onApply={(v) => {
+            setErrors({});
+            setValues(v);
+          }}
+          saveWith={save}
+          onExtraction={(x) => (extraction.current = x)}
+          complete={(merged, read) => {
+            if (!derive) return merged;
+            let next = merged;
+            for (const name of read) {
+              const extra = derive(next, name);
+              if (!extra) continue;
+              for (const [k, v] of Object.entries(extra)) if (!read.includes(k)) next = { ...next, [k]: v };
+            }
+            return next;
+          }}
+        />
+      ) : null}
       <form
         onSubmit={(e) => {
           e.preventDefault();
