@@ -1,4 +1,7 @@
 import * as React from "react";
+import { AI_FORMS } from "@/app/ai-forms";
+import { AiUploadBar, linkExtraction, type Extraction } from "@/components/app/ai-upload";
+import { useOpenForDocument } from "@/app/ai-forms";
 import { Paperclip, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
@@ -38,6 +41,7 @@ export function MaintenancePage() {
   const rows = useRows("system_maintenance", { order: { column: "performed_on", ascending: false } });
   const [query, setQuery] = React.useState("");
   const [creating, setCreating] = React.useState(false);
+  useOpenForDocument("maintenance.new", () => setCreating(true));
   const filtered = useFilteredRows(
     rows.data ?? [],
     query,
@@ -107,14 +111,21 @@ function NewMaintenanceSheet({ open, onOpenChange }: { open: boolean; onOpenChan
     }
   }, [open]);
 
-  const submit = async () => {
-    const e = validate(fields, values);
+  const extraction = React.useRef<Extraction | null>(null);
+  React.useEffect(() => {
+    if (open) extraction.current = null;
+  }, [open]);
+
+  /** Saves with these values; throws when that fails. Used by the button and the document upload. */
+  const save = async (v: FormValues) => {
+    const e = validate(fields, v);
     if (file && file.size > MAX_FILE_BYTES) e.attachment = tr("The file is larger than 25 MB.");
     setErrors(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) throw new Error(tr("Fill in the required fields."));
     setBusy(true);
     try {
-      const row = await insert.mutateAsync(values as Partial<SystemMaintenance>);
+      const row = await insert.mutateAsync(v as Partial<SystemMaintenance>);
+      const source = extraction.current?.result;
       if (file) {
         const path = await repo.uploadFile(`maintenance/${row.id}`, file);
         await update.mutateAsync({
@@ -126,14 +137,33 @@ function NewMaintenanceSheet({ open, onOpenChange }: { open: boolean; onOpenChan
             attachment_size: file.size,
           },
         });
+      } else if (source) {
+        // The document the form was filled in from becomes the attachment.
+        await update.mutateAsync({
+          id: row.id,
+          patch: {
+            attachment_path: source.path,
+            attachment_name: source.fileName,
+            attachment_mime: source.mime ?? null,
+            attachment_size: source.size ?? null,
+          },
+        });
       }
+      await linkExtraction(extraction.current, "system_maintenance", row);
       toast.success(tr("Saved {number}", { number: row.number }));
       onOpenChange(false);
       void navigate({ to: "/maintenance/$id", params: { id: row.id } });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const submit = async () => {
+    try {
+      await save(values);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg !== tr("Fill in the required fields.")) toast.error(msg);
     }
   };
 
@@ -154,6 +184,25 @@ function NewMaintenanceSheet({ open, onOpenChange }: { open: boolean; onOpenChan
         </>
       }
     >
+      <AiUploadBar
+        upload={{
+          form: "maintenance.new",
+          table: "system_maintenance",
+          profile: {
+            ...AI_FORMS["maintenance.new"].profile,
+            instructions:
+              "performed_on: the date of the audit, review or maintenance. note: a short summary of what was done and the main findings, at most five lines.",
+          },
+        }}
+        fields={fields}
+        values={values}
+        onApply={(v) => {
+          setErrors({});
+          setValues(v);
+        }}
+        saveWith={save}
+        onExtraction={(x) => (extraction.current = x)}
+      />
       <form
         onSubmit={(e) => {
           e.preventDefault();

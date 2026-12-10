@@ -4,9 +4,13 @@ import {
   IMAGE_TYPES,
   MAX_IMAGE_BYTES,
   MAX_PDF_BYTES,
+  buildClassifyPrompt,
+  buildClassifySchema,
   buildPrompt,
   buildToolSchema,
+  cleanClassification,
   cleanValues,
+  type ClassifyCandidate,
   type DocumentProfile,
   type ExtractField,
   type ExtractedValue,
@@ -90,41 +94,19 @@ export interface ReadResult {
   values: Record<string, ExtractedValue>;
 }
 
-export async function readDocument(args: {
-  name: string;
-  mime: string | null;
-  data: Buffer;
-  fields: ExtractField[];
-  profile: DocumentProfile;
-  locale: "en" | "nl";
-  today: string;
-}): Promise<ReadResult> {
+/** One forced tool call to the Claude API; returns the tool input. */
+async function callTool(doc: Block, prompt: string, name: string, description: string, schema: unknown) {
   const key = aiKey();
   if (!key) throw new ExtractError("Reading documents with AI is not set up on this server.", 503);
-  const doc = await documentBlock(args.name, args.mime, args.data);
   const res = await fetch(API_URL, {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: AI_MODEL,
       max_tokens: 4000,
-      tools: [
-        {
-          name: "report_document",
-          description: "Report the document kind and the form values read from it.",
-          input_schema: buildToolSchema(args.fields, args.profile),
-        },
-      ],
-      tool_choice: { type: "tool", name: "report_document" },
-      messages: [
-        {
-          role: "user",
-          content: [
-            doc,
-            { type: "text", text: buildPrompt(args.fields, args.profile, args.locale, args.today) },
-          ],
-        },
-      ],
+      tools: [{ name, description, input_schema: schema }],
+      tool_choice: { type: "tool", name },
+      messages: [{ role: "user", content: [doc, { type: "text", text: prompt }] }],
     }),
   });
   if (!res.ok) {
@@ -140,6 +122,26 @@ export async function readDocument(args: {
   const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
   const input = body.content?.find((c) => c.type === "tool_use")?.input;
   if (!input) throw new ExtractError("The document could not be read. Try again.", 502);
+  return input;
+}
+
+export async function readDocument(args: {
+  name: string;
+  mime: string | null;
+  data: Buffer;
+  fields: ExtractField[];
+  profile: DocumentProfile;
+  locale: "en" | "nl";
+  today: string;
+}): Promise<ReadResult> {
+  const doc = await documentBlock(args.name, args.mime, args.data);
+  const input = await callTool(
+    doc,
+    buildPrompt(args.fields, args.profile, args.locale, args.today),
+    "report_document",
+    "Report the document kind and the form values read from it.",
+    buildToolSchema(args.fields, args.profile),
+  );
   const matches = input.matches === true;
   return {
     documentType: String(input.document_type ?? "").slice(0, 120),
@@ -147,4 +149,22 @@ export async function readDocument(args: {
     reason: String(input.reason ?? "").slice(0, 400),
     values: matches ? cleanValues(input.fields, args.fields, args.profile) : {},
   };
+}
+
+export async function classifyDocument(args: {
+  name: string;
+  mime: string | null;
+  data: Buffer;
+  candidates: ClassifyCandidate[];
+  locale: "en" | "nl";
+}) {
+  const doc = await documentBlock(args.name, args.mime, args.data);
+  const input = await callTool(
+    doc,
+    buildClassifyPrompt(args.candidates, args.locale),
+    "choose_form",
+    "Choose the form this document should be processed with.",
+    buildClassifySchema(args.candidates),
+  );
+  return cleanClassification(input, args.candidates);
 }

@@ -49,4 +49,20 @@ export const NL7: Record<string, string> = {
   "You may not register records.": "Je mag geen registraties vastleggen.",
   "Invalid request.": "Ongeldig verzoek.",
   "Invalid file.": "Ongeldig bestand.",
+  // Phase 2: generic upload
+  "Lab sample": "Labmonster",
+  "Looking for the right form…": "Juiste formulier zoeken…",
+  "New equipment": "Nieuw meetmiddel",
+  "New supplier": "Nieuwe leverancier",
+  "Process as {form}": "Verwerken als {form}",
+  "Qlopt does not recognise this document as one of its forms ({kind}).":
+    "Qlopt herkent dit document niet als een van zijn formulieren ({kind}).",
+  "Recognising document…": "Document herkennen…",
+  "Supplier certificate": "Leverancierscertificaat",
+  "This is a calibration, but no equipment matches {ref}. Open the equipment and upload it there.":
+    "Dit is een kalibratie, maar geen meetmiddel past bij {ref}. Open het meetmiddel en upload het daar.",
+  "This is a supplier certificate, but no supplier matches {ref}. Open the supplier and upload it there.":
+    "Dit is een leverancierscertificaat, maar geen leverancier past bij {ref}. Open de leverancier en upload het daar.",
+  "Upload a document. Qlopt recognises it and opens the right form.":
+    "Upload een document. Qlopt herkent het en opent het juiste formulier.",
 };

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useOpenForDocument } from "@/app/ai-forms";
 import { toast } from "sonner";
 import { addMonths, format, parseISO } from "date-fns";
 import type { Equipment } from "@/domain/types";
@@ -60,6 +61,7 @@ export function EquipmentPage() {
   const { can } = useReadySession();
   const rows = useRows("equipment", { order: { column: "next_due_on" } });
   const [creating, setCreating] = React.useState(false);
+  useOpenForDocument("equipment.new", () => setCreating(true));
   const [filter, setFilter] = React.useState("due");
   const [query, setQuery] = React.useState("");
   const all = rows.data ?? [];
@@ -150,6 +152,7 @@ export function EquipmentDetailPage({ id }: { id: string }) {
   const { can } = useReadySession();
   const q = useRow("equipment", id);
   const [sheet, setSheet] = React.useState<null | "calibrate" | "edit">(null);
+  useOpenForDocument("equipment.calibration", () => setSheet("calibrate"));
   const e = q.data;
 
   if (q.isLoading) return <PageLoading />;

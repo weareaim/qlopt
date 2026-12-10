@@ -1,4 +1,6 @@
 import * as React from "react";
+import { AI_FORMS } from "@/app/ai-forms";
+import { useOpenForDocument } from "@/app/ai-forms";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -76,6 +78,7 @@ export function HoldsPage() {
   const [filter, setFilter] = React.useState("open");
   const [query, setQuery] = React.useState("");
   const [creating, setCreating] = React.useState(false);
+  useOpenForDocument("holds.new", () => setCreating(true));
   const all = rows.data ?? [];
 
   const filtered = useFilteredRows(
@@ -202,6 +205,17 @@ function NewHoldSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
         };
       }}
       submitLabel={tr("Place on hold")}
+      upload={{
+        form: "holds.new",
+        table: "holds",
+        profile: {
+          ...AI_FORMS["holds.new"].profile,
+          instructions:
+            "item_kind: finished for a finished product, otherwise the kind of material. location: where the goods are stored. Choose a reason only when it clearly fits.",
+          // Placing goods on hold is a decision for a person.
+          autoSave: false,
+        },
+      }}
       onSubmit={async (v) => {
         const row = await insert.mutateAsync({
           ...(v as Partial<Hold>),
@@ -210,6 +224,7 @@ function NewHoldSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
         });
         toast.success(tr("{number} placed on hold", { number: row.number }));
         void navigate({ to: "/holds/$id", params: { id: row.id } });
+        return row;
       }}
     />
   );

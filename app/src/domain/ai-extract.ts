@@ -39,6 +39,8 @@ export interface ExtractResult {
   id: string;
   path: string;
   fileName: string;
+  mime?: string | null;
+  size?: number;
   documentType: string;
   matches: boolean;
   reason: string;
@@ -194,4 +196,93 @@ export function canAutoSave(
   if (missingRequired(fields, merged).length) return false;
   const read = Object.values(result.values);
   return read.length > 0 && read.every((v) => v.confidence === "high");
+}
+
+// ---------- Classifying: which form does a document belong to ----------
+
+/** A form the generic upload can send a document to. */
+export interface ClassifyCandidate {
+  form: string;
+  entity: string;
+  accepts: string[];
+}
+
+export interface ClassifyResult {
+  id: string;
+  path: string;
+  fileName: string;
+  /** Key of the best form, or null when none fits. */
+  form: string | null;
+  documentType: string;
+  reason: string;
+  /** What the document is about when a form needs a parent record: equipment code or supplier name. */
+  reference: string | null;
+}
+
+export function buildClassifySchema(candidates: ClassifyCandidate[]) {
+  return {
+    type: "object",
+    properties: {
+      form: {
+        type: "string",
+        enum: [...candidates.map((c) => c.form), "none"],
+        description: "The form this document should be processed with, or none.",
+      },
+      document_type: { type: "string", description: "What kind of document this is, in a few words." },
+      reason: { type: "string", description: "One short sentence explaining the choice." },
+      reference: {
+        type: ["string", "null"],
+        description:
+          "For a calibration: the equipment code, serial number or name on the document. For a supplier certificate: the certified company's name. Otherwise null.",
+      },
+    },
+    required: ["form", "document_type", "reason", "reference"],
+  };
+}
+
+export function buildClassifyPrompt(candidates: ClassifyCandidate[], locale: "en" | "nl") {
+  return [
+    "You sort documents for a food-safety quality system. Pick the one form this document should be processed with.",
+    "Forms:",
+    ...candidates.map((c) => `- ${c.form}: registers ${c.entity}. Accepts: ${c.accepts.join(", ")}.`),
+    "Choose none when no form fits. Do not force a fit.",
+    `Write document_type and reason in ${locale === "nl" ? "Dutch" : "English"}.`,
+  ].join("\n");
+}
+
+/** Keeps the model's choice only when it is one of the offered forms. */
+export function cleanClassification(
+  raw: Record<string, unknown>,
+  candidates: ClassifyCandidate[],
+): Pick<ClassifyResult, "form" | "documentType" | "reason" | "reference"> {
+  const form = typeof raw.form === "string" && candidates.some((c) => c.form === raw.form) ? raw.form : null;
+  const reference =
+    typeof raw.reference === "string" && raw.reference.trim() ? raw.reference.trim().slice(0, 120) : null;
+  return {
+    form,
+    documentType: String(raw.document_type ?? "").slice(0, 120),
+    reason: String(raw.reason ?? "").slice(0, 400),
+    reference,
+  };
+}
+
+/** Finds the record a reference points at: exact code first, then a name that contains it or the other way round. */
+export function matchReference<T extends { id: string }>(
+  reference: string | null,
+  rows: T[],
+  keys: (row: T) => (string | null | undefined)[],
+): T | null {
+  if (!reference) return null;
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const ref = norm(reference);
+  if (!ref) return null;
+  const exact = rows.filter((r) => keys(r).some((k) => k && norm(k) === ref));
+  if (exact.length === 1) return exact[0];
+  const partial = rows.filter((r) =>
+    keys(r).some((k) => {
+      const n = k ? norm(k) : "";
+      return n.length >= 3 && (n.includes(ref) || ref.includes(n));
+    }),
+  );
+  return partial.length === 1 ? partial[0] : null;
 }
