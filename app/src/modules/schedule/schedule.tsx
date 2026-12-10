@@ -452,7 +452,7 @@ function DayCell({
         className={cn(
           "num flex size-7 items-center justify-center rounded-full text-[13.5px]",
           muted && "text-faint",
-          isToday && "bg-primary font-medium text-white",
+          isToday && "bg-primary font-medium text-on-accent",
           selected && !isToday && "font-medium text-primary",
         )}
       >

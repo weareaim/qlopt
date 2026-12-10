@@ -3,6 +3,8 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Verity design tokens.
    Modern and crisp: cool neutrals, near-black ink, one deep teal accent.
    Status colours carry meaning only. */
@@ -23,10 +25,50 @@
   --ochre-tint: #fbf0dc;
   --bordeaux: #c22d26;
   --bordeaux-tint: #fbe8e6;
+  /* Text on a primary or status fill. */
+  --on-accent: #ffffff;
+  /* Fixed dark brand panel (sign-in), stays dark in both themes. */
+  --brand: #0c1214;
 
   --radius-control: 8px;
   --radius-panel: 12px;
   --tabbar-h: 64px;
+  color-scheme: light;
+}
+
+/* Dark theme: same roles, inverted neutrals, lighter accents for contrast on dark surfaces. */
+.dark {
+  --porcelain: #0d1214;
+  --paper: #151c1f;
+  --ink: #e7ecee;
+  --stone: #9ba5ad;
+  --mist: #6c767e;
+  --hairline: #242e32;
+  --hairline-strong: #334045;
+  --spruce: #45b8a3;
+  --spruce-hover: #63c8b5;
+  --spruce-tint: #13302b;
+  --sage: #4fc38c;
+  --sage-tint: #12291e;
+  --ochre: #e2a843;
+  --ochre-tint: #2d2413;
+  --bordeaux: #f2766f;
+  --bordeaux-tint: #3a1b19;
+  --on-accent: #06201b;
+  --brand: #10221f;
+  color-scheme: dark;
+}
+
+/* Documents keep a light page, also in the dark theme. */
+.dark .paper {
+  --paper: #ffffff;
+  --ink: #0c1214;
+  --stone: #5d6670;
+  --hairline: #e5e7ea;
+  --spruce: #0b5d50;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
 }
 
 @theme inline {
@@ -49,6 +91,8 @@
   --color-warn-tint: var(--ochre-tint);
   --color-bad: var(--bordeaux);
   --color-bad-tint: var(--bordeaux-tint);
+  --color-on-accent: var(--on-accent);
+  --color-brand: var(--brand);
 
   --radius-control: var(--radius-control);
   --radius-panel: var(--radius-panel);

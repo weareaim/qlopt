@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /** Shown at the top of a tab when the person may look but not change. */
 export function ReadOnlyNote({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mb-5 flex items-center gap-2 rounded-[var(--radius-control)] bg-black/[0.03] px-3 py-2.5 text-[13.5px] text-muted">
+    <p className="mb-5 flex items-center gap-2 rounded-[var(--radius-control)] bg-foreground/[0.04] px-3 py-2.5 text-[13.5px] text-muted">
       <Lock className="size-4 shrink-0" />
       {children}
     </p>

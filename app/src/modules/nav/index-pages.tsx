@@ -7,6 +7,8 @@ import { Page, PageHeader, Section } from "@/components/app/page";
 import { initials } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/app/language-switch";
+import { Switch } from "@/components/ui/switch";
+import { useTheme } from "@/lib/theme";
 import { ChangePasswordSheet } from "@/components/app/change-password";
 
 function NavRows({ items }: { items: NavItem[] }) {
@@ -57,6 +59,7 @@ export function RecordsIndexPage() {
 export function MoreIndexPage() {
   const { me, role, demo, signOut, resetDemo, organization } = useReadySession();
   const [changing, setChanging] = React.useState(false);
+  const [theme, setTheme] = useTheme();
   return (
     <Page>
       <PageHeader title={tr("More")} />
@@ -91,6 +94,10 @@ export function MoreIndexPage() {
             <span className="text-[15px]">{tr("Language")}</span>
             <LanguageSwitch />
           </div>
+          <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-line px-4 py-3">
+            <span className="text-[15px]">{tr("Dark mode")}</span>
+            <Switch checked={theme === "dark"} onCheckedChange={(on) => setTheme(on ? "dark" : "light")} />
+          </label>
           {!demo ? (
             <button
               type="button"

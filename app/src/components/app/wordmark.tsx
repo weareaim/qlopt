@@ -9,7 +9,7 @@ export function Wordmark({ className, inverted = false }: { className?: string; 
         aria-hidden
         className={cn(
           "flex size-7 items-center justify-center rounded-[7px]",
-          inverted ? "bg-white text-foreground" : "bg-foreground text-white",
+          inverted ? "bg-white text-brand" : "bg-foreground text-background",
         )}
       >
         <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={2.2}>

@@ -15,7 +15,7 @@ export function SignIn() {
   const session = useSession();
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <div className="bg-grid relative flex flex-col justify-between overflow-hidden bg-foreground px-6 pb-8 pt-10 text-white md:w-[44%] md:px-14 md:py-14">
+      <div className="bg-grid relative flex flex-col justify-between overflow-hidden bg-brand px-6 pb-8 pt-10 text-white md:w-[44%] md:px-14 md:py-14">
         <div
           aria-hidden
           className="pointer-events-none absolute -bottom-40 -left-24 size-[520px] rounded-full bg-primary opacity-60 blur-[120px]"

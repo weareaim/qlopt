@@ -347,7 +347,7 @@ function PermissionCell({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex size-10 items-center justify-center rounded-full transition-colors enabled:hover:bg-black/[0.04] disabled:cursor-default"
+      className="inline-flex size-10 items-center justify-center rounded-full transition-colors enabled:hover:bg-foreground/[0.05] disabled:cursor-default"
     >
       {on ? (
         <Check className="size-[18px] text-primary" strokeWidth={2.25} />

@@ -239,6 +239,7 @@ export const NL1: Record<string, string> = {
   "Data logger": "Datalogger",
   "Data sources": "Gegevensbronnen",
   "Data storage": "Gegevensopslag",
+  "Dark mode": "Donkere modus",
   Date: "Datum",
   "Days on hold": "Dagen geblokkeerd",
   "Days on hold before decision": "Dagen geblokkeerd voor het besluit",

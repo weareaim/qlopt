@@ -25,7 +25,7 @@ export function Sheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-[#16201d]/30 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-[#16201d]/30 dark:bg-black/60 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
         <Dialog.Content
           className={cn(
             "fixed z-50 flex flex-col bg-surface outline-none",
@@ -48,7 +48,7 @@ export function Sheet({
                 <Dialog.Description className="sr-only">{title}</Dialog.Description>
               )}
             </div>
-            <Dialog.Close className="-mr-2 rounded-full p-2 text-muted hover:bg-black/[0.04] hover:text-foreground">
+            <Dialog.Close className="-mr-2 rounded-full p-2 text-muted hover:bg-foreground/[0.05] hover:text-foreground">
               <X className="size-5" />
               <span className="sr-only">{tr("Close")}</span>
             </Dialog.Close>

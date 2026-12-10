@@ -10,7 +10,7 @@ const dot: Record<Tone, string> = {
   primary: "bg-primary",
 };
 const pill: Record<Tone, string> = {
-  neutral: "bg-black/[0.04] text-muted",
+  neutral: "bg-foreground/[0.06] text-muted",
   good: "bg-good-tint text-good",
   warn: "bg-warn-tint text-warn",
   bad: "bg-bad-tint text-bad",

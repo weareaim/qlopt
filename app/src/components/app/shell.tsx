@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Check, KeyRound, Languages, LogOut, RotateCcw, UserRound } from "lucide-react";
+import { Check, KeyRound, Languages, LogOut, Moon, RotateCcw, UserRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "@/components/app/wordmark";
@@ -16,6 +16,8 @@ import {
   DropdownTrigger,
 } from "@/components/ui/dropdown";
 import { LOCALES, tr } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
+import { Switch } from "@/components/ui/switch";
 
 function isActive(pathname: string, to: string) {
   if (to === "/") return pathname === "/";
@@ -142,6 +144,8 @@ function NavGroup({
 function UserMenu() {
   const { me, role, demo, signOut, resetDemo, locale, changeLocale } = useReadySession();
   const [changing, setChanging] = React.useState(false);
+  const [theme, setTheme] = useTheme();
+  const dark = theme === "dark";
   return (
     <>
       <Dropdown>
@@ -165,6 +169,17 @@ function UserMenu() {
               {locale === l.value ? <Check className="!text-primary" /> : null}
             </DropdownItem>
           ))}
+          <DropdownSeparator />
+          <DropdownItem
+            onSelect={(e) => {
+              e.preventDefault();
+              setTheme(dark ? "light" : "dark");
+            }}
+          >
+            <Moon />
+            <span className="flex-1">{tr("Dark mode")}</span>
+            <Switch checked={dark} tabIndex={-1} aria-hidden className="pointer-events-none" />
+          </DropdownItem>
           <DropdownSeparator />
           {!demo ? (
             <DropdownItem onSelect={() => setChanging(true)}>
@@ -221,7 +236,7 @@ function TabBar({ pathname }: { pathname: string }) {
                 <Icon className="size-[22px]" strokeWidth={active ? 2 : 1.6} />
                 {tab.label}
                 {tab.to === "/agent" && open > 0 ? (
-                  <span className="num absolute left-1/2 top-2 ml-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[10.5px] font-semibold text-white">
+                  <span className="num absolute left-1/2 top-2 ml-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[10.5px] font-semibold text-on-accent">
                     {open}
                   </span>
                 ) : null}
