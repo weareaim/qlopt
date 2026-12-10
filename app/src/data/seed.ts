@@ -124,9 +124,22 @@ export function buildSeed() {
     "Customer complaint",
   ]);
   addList("maintenance_type", [
-    "Allergenentest", "Directiebeoordeling", "Externe audit", "Hygieneronde", "Incidenten(test)",
-    "Interne audit", "Kosher", "Leveranciersaudit", "Ongedierte", "Overige", "Recall&Traceertest",
-    "RI&E (toetsing)", "SKAL", "Training&Opleiding", "Validatie", "Verificatie",
+    "Allergen test",
+    "Management review",
+    "External audit",
+    "Hygiene round",
+    "Incident test",
+    "Internal audit",
+    "Kosher",
+    "Supplier audit",
+    "Pest control",
+    "Other",
+    "Recall and traceability test",
+    "Risk assessment (RI&E review)",
+    "SKAL",
+    "Training and education",
+    "Validation",
+    "Verification",
   ]);
   addList("equipment_type", [
     "Thermometer",

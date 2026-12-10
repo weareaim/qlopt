@@ -129,7 +129,7 @@ function WordView({ url }: { url: string }) {
   if (html === null) return <p className="text-[14px] text-muted">{tr("Loading…")}</p>;
   return (
     <div
-      className="word-view max-w-[78ch] rounded-[var(--radius-control)] border border-line bg-white px-6 py-6 text-[15px] leading-[1.65] md:px-10 md:py-8"
+      className="paper word-view max-w-[78ch] rounded-[var(--radius-control)] border border-line bg-white px-6 py-6 text-[15px] leading-[1.65] md:px-10 md:py-8"
       // mammoth escapes document text and produces only basic markup.
       dangerouslySetInnerHTML={{ __html: html }}
     />

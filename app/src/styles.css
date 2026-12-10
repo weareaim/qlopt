@@ -3,6 +3,8 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/sora";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Qlopt design tokens (huisstijl november 2026).
    Petrol carries the brand. Amber only in the dot of the wordmark.
    Status colours carry meaning only. Every text colour meets WCAG AA on mint and white. */
@@ -30,6 +32,48 @@
   --radius-panel: 16px;
   --tabbar-h: 64px;
   --ring: 0 0 0 3px rgb(14 90 97 / 0.18);
+  /* Text on a petrol or status fill. */
+  --on-accent: #ffffff;
+  /* Fixed petrol brand panel (sign-in, app icon), the same in both themes. */
+  --brand: #0e5a61;
+  --skeleton-shine: #eef5f4;
+  color-scheme: light;
+}
+
+/* Dark theme: same roles, dark petrol neutrals, lighter accents for contrast on dark surfaces. */
+.dark {
+  --mint: #0d1a1b;
+  --paper: #142426;
+  --ink: #e5eeed;
+  --ink-muted: #a2b3b3;
+  --ink-faint: #809293;
+  --line: #233537;
+  --line-strong: #324a4c;
+  --petrol: #57b6bc;
+  --petrol-strong: #74c6cb;
+  --petrol-soft: #173639;
+  --success: #5cc48d;
+  --success-soft: #132a20;
+  --warning: #e4a45c;
+  --warning-soft: #2e2316;
+  --danger: #f07b71;
+  --danger-soft: #3a1d1a;
+  --ring: 0 0 0 3px rgb(87 182 188 / 0.25);
+  --on-accent: #08262a;
+  --skeleton-shine: #1d3335;
+  color-scheme: dark;
+}
+
+/* Documents keep a light page, also in the dark theme. */
+.dark .paper {
+  --paper: #ffffff;
+  --ink: #14292b;
+  --ink-muted: #4a5a5e;
+  --line: #d5e2e0;
+  --petrol: #0e5a61;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
 }
 
 @theme inline {
@@ -53,6 +97,8 @@
   --color-warn-tint: var(--warning-soft);
   --color-bad: var(--danger);
   --color-bad-tint: var(--danger-soft);
+  --color-on-accent: var(--on-accent);
+  --color-brand: var(--brand);
 
   --radius-control: var(--radius-control);
   --radius-panel: var(--radius-panel);
@@ -141,7 +187,7 @@
     mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent 100%);
   }
   .skeleton {
-    background: linear-gradient(90deg, var(--petrol-soft) 0%, #eef5f4 50%, var(--petrol-soft) 100%);
+    background: linear-gradient(90deg, var(--petrol-soft) 0%, var(--skeleton-shine) 50%, var(--petrol-soft) 100%);
     background-size: 200% 100%;
     animation: skeleton 1.4s ease-in-out infinite;
     border-radius: 6px;

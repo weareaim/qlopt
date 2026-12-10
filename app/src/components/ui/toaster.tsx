@@ -12,7 +12,7 @@ export function Toaster() {
           description: "!text-muted",
           success: "[&_[data-icon]]:!text-good",
           error: "!border-bad/30 [&_[data-icon]]:!text-bad",
-          actionButton: "!bg-primary !text-white !font-semibold !rounded-[8px]",
+          actionButton: "!bg-primary !text-on-accent !font-semibold !rounded-[8px]",
         },
       }}
     />

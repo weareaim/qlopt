@@ -394,7 +394,7 @@ function MissingDialog({
   return (
     <Dialog.Root open onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[60] bg-[#14292b]/35" />
+        <Dialog.Overlay className="fixed inset-0 z-[60] bg-[#14292b]/35 dark:bg-black/60" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-[70] w-[min(520px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-card,16px)] bg-surface p-5 shadow-xl outline-none md:p-6">
           <Dialog.Title className="font-display text-[18px]">{tr("A few fields are missing")}</Dialog.Title>
           <Dialog.Description className="mt-1 text-[14px] text-muted">

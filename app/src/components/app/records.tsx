@@ -57,13 +57,13 @@ export function ListToolbar({
               className={cn(
                 "h-9 shrink-0 rounded-full border px-3.5 text-[13.5px] font-medium transition-colors",
                 filter === f.value
-                  ? "border-primary bg-primary text-white"
+                  ? "border-primary bg-primary text-on-accent"
                   : "border-line-strong bg-surface text-foreground hover:border-primary/40 hover:bg-primary-tint/50",
               )}
             >
               {f.label}
               {f.count !== undefined ? (
-                <span className={cn("num ml-1.5", filter === f.value ? "text-white/80" : "text-muted")}>
+                <span className={cn("num ml-1.5", filter === f.value ? "text-on-accent/80" : "text-muted")}>
                   {f.count}
                 </span>
               ) : null}

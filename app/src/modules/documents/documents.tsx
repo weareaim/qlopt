@@ -334,7 +334,7 @@ function FilePicker({
               onFile(null);
               if (ref.current) ref.current.value = "";
             }}
-            className="rounded-[6px] p-1 text-muted hover:bg-black/[0.04] hover:text-foreground"
+            className="rounded-[6px] p-1 text-muted hover:bg-foreground/[0.05] hover:text-foreground"
           >
             <X className="size-4" />
           </button>

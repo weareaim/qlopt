@@ -16,14 +16,14 @@ export function SignIn() {
   const session = useSession();
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <div className="relative flex flex-col justify-between overflow-hidden bg-primary px-6 pb-8 pt-8 text-white md:w-[44%] md:px-14 md:py-14">
+      <div className="relative flex flex-col justify-between overflow-hidden bg-brand px-6 pb-8 pt-8 text-white md:w-[44%] md:px-14 md:py-14">
         <div className="relative flex items-center justify-between gap-4">
           <Wordmark inverted className="h-7 md:h-8" />
           <LanguageSwitch inverted />
         </div>
         <div className="relative mt-12 md:mt-0">
           <p className="font-display max-w-[14ch] text-[34px] md:text-[48px]">{tr(APP_TAGLINE)}</p>
-          <p className="mt-5 max-w-[40ch] text-[15px] text-primary-tint">
+          <p className="mt-5 max-w-[40ch] text-[15px] text-[#e3efee]">
             {tr(
               "Records, checks and reports for food producers. A quality agent reviews every result and tells you what needs attention.",
             )}

@@ -37,7 +37,7 @@ const Q_DOT = "M45.35 44.13V37.03H52.33V44.13Z";
 export function AppIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden className={cn("size-8 shrink-0", className)}>
-      <rect width="64" height="64" rx="14" fill="var(--petrol)" />
+      <rect width="64" height="64" rx="14" fill="var(--brand)" />
       <path d={Q} fill="#ffffff" />
       <path d={Q_DOT} fill="var(--amber-on-dark)" />
     </svg>
