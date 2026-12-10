@@ -277,6 +277,22 @@ function RegisterSampleSheet({
         return null;
       }}
       submitLabel={tr("Register sample")}
+      upload={{
+        form: "lab.sample",
+        table: "lab_results",
+        profile: {
+          entity:
+            "a sample sent to a laboratory: product or sample point, sample type, batch, sampling date, laboratory and the specification it is judged by",
+          accepts: [
+            "laboratory analysis report",
+            "certificate of analysis",
+            "sampling form",
+            "sample submission form",
+          ],
+          instructions:
+            "sampled_on is the sampling date, not the report date. For the specification, pick the limit set whose name matches the product or sample type; null when unsure.",
+        },
+      }}
       onSubmit={async (v) => {
         const set = sets.find((s) => s.id === v.limit_set_id);
         const results: LabResultValue[] = (set?.parameters ?? []).map((p) => ({
@@ -294,6 +310,7 @@ function RegisterSampleSheet({
         });
         toast.success(tr("{number} registered", { number: row.number }));
         void navigate({ to: "/lab/$id", params: { id: row.id } });
+        return row;
       }}
     />
   );
