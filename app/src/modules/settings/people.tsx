@@ -5,7 +5,7 @@ import type { Permission, Person, Role } from "@/domain/types";
 import { PERMISSION_LABELS } from "@/domain/permissions";
 import { useListOptions, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { EmptyState, Loading, Section } from "@/components/app/page";
+import { EmptyState, Loading, Section, PageLoading } from "@/components/app/page";
 import { FormSheet, type FieldDef } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status";
@@ -253,7 +253,7 @@ function RoleMatrix({ roles, loading, editable }: { roles: Role[]; loading: bool
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <PageLoading />;
 
   return (
     <Section title={tr("Roles and permissions")} aside={editable ? tr("Administrator keeps all") : undefined}>

@@ -109,7 +109,7 @@ const plusDays = (date: string, n: number) => new Date(Date.parse(date) + n * DA
 const d = (iso: string | null | undefined) =>
   iso ? format(parseISO(iso), "d MMM yyyy", { locale: dateLocale(agentLocale()) }) : T("unknown");
 /** Same as d(); used where a local variable is called d (a delivery). */
-const fmtDate = (iso: string | null | undefined) => d(iso);
+export const fmtDate = (iso: string | null | undefined) => d(iso);
 /** Local clock time of a timestamp. */
 const clock = (iso: string) => format(new Date(iso), "HH:mm");
 /** A hold already covers this batch or source, so the agent must not place another. */

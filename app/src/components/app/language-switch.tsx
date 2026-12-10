@@ -29,9 +29,9 @@ export function LanguageSwitch({ className, inverted = false }: { className?: st
               inverted
                 ? on
                   ? "bg-white font-medium text-brand"
-                  : "text-white/70 hover:text-white"
+                  : "text-white/75 hover:text-white"
                 : on
-                  ? "bg-foreground font-medium text-background"
+                  ? "bg-primary font-medium text-on-accent"
                   : "text-muted hover:text-foreground",
             )}
           >

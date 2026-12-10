@@ -4,7 +4,14 @@ import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { tr } from "@/lib/i18n";
+import { toast } from "sonner";
+import { getLocale, tr } from "@/lib/i18n";
+import {
+  AiUploadBar,
+  linkExtraction,
+  type DocumentUpload,
+  type Extraction,
+} from "@/components/app/ai-upload";
 
 export type FieldDef =
   | {
@@ -67,7 +74,8 @@ export function FormFields({
         const id = `f-${f.name}`;
         const v = values[f.name];
         const wide = f.wide || f.type === "textarea" || f.type === "switch";
-        const common = { id, name: f.name };
+        const invalid = errors?.[f.name] ? true : undefined;
+        const common = { id, name: f.name, "aria-invalid": invalid };
         let control: React.ReactNode;
         switch (f.type) {
           case "textarea":
@@ -108,13 +116,10 @@ export function FormFields({
             );
           case "number":
             control = (
-              <Input
+              <DecimalInput
                 {...common}
-                type="number"
-                inputMode="decimal"
-                step={f.step ?? "any"}
-                value={v === null || v === undefined ? "" : String(v)}
-                onChange={(e) => onChange(f.name, e.target.value === "" ? null : Number(e.target.value))}
+                value={typeof v === "number" ? v : null}
+                onValue={(n) => onChange(f.name, n)}
               />
             );
             break;
@@ -160,6 +165,62 @@ export function FormFields({
   );
 }
 
+/** Parses "4,5", "4.5" and " -1,25 " alike. Returns NaN for anything that is not a number. */
+export function parseDecimal(text: string): number {
+  const t = text.trim().replace(/\s/g, "").replace(",", ".");
+  return t === "" || !/^[-+]?(\d+\.?\d*|\.\d+)$/.test(t) ? Number.NaN : Number(t);
+}
+
+/**
+ * Number field that accepts a decimal comma as well as a point (4,5 °C).
+ * Keeps what you typed while you type; reports a number, or null when empty.
+ */
+export function DecimalInput({
+  value,
+  onValue,
+  ...props
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type"> & {
+  value: number | null;
+  onValue: (n: number | null) => void;
+}) {
+  const show = (n: number | null) =>
+    n === null ? "" : getDecimalSeparator() === "," ? String(n).replace(".", ",") : String(n);
+  const [text, setText] = React.useState(show(value));
+  React.useEffect(() => {
+    // Only overwrite the text when the value changed from outside this field.
+    const parsed = parseDecimal(text);
+    if (value === null ? text.trim() !== "" && !Number.isNaN(parsed) : parsed !== value) setText(show(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  const bad = text.trim() !== "" && Number.isNaN(parseDecimal(text));
+  return (
+    <Input
+      {...props}
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      value={text}
+      aria-invalid={bad || props["aria-invalid"] ? true : undefined}
+      onChange={(e) => {
+        setText(e.target.value);
+        const n = parseDecimal(e.target.value);
+        onValue(e.target.value.trim() === "" ? null : Number.isNaN(n) ? null : n);
+      }}
+    />
+  );
+}
+
+function getDecimalSeparator() {
+  return getLocale() === "nl" ? "," : ".";
+}
+
+/** Moves focus to the first field with an error, so keyboard and screen reader users land on it. */
+export function focusFirstError(errors: Record<string, string>) {
+  const first = Object.keys(errors)[0];
+  if (!first) return;
+  requestAnimationFrame(() => document.getElementById(`f-${first}`)?.focus());
+}
+
 export function validate(fields: FieldDef[], values: FormValues) {
   const errors: Record<string, string> = {};
   for (const f of fields) {
@@ -184,6 +245,7 @@ export function FormSheet({
   onSubmit,
   derive,
   children,
+  upload,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -192,7 +254,10 @@ export function FormSheet({
   fields: FieldDef[];
   initial?: FormValues;
   submitLabel: string;
-  onSubmit: (values: FormValues) => Promise<void> | void;
+  /** Saves. Return the saved row to link an uploaded document to it. */
+  onSubmit: (values: FormValues) => Promise<unknown> | unknown;
+  /** Shows "Upload document" at the top: the AI reads the fields from a photo, scan or PDF. */
+  upload?: DocumentUpload;
   /** Fills in related fields after a change, e.g. the product that belongs to a batch. Return only what to set. */
   derive?: (values: FormValues, changed: string) => FormValues | null | undefined;
   /** Extra content under the fields, such as a preview of the code a record will get. */
@@ -210,16 +275,42 @@ export function FormSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const submit = async () => {
-    const e = validate(fields, values);
-    setErrors(e);
-    if (Object.keys(e).length) return;
+  const extraction = React.useRef<Extraction | null>(null);
+  React.useEffect(() => {
+    if (open) extraction.current = null;
+  }, [open]);
+
+  /** Saves with these values; throws when that fails. Used by the save button and the document upload. */
+  const save = async (v: FormValues) => {
+    const e = validate(fields, v);
+    if (Object.keys(e).length) {
+      setErrors(e);
+      focusFirstError(e);
+      throw new Error(tr("Fill in the required fields."));
+    }
     setBusy(true);
     try {
-      await onSubmit(values);
+      const row = await onSubmit(v);
+      if (upload) await linkExtraction(extraction.current, upload.table, row);
       onOpenChange(false);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const submit = async () => {
+    const e = validate(fields, values);
+    setErrors(e);
+    if (Object.keys(e).length) {
+      focusFirstError(e);
+      return;
+    }
+    try {
+      await save(values);
+    } catch (err) {
+      toast.error(
+        tr("Could not save. {reason}", { reason: err instanceof Error ? err.message : String(err) }),
+      );
     }
   };
 
@@ -240,6 +331,29 @@ export function FormSheet({
         </>
       }
     >
+      {upload ? (
+        <AiUploadBar
+          upload={upload}
+          fields={fields}
+          values={values}
+          onApply={(v) => {
+            setErrors({});
+            setValues(v);
+          }}
+          saveWith={save}
+          onExtraction={(x) => (extraction.current = x)}
+          complete={(merged, read) => {
+            if (!derive) return merged;
+            let next = merged;
+            for (const name of read) {
+              const extra = derive(next, name);
+              if (!extra) continue;
+              for (const [k, v] of Object.entries(extra)) if (!read.includes(k)) next = { ...next, [k]: v };
+            }
+            return next;
+          }}
+        />
+      ) : null}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -249,13 +363,19 @@ export function FormSheet({
         <FormFields
           fields={fields}
           values={values}
-          onChange={(n, v) =>
+          onChange={(n, v) => {
+            if (errors[n])
+              setErrors((prev) => {
+                const rest = { ...prev };
+                delete rest[n];
+                return rest;
+              });
             setValues((p) => {
               const next = { ...p, [n]: v };
               const extra = derive?.(next, n);
               return extra ? { ...next, ...extra } : next;
-            })
-          }
+            });
+          }}
           errors={errors}
         />
         {typeof children === "function" ? children(values) : children}

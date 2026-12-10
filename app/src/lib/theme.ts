@@ -4,7 +4,7 @@ import * as React from "react";
 export type Theme = "light" | "dark";
 
 const STORAGE_KEY = "qlopt-theme";
-const THEME_COLOR: Record<Theme, string> = { light: "#f6f7f8", dark: "#0d1214" };
+const THEME_COLOR: Record<Theme, string> = { light: "#F4F8F7", dark: "#0d1a1b" };
 
 /** Runs in <head> before the page paints, so a dark page never flashes light. */
 export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("${STORAGE_KEY}");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var d=document.documentElement;d.classList.toggle("dark",t==="dark");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"${THEME_COLOR.dark}":"${THEME_COLOR.light}")}catch(e){}})();`;

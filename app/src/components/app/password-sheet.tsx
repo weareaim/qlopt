@@ -68,7 +68,7 @@ export function PasswordSheet({
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={generate ? "font-mono" : undefined}
+              className={generate ? "[font-family:ui-monospace,SFMono-Regular,Menlo,monospace]" : undefined}
               required
             />
             {generate ? (

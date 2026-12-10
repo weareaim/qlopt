@@ -25,7 +25,7 @@ export function Sheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-[#16201d]/30 dark:bg-black/60 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-[#14292b]/35 dark:bg-black/60 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
         <Dialog.Content
           className={cn(
             "fixed z-50 flex flex-col bg-surface outline-none",
@@ -39,7 +39,7 @@ export function Sheet({
           <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong md:hidden" aria-hidden />
           <div className="flex items-start justify-between gap-4 px-5 pb-3 pt-4 md:px-6 md:pt-6">
             <div>
-              <Dialog.Title className="text-[17px] font-semibold tracking-tight">{title}</Dialog.Title>
+              <Dialog.Title className="font-display text-[19px]">{title}</Dialog.Title>
               {description ? (
                 <Dialog.Description className="mt-0.5 text-[14px] text-muted">
                   {description}
@@ -48,14 +48,14 @@ export function Sheet({
                 <Dialog.Description className="sr-only">{title}</Dialog.Description>
               )}
             </div>
-            <Dialog.Close className="-mr-2 rounded-full p-2 text-muted hover:bg-foreground/[0.05] hover:text-foreground">
+            <Dialog.Close className="-mr-2 flex size-10 items-center justify-center rounded-full text-muted hover:bg-primary-tint/60 hover:text-foreground">
               <X className="size-5" />
               <span className="sr-only">{tr("Close")}</span>
             </Dialog.Close>
           </div>
           <div className="flex-1 overflow-y-auto px-5 pb-6 md:px-6">{children}</div>
           {footer ? (
-            <div className="safe-bottom flex justify-end gap-2 border-t border-line px-5 py-3 md:px-6">
+            <div className="safe-bottom flex justify-end gap-2 border-t border-line bg-surface px-5 py-3 md:px-6 [&>button]:flex-1 md:[&>button]:flex-none">
               {footer}
             </div>
           ) : null}

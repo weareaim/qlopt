@@ -4,9 +4,10 @@ import { addMonths, format, parseISO } from "date-fns";
 import type { Equipment } from "@/domain/types";
 import { useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, Section, EmptyState, Loading, NotFound } from "@/components/app/page";
+import { Page, PageHeader, Section, EmptyState, Loading, NotFound, PageLoading } from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, Facts, SideBlock } from "@/components/app/detail";
+import { AiUploadBar, linkExtraction, type Extraction } from "@/components/app/ai-upload";
 import { FormFields, FormSheet, validate, type FieldDef, type FormValues } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
@@ -151,7 +152,7 @@ export function EquipmentDetailPage({ id }: { id: string }) {
   const [sheet, setSheet] = React.useState<null | "calibrate" | "edit">(null);
   const e = q.data;
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <PageLoading />;
   if (!e) return <NotFound what={tr("Equipment")} back={{ to: "/equipment", label: tr("Equipment") }} />;
 
   const state = calibrationState(e);
@@ -254,7 +255,7 @@ function CalibrationSheet({
       setValues(initial());
       setErrors({});
     }
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const fields: FieldDef[] = [
     { name: "date", label: tr("Calibrated on"), type: "date", required: true },
@@ -274,19 +275,28 @@ function CalibrationSheet({
   const date = values.date ? String(values.date) : null;
   const passed = Boolean(values.passed);
 
-  const submit = async () => {
-    const e = validate(fields, values);
+  const extraction = React.useRef<Extraction | null>(null);
+  React.useEffect(() => {
+    if (open) extraction.current = null;
+  }, [open]);
+
+  /** Saves with these values; throws when that fails. Used by the button and the document upload. */
+  const save = async (v: FormValues) => {
+    const e = validate(fields, v);
     setErrors(e);
-    if (Object.keys(e).length || !date) return;
+    const date = v.date ? String(v.date) : null;
+    if (Object.keys(e).length || !date) throw new Error(tr("Fill in the required fields."));
+    const passed = Boolean(v.passed);
     setBusy(true);
     try {
       const patch: CalibrationPatch = {
         last_calibrated_on: date,
         next_due_on: nextDue(date, equipment.interval_months),
         last_calibration_passed: passed,
-        last_certificate_ref: values.certificate_ref ? String(values.certificate_ref) : null,
+        last_certificate_ref: v.certificate_ref ? String(v.certificate_ref) : null,
       };
       await update.mutateAsync({ id: equipment.id, patch: patch as Partial<Equipment> });
+      await linkExtraction(extraction.current, "equipment", equipment);
       if (passed)
         toast.success(tr("Calibration recorded, next due {date}", { date: formatDate(patch.next_due_on) }));
       else
@@ -296,6 +306,14 @@ function CalibrationSheet({
       onOpenChange(false);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const submit = async () => {
+    try {
+      await save(values);
+    } catch {
+      /* the fields show what is missing */
     }
   };
 
@@ -316,6 +334,36 @@ function CalibrationSheet({
         </>
       }
     >
+      <AiUploadBar
+        upload={{
+          form: "equipment.calibration",
+          table: "equipment",
+          profile: {
+            entity: `a calibration of equipment ${equipment.code} (${equipment.name}, ${equipment.kind}), tolerance ${equipment.tolerance ?? "not set"}`,
+            accepts: ["calibration certificate", "calibration report", "verification report"],
+            instructions:
+              "If the document is clearly for other equipment (another code, serial number or kind), set matches to false. " +
+              "passed is true only when the document states the result is within tolerance or conform; false when it states out of tolerance or not conform; null when it does not say. " +
+              "certificate_ref is the certificate or report number.",
+          },
+          blockAutoSave: (v, read) =>
+            !read.includes("passed")
+              ? tr(
+                  "Not saved automatically: the document does not say whether the result is within tolerance.",
+                )
+              : v.passed === false
+                ? tr("Not saved automatically: the calibration is out of tolerance.")
+                : null,
+        }}
+        fields={fields}
+        values={values}
+        onApply={(v) => {
+          setErrors({});
+          setValues(v);
+        }}
+        saveWith={save}
+        onExtraction={(x) => (extraction.current = x)}
+      />
       <form
         onSubmit={(ev) => {
           ev.preventDefault();
@@ -483,6 +531,22 @@ function NewEquipmentSheet({ open, onOpenChange }: { open: boolean; onOpenChange
         ) : null
       }
       submitLabel={tr("Add equipment")}
+      upload={{
+        form: "equipment.new",
+        table: "equipment",
+        profile: {
+          entity:
+            "a new piece of measuring or production equipment: kind, name, location, tolerance, calibration interval and last calibration",
+          accepts: [
+            "calibration certificate",
+            "calibration report",
+            "equipment data sheet",
+            "purchase invoice of equipment",
+          ],
+          instructions:
+            "kind is the general kind (thermometer, scale, pH meter). name is make and model or the name on the device. Read interval_months only when the document states a calibration interval.",
+        },
+      }}
       onSubmit={async (v) => {
         const row = await insert.mutateAsync({
           code: equipmentCode(String(v.kind), all),
@@ -496,6 +560,7 @@ function NewEquipmentSheet({ open, onOpenChange }: { open: boolean; onOpenChange
           active: true,
         });
         toast.success(tr("{code} added", { code: row.code }));
+        return row;
       }}
     />
   );

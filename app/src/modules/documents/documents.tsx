@@ -7,7 +7,16 @@ import { VERSION_STATUS } from "@/domain/status";
 import { nextDocumentCode } from "@/domain/document-categories";
 import { usePeople, useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, Section, EmptyState, Loading, NotFound, Panel } from "@/components/app/page";
+import {
+  Page,
+  PageHeader,
+  Section,
+  EmptyState,
+  Loading,
+  NotFound,
+  Panel,
+  PageLoading,
+} from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, SideBlock } from "@/components/app/detail";
 import { Button } from "@/components/ui/button";
@@ -241,7 +250,7 @@ export function DocumentCategoryPage({ id }: { id: string }) {
     React.useCallback((d: DocumentRow) => `${d.code} ${d.title} ${nameOf(d.owner_id)}`, [nameOf]),
   );
   const cat = cats.all.find((c) => c.id === id);
-  if (cats.isLoading) return <Loading />;
+  if (cats.isLoading) return <PageLoading />;
   if (!cat) return <NotFound what={tr("Chapter")} back={{ to: "/documents", label: tr("Quality manual") }} />;
   return (
     <Page>
@@ -601,7 +610,7 @@ export function DocumentDetailPage({ id }: { id: string }) {
   const [busy, setBusy] = React.useState(false);
   const d = q.data;
 
-  if (q.isLoading || vq.isLoading) return <Loading />;
+  if (q.isLoading || vq.isLoading) return <PageLoading />;
   if (!d) return <NotFound what={tr("Document")} back={{ to: "/documents", label: tr("Quality manual") }} />;
 
   const versions = [...(vq.data ?? [])].sort(

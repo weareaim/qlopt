@@ -489,19 +489,19 @@ function CategoryChart({ rows }: { rows: { label: string; count: number }[] }) {
                 x="100%"
                 y={y + 14}
                 textAnchor="end"
-                fill="var(--stone)"
+                fill="var(--ink-muted)"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
                 {r.count}
               </text>
-              <rect x="0" y={y + 21} width="100%" height="8" rx="4" fill="var(--porcelain)" />
+              <rect x="0" y={y + 21} width="100%" height="8" rx="4" fill="var(--mint)" />
               <rect
                 x="0"
                 y={y + 21}
                 width={`${(r.count / max) * 100}%`}
                 height="8"
                 rx="4"
-                fill={other ? "var(--mist)" : "var(--spruce)"}
+                fill={other ? "var(--ink-faint)" : "var(--petrol)"}
               />
             </g>
           );

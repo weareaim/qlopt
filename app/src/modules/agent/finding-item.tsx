@@ -31,25 +31,69 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
   const canAct = can("records.edit");
   const isOpen = finding.status === "open";
 
-  const handle = async (fn: () => Promise<string>) => {
+  const handle = async (fn: () => Promise<string>, undoable = false) => {
     setBusy(true);
     try {
       const msg = await fn();
-      toast.success(msg);
+      toast.success(msg, {
+        description: undoable ? finding.title : undefined,
+        action: undoable
+          ? {
+              label: tr("Undo"),
+              onClick: () =>
+                void repo
+                  .update(
+                    "findings",
+                    finding.id,
+                    { status: "open", handled_by: null, handled_at: null },
+                    actor,
+                  )
+                  .then(() => qc.invalidateQueries()),
+            }
+          : undefined,
+      });
       await qc.invalidateQueries();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
   };
 
+  const dismiss = () =>
+    handle(async () => {
+      await repo.update(
+        "findings",
+        finding.id,
+        { status: "dismissed", handled_by: me.full_name, handled_at: new Date().toISOString() },
+        actor,
+      );
+      return tr("Finding dismissed");
+    }, true);
+
   return (
     <li className="px-4 py-4 md:px-5">
       <div className="flex gap-3">
         <StatusDot tone={sev.tone} className="mt-[7px]" />
+        <span className="sr-only">{sev.label}:</span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h3 className="text-[15px] font-medium leading-snug">{finding.title}</h3>
-            <span className="text-[13px] text-faint">{ago(finding.created_at)}</span>
+            <span className="flex shrink-0 items-center gap-1 text-[13px] text-faint">
+              {ago(finding.created_at)}
+              {isOpen && canAct ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={dismiss}
+                  aria-label={tr("Dismiss")}
+                  title={tr("Dismiss")}
+                  className="-my-2 -mr-2 flex size-9 items-center justify-center rounded-full text-muted hover:bg-primary-tint/60 hover:text-foreground sm:hidden"
+                >
+                  <X className="size-4" />
+                </button>
+              ) : null}
+            </span>
           </div>
           <p className={cn("mt-1 text-[14px] text-muted", compact && "line-clamp-2")}>{finding.detail}</p>
 
@@ -68,7 +112,7 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
             <button
               type="button"
               onClick={() => setOpen((o) => !o)}
-              className="inline-flex items-center gap-0.5 hover:text-foreground"
+              className="-my-1.5 inline-flex min-h-8 items-center gap-0.5 rounded-[6px] px-1 hover:text-primary"
               aria-expanded={open}
             >
               {tr("Evidence")}
@@ -115,7 +159,7 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
                       actor,
                     );
                     return tr("Marked as handled");
-                  })
+                  }, true)
                 }
               >
                 {tr("Mark as handled")}
@@ -124,17 +168,8 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
                 size="sm"
                 variant="quiet"
                 disabled={busy}
-                onClick={() =>
-                  handle(async () => {
-                    await repo.update(
-                      "findings",
-                      finding.id,
-                      { status: "dismissed", handled_by: me.full_name, handled_at: new Date().toISOString() },
-                      actor,
-                    );
-                    return tr("Finding dismissed");
-                  })
-                }
+                onClick={dismiss}
+                className="hidden sm:inline-flex"
               >
                 <X />
                 {tr("Dismiss")}

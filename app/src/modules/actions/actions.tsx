@@ -5,7 +5,7 @@ import type { Action } from "@/domain/types";
 import { ACTION_STATUS } from "@/domain/status";
 import { usePeople, useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, Section, EmptyState, Loading, NotFound } from "@/components/app/page";
+import { Page, PageHeader, Section, EmptyState, Loading, NotFound, PageLoading } from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, Facts, SideBlock, SourceLink } from "@/components/app/detail";
 import { FormFields, validate, type FieldDef, type FormValues } from "@/components/app/form";
@@ -238,9 +238,27 @@ export function NewActionSheet({
 
   const fields: FieldDef[] = [
     { name: "title", label: tr("What needs to happen"), type: "textarea", required: true, wide: true },
-    { name: "root_cause_required", label: tr("Root cause analysis needed?"), type: "select", options: YES_NO, required: true },
-    { name: "related_to", label: tr("Action related to"), type: "select", options: RELATED_TO_OPTIONS, required: true },
-    { name: "cp_linked", label: tr("Action linked to an ABM/OBM/CCP?"), type: "select", options: YES_NO, required: true },
+    {
+      name: "root_cause_required",
+      label: tr("Root cause analysis needed?"),
+      type: "select",
+      options: YES_NO,
+      required: true,
+    },
+    {
+      name: "related_to",
+      label: tr("Action related to"),
+      type: "select",
+      options: RELATED_TO_OPTIONS,
+      required: true,
+    },
+    {
+      name: "cp_linked",
+      label: tr("Action linked to an ABM/OBM/CCP?"),
+      type: "select",
+      options: YES_NO,
+      required: true,
+    },
     ...(values.cp_linked === "yes"
       ? [
           {
@@ -322,6 +340,18 @@ export function NewActionSheet({
   );
 }
 
+/** Filled-in text for someone who may read but not edit; says so when it is still empty. */
+function ReadOnlyText({ id, value }: { id: string; value: string }) {
+  return (
+    <p
+      id={id}
+      className="min-h-11 whitespace-pre-line rounded-[var(--radius-control)] border border-line bg-surface/60 px-3 py-2.5 text-[15px]"
+    >
+      {value.trim() ? value : <span className="text-muted">{tr("Not filled in yet")}</span>}
+    </p>
+  );
+}
+
 export function ActionDetailPage({ id }: { id: string }) {
   const { me, can } = useReadySession();
   const { nameOf } = usePeople();
@@ -341,10 +371,14 @@ export function ActionDetailPage({ id }: { id: string }) {
       });
   }, [a?.id, a?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <PageLoading />;
   if (!a) return <NotFound what={tr("Action")} back={{ to: "/actions", label: tr("Actions") }} />;
 
   const isOwner = a.owner_id === me.id;
+  const dirty =
+    draft.root_cause !== (a.root_cause ?? "") ||
+    draft.action_taken !== (a.action_taken ?? "") ||
+    draft.preventive_action !== (a.preventive_action ?? "");
   const rca = a.root_cause_required;
   const editable = (a.status === "open" || a.status === "draft") && isOwner;
   const missing: string[] = [];
@@ -406,45 +440,60 @@ export function ActionDetailPage({ id }: { id: string }) {
             </Section>
             <Section title={tr("Handling")}>
               <div className="flex flex-col gap-4">
-                {!editable && a.status === "open" ? (
-                  <p className="text-[14px] text-muted">{tr("Only the owner can handle this action.")}</p>
+                {!editable && (a.status === "open" || a.status === "draft") ? (
+                  <p className="rounded-[var(--radius-control)] bg-primary-tint/60 px-3.5 py-2.5 text-[14px] text-foreground">
+                    {tr("Only the owner, {name}, can handle this action.", { name: nameOf(a.owner_id) })}
+                  </p>
                 ) : null}
                 {rca ? (
-                <Field label={tr("Root cause")} htmlFor="rc">
-                  <Textarea
-                    id="rc"
-                    disabled={!editable}
-                    value={draft.root_cause}
-                    onChange={(e) => setDraft({ ...draft, root_cause: e.target.value })}
-                    placeholder={tr("Why did it happen? Ask why until you reach a cause you can remove.")}
-                  />
-                </Field>
+                  <Field label={tr("Root cause")} htmlFor="rc">
+                    {editable ? (
+                      <Textarea
+                        id="rc"
+                        value={draft.root_cause}
+                        onChange={(e) => setDraft({ ...draft, root_cause: e.target.value })}
+                        placeholder={tr("Why did it happen? Ask why until you reach a cause you can remove.")}
+                      />
+                    ) : (
+                      <ReadOnlyText id="rc" value={draft.root_cause} />
+                    )}
+                  </Field>
                 ) : null}
                 <Field label={tr("Action taken")} htmlFor="at">
-                  <Textarea
-                    id="at"
-                    disabled={!editable}
-                    value={draft.action_taken}
-                    onChange={(e) => setDraft({ ...draft, action_taken: e.target.value })}
-                  />
+                  {editable ? (
+                    <Textarea
+                      id="at"
+                      value={draft.action_taken}
+                      onChange={(e) => setDraft({ ...draft, action_taken: e.target.value })}
+                    />
+                  ) : (
+                    <ReadOnlyText id="at" value={draft.action_taken} />
+                  )}
                 </Field>
                 {rca ? (
-                <Field
-                  label={tr("Preventive action")}
-                  htmlFor="pa"
-                  hint={tr("What stops it from happening again elsewhere.")}
-                >
-                  <Textarea
-                    id="pa"
-                    disabled={!editable}
-                    value={draft.preventive_action}
-                    onChange={(e) => setDraft({ ...draft, preventive_action: e.target.value })}
-                  />
-                </Field>
+                  <Field
+                    label={tr("Preventive action")}
+                    htmlFor="pa"
+                    hint={tr("What stops it from happening again elsewhere.")}
+                  >
+                    {editable ? (
+                      <Textarea
+                        id="pa"
+                        value={draft.preventive_action}
+                        onChange={(e) => setDraft({ ...draft, preventive_action: e.target.value })}
+                      />
+                    ) : (
+                      <ReadOnlyText id="pa" value={draft.preventive_action} />
+                    )}
+                  </Field>
                 ) : null}
                 {editable ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="secondary" onClick={() => save(draft, tr("Progress saved"))}>
+                    <Button
+                      variant="secondary"
+                      disabled={!dirty}
+                      onClick={() => save(draft, tr("Progress saved"))}
+                    >
                       {tr("Save progress")}
                     </Button>
                     <Button
@@ -458,6 +507,9 @@ export function ActionDetailPage({ id }: { id: string }) {
                     >
                       {tr("Submit for QA meeting")}
                     </Button>
+                    {dirty ? (
+                      <span className="text-[13px] font-medium text-warn">{tr("Unsaved changes")}</span>
+                    ) : null}
                     {missing.length ? (
                       <span className="text-[13px] text-muted">
                         {tr("Add {fields} to submit.", { fields: missing.join(tr(" and ")) })}

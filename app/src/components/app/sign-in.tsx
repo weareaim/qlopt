@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ChevronRight, Eye, EyeOff } from "lucide-react";
 import { useSession } from "@/app/session";
 import { APP_TAGLINE } from "@/app/brand";
 import { Wordmark } from "@/components/app/wordmark";
@@ -15,20 +16,14 @@ export function SignIn() {
   const session = useSession();
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <div className="bg-grid relative flex flex-col justify-between overflow-hidden bg-brand px-6 pb-8 pt-10 text-white md:w-[44%] md:px-14 md:py-14">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-40 -left-24 size-[520px] rounded-full bg-primary opacity-60 blur-[120px]"
-        />
+      <div className="relative flex flex-col justify-between overflow-hidden bg-brand px-6 pb-8 pt-8 text-white md:w-[44%] md:px-14 md:py-14">
         <div className="relative flex items-center justify-between gap-4">
-          <Wordmark inverted />
+          <Wordmark inverted className="h-7 md:h-8" />
           <LanguageSwitch inverted />
         </div>
-        <div className="relative mt-16 md:mt-0">
-          <p className="font-display max-w-[14ch] text-[36px] leading-[1.02] md:text-[52px]">
-            {tr(APP_TAGLINE)}.
-          </p>
-          <p className="mt-5 max-w-[40ch] text-[15px] text-white/65">
+        <div className="relative mt-12 md:mt-0">
+          <p className="font-display max-w-[14ch] text-[34px] md:text-[48px]">{tr(APP_TAGLINE)}</p>
+          <p className="mt-5 max-w-[40ch] text-[15px] text-[#e3efee]">
             {tr(
               "Records, checks and reports for food producers. A quality agent reviews every result and tells you what needs attention.",
             )}
@@ -60,7 +55,7 @@ function DemoPicker() {
   const roleName = (key: string) => DEFAULT_ROLES.find((r) => r.key === key)?.name ?? key;
   return (
     <div>
-      <h1 className="text-[22px] font-semibold tracking-tight">{tr("Open the demo")}</h1>
+      <h1 className="font-display text-[24px]">{tr("Open the demo")}</h1>
       <p className="mt-1 text-[15px] text-muted">
         {tr(
           "Northfield Foods is a sample company. Choose who you are; each role sees and may do different things.",
@@ -74,7 +69,7 @@ function DemoPicker() {
               <button
                 type="button"
                 onClick={() => void session.signInDemo(p.id)}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-background"
+                className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-primary-tint/50 focus-visible:bg-primary-tint/50 focus-visible:outline-none"
               >
                 <span className="flex size-9 items-center justify-center rounded-full bg-primary-tint text-[13px] font-semibold text-primary">
                   {initials(p.full_name)}
@@ -83,6 +78,7 @@ function DemoPicker() {
                   <span className="block text-[15px] font-medium">{p.full_name}</span>
                   <span className="block text-[13.5px] text-muted">{tr(roleName(p.role_key))}</span>
                 </span>
+                <ChevronRight className="size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
               </button>
             </li>
           ))}
@@ -100,6 +96,7 @@ function PasswordForm() {
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [show, setShow] = React.useState(false);
   return (
     <form
       onSubmit={async (e) => {
@@ -111,7 +108,7 @@ function PasswordForm() {
       className="flex flex-col gap-4"
     >
       <div>
-        <h1 className="text-[22px] font-semibold tracking-tight">{tr("Sign in")}</h1>
+        <h1 className="font-display text-[24px]">{tr("Sign in")}</h1>
         <p className="mt-1 text-[15px] text-muted">
           {tr("Use the account your administrator created for you.")}
         </p>
@@ -127,14 +124,27 @@ function PasswordForm() {
         />
       </Field>
       <Field label={tr("Password")} htmlFor="password" error={error ?? undefined}>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        <div className="relative">
+          <Input
+            id="password"
+            type={show ? "text" : "password"}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={error ? true : undefined}
+            className="pr-12"
+            required
+          />
+          <button
+            type="button"
+            onClick={() => setShow((v) => !v)}
+            aria-pressed={show}
+            aria-label={show ? tr("Hide password") : tr("Show password")}
+            className="absolute right-1 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-[8px] text-muted hover:text-foreground"
+          >
+            {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          </button>
+        </div>
       </Field>
       <Button size="lg" type="submit" disabled={busy}>
         {busy ? tr("Signing in…") : tr("Sign in")}
@@ -152,7 +162,7 @@ function NoAccess() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-[22px] font-semibold tracking-tight">{tr("No access")}</h1>
+        <h1 className="font-display text-[24px]">{tr("No access")}</h1>
         <p className="mt-1 text-[15px] text-muted">
           {tr(
             "This account is not linked to an active person in an organisation. Ask your administrator to add you, then sign in again.",

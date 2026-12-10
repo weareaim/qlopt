@@ -28,6 +28,7 @@ import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SuppliersRouteImport } from './routes/suppliers'
 import { Route as ActionsIdRouteImport } from './routes/actions_.$id'
+import { Route as ApiExtractRouteImport } from './routes/api/extract'
 import { Route as ApiFilesRouteImport } from './routes/api/files'
 import { Route as ComplaintsIdRouteImport } from './routes/complaints_.$id'
 import { Route as DocumentsIdRouteImport } from './routes/documents_.$id'
@@ -138,6 +139,11 @@ const ActionsIdRoute = ActionsIdRouteImport.update({
   path: '/actions/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExtractRoute = ApiExtractRouteImport.update({
+  id: '/api/extract',
+  path: '/api/extract',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFilesRoute = ApiFilesRouteImport.update({
   id: '/api/files',
   path: '/api/files',
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/actions/$id': typeof ActionsIdRoute
+  '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
   '/complaints/$id': typeof ComplaintsIdRoute
   '/documents/$id': typeof DocumentsIdRoute
@@ -264,6 +271,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/actions/$id': typeof ActionsIdRoute
+  '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
   '/complaints/$id': typeof ComplaintsIdRoute
   '/documents/$id': typeof DocumentsIdRoute
@@ -300,6 +308,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/actions_/$id': typeof ActionsIdRoute
+  '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
   '/complaints_/$id': typeof ComplaintsIdRoute
   '/documents_/$id': typeof DocumentsIdRoute
@@ -337,6 +346,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/actions/$id'
+    | '/api/extract'
     | '/api/files'
     | '/complaints/$id'
     | '/documents/$id'
@@ -372,6 +382,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/actions/$id'
+    | '/api/extract'
     | '/api/files'
     | '/complaints/$id'
     | '/documents/$id'
@@ -407,6 +418,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/actions_/$id'
+    | '/api/extract'
     | '/api/files'
     | '/complaints_/$id'
     | '/documents_/$id'
@@ -443,6 +455,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SuppliersRoute: typeof SuppliersRoute
   ActionsIdRoute: typeof ActionsIdRoute
+  ApiExtractRoute: typeof ApiExtractRoute
   ApiFilesRoute: typeof ApiFilesRoute
   ComplaintsIdRoute: typeof ComplaintsIdRoute
   DocumentsIdRoute: typeof DocumentsIdRoute
@@ -594,6 +607,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ActionsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/extract': {
+      id: '/api/extract'
+      path: '/api/extract'
+      fullPath: '/api/extract'
+      preLoaderRoute: typeof ApiExtractRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/files': {
       id: '/api/files'
       path: '/api/files'
@@ -715,6 +735,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SuppliersRoute: SuppliersRoute,
   ActionsIdRoute: ActionsIdRoute,
+  ApiExtractRoute: ApiExtractRoute,
   ApiFilesRoute: ApiFilesRoute,
   ComplaintsIdRoute: ComplaintsIdRoute,
   DocumentsIdRoute: DocumentsIdRoute,

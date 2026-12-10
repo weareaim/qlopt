@@ -49,7 +49,7 @@ export const NL2: Record<string, string> = {
   "Hold {material} batch {batch}": "Blokkeer {material} batch {batch}",
   "Hold {product} batch {v1}": "Blokkeer {product} batch {v1}",
   Holds: "Blokkades",
-  "How Verity is set up for your organisation.": "Hoe Verity is ingericht voor je organisatie.",
+  "How Qlopt is set up for your organisation.": "Hoe Qlopt is ingericht voor je organisatie.",
   "How suppliers are grouped.": "Hoe leveranciers zijn ingedeeld.",
   "How the agent works": "Hoe de agent werkt",
   "Hygiene inspection": "Hygiëne-inspectie",

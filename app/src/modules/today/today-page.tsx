@@ -7,6 +7,7 @@ import { RecordList, RecordRow } from "@/components/app/records";
 import { FindingList, sortFindings } from "@/modules/agent/finding-item";
 import { ACTION_STATUS, HOLD_STATUS, LAB_STATUS, TASK_STATUS } from "@/domain/status";
 import { ago, dueLabel, formatShortDate, today } from "@/lib/format";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { dateLocale, tr, trn } from "@/lib/i18n";
 
@@ -96,7 +97,7 @@ export function TodayPage() {
 
   return (
     <Page>
-      <div className="mb-8 md:mb-12">
+      <div className="mb-7 md:mb-9">
         <p className="text-[14px] text-muted">
           {tr("{greeting}, {name}. It is {date}.", {
             greeting: greeting(),
@@ -104,9 +105,7 @@ export function TodayPage() {
             date: format(new Date(), "EEEE d MMMM", { locale: dateLocale() }),
           })}
         </p>
-        <h1 className="mt-3 max-w-[18ch] font-display text-[34px] leading-[1.04] md:text-[52px]">
-          {headline}
-        </h1>
+        <h1 className="mt-2 max-w-[20ch] font-display text-[30px] md:text-[44px]">{headline}</h1>
         <p className="mt-4 max-w-[60ch] text-[15px] text-muted">
           {lastRun
             ? trn(
@@ -122,6 +121,34 @@ export function TodayPage() {
         </p>
       </div>
 
+      <section aria-label={tr("At a glance")} className="mb-10">
+        <ul className="scroll-fade-x -mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-5 md:gap-px md:overflow-hidden md:rounded-[var(--radius-panel)] md:border md:border-line md:bg-line md:px-0">
+          {stats.map((s) => (
+            <li
+              key={s.label}
+              className="min-w-[132px] shrink-0 overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface md:min-w-0 md:rounded-none md:border-0"
+            >
+              <Link
+                to={s.to}
+                className="group block h-full px-3.5 py-3 transition-colors md:px-5 md:py-4 hover:bg-primary-tint/40 focus-visible:outline-offset-[-2px]"
+              >
+                <span
+                  className={cn(
+                    "num block font-display text-[22px] leading-none text-primary md:text-[28px]",
+                    s.bad && Number(s.value) > 0 && "text-bad",
+                  )}
+                >
+                  {s.value}
+                </span>
+                <span className="mt-2 block text-[13px] text-muted group-hover:text-foreground">
+                  {s.label}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       {attention.length ? (
         <Section
           title={tr("Needs attention")}
@@ -133,9 +160,9 @@ export function TodayPage() {
         >
           <FindingList findings={attention.slice(0, 5)} compact />
           {attention.length > 5 ? (
-            <Link to="/agent" className="mt-3 inline-block text-[14px] text-primary hover:underline">
-              {tr("{n} more", { n: attention.length - 5 })}
-            </Link>
+            <Button asChild variant="secondary" className="mt-3">
+              <Link to="/agent">{tr("{n} more", { n: attention.length - 5 })}</Link>
+            </Button>
           ) : null}
         </Section>
       ) : null}
@@ -209,28 +236,6 @@ export function TodayPage() {
             ))}
           </RecordList>
         )}
-      </Section>
-
-      <Section title={tr("At a glance")} className="mt-10">
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
-          {stats.map((s) => (
-            <Link
-              key={s.label}
-              to={s.to}
-              className="bg-surface px-4 py-4 transition-colors last:col-span-2 hover:bg-background sm:last:col-span-1 md:px-5"
-            >
-              <dd
-                className={cn(
-                  "num font-display text-[30px] leading-none",
-                  s.bad && Number(s.value) > 0 && "text-bad",
-                )}
-              >
-                {s.value}
-              </dd>
-              <dt className="mt-2 text-[13px] text-muted">{s.label}</dt>
-            </Link>
-          ))}
-        </dl>
       </Section>
     </Page>
   );

@@ -41,7 +41,6 @@ export const NL3: Record<string, string> = {
   "Production planning app": "Productieplanning",
   "Progress saved": "Voortgang opgeslagen",
   Quality: "Kwaliteit",
-  "Quality, checked continuously": "Kwaliteit, continu gecontroleerd",
   "Quality agent": "Kwaliteitsagent",
   "Quality contact email": "E-mailadres kwaliteitscontact",
   "Quality coordinator": "Kwaliteitscoördinator",

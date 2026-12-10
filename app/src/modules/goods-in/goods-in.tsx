@@ -6,9 +6,15 @@ import type { Delivery, Supplier } from "@/domain/types";
 import { SUPPLIER_STATUS } from "@/domain/status";
 import { useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { Page, PageHeader, Section, EmptyState, Loading, NotFound } from "@/components/app/page";
+import { Page, PageHeader, Section, EmptyState, Loading, NotFound, PageLoading } from "@/components/app/page";
 import { ListToolbar, RecordList, RecordRow, useFilteredRows } from "@/components/app/records";
 import { AuditTrail, DetailLayout, Facts, SideBlock } from "@/components/app/detail";
+import {
+  AiUploadBar,
+  linkExtraction,
+  type DocumentUpload,
+  type Extraction,
+} from "@/components/app/ai-upload";
 import { FormFields, validate, type FieldDef, type FormValues } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -168,7 +174,7 @@ function RegisterDeliverySheet({
       setValues(initial());
       setErrors({});
     }
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const supplierOptions = list.map((s) => ({
     value: s.id,
@@ -221,24 +227,79 @@ function RegisterDeliverySheet({
     : null;
   const failing = checks?.filter((c) => !c.ok).length ?? 0;
 
-  const submit = async () => {
-    const e = validate(fields, values);
+  const extraction = React.useRef<Extraction | null>(null);
+  React.useEffect(() => {
+    if (open) extraction.current = null;
+  }, [open]);
+
+  /** Saves with these values; throws when that fails. Used by the button and the document upload. */
+  const save = async (v: FormValues) => {
+    const e = validate(fields, v);
     setErrors(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) throw new Error(tr("Fill in the required fields."));
     setBusy(true);
     try {
       const row = await insert.mutateAsync({
-        ...(values as Partial<Delivery>),
-        certificate_received: Boolean(values.certificate_received),
+        ...(v as Partial<Delivery>),
+        certificate_received: Boolean(v.certificate_received),
         status: "accepted",
         received_by: me.full_name,
       });
+      await linkExtraction(extraction.current, "deliveries", row);
       toast.success(tr("{number} registered", { number: row.number }));
       onOpenChange(false);
       void navigate({ to: "/goods-in/$id", params: { id: row.id } });
     } finally {
       setBusy(false);
     }
+  };
+
+  const submit = async () => {
+    try {
+      await save(values);
+    } catch {
+      /* the fields show what is missing */
+    }
+  };
+
+  const upload: DocumentUpload = {
+    form: "goods-in.delivery",
+    table: "deliveries",
+    profile: {
+      entity:
+        "an incoming delivery of raw materials or packaging: supplier, material, batch, date, quantity, unit and temperature",
+      accepts: [
+        "delivery note",
+        "CMR or consignment note",
+        "packing list",
+        "certificate of analysis",
+        "goods receipt form",
+      ],
+      instructions:
+        "supplier_id: the supplier that sent the goods (not the carrier), matched by name to the listed options; null when not listed. " +
+        "If the document lists several materials, read only the first line. " +
+        "received_on: the delivery date; null when only an order or dispatch date is shown. " +
+        "temperature: only a measured product or load temperature, not a storage instruction. " +
+        "certificate_received: true when the document is or includes a certificate of analysis for these goods, otherwise false.",
+    },
+    blockAutoSave: (v, read) => {
+      if (!read.includes("certificate_received"))
+        return tr("Not saved automatically: confirm whether a certificate of analysis came with the goods.");
+      const s = v.supplier_id ? byId.get(String(v.supplier_id)) : undefined;
+      const failing = s
+        ? deliveryChecks(s, {
+            received_on: String(v.received_on || today()),
+            certificate_received: Boolean(v.certificate_received),
+          }).filter((c) => !c.ok).length
+        : 1;
+      return failing
+        ? trn(
+            failing,
+            "Not saved automatically: {n} check needs attention.",
+            "Not saved automatically: {n} checks need attention.",
+          )
+        : null;
+    },
   };
 
   return (
@@ -257,6 +318,17 @@ function RegisterDeliverySheet({
         </>
       }
     >
+      <AiUploadBar
+        upload={upload}
+        fields={fields}
+        values={values}
+        onApply={(v) => {
+          setErrors({});
+          setValues(v);
+        }}
+        saveWith={save}
+        onExtraction={(x) => (extraction.current = x)}
+      />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -319,7 +391,7 @@ export function DeliveryDetailPage({ id }: { id: string }) {
   const [sheet, setSheet] = React.useState<null | "hold" | "reject">(null);
   const [creatingAction, setCreatingAction] = React.useState(false);
 
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading) return <PageLoading />;
   if (!d) return <NotFound what={tr("Delivery")} back={{ to: "/goods-in", label: tr("Goods in") }} />;
 
   const supplier = supplierQ.data;
