@@ -316,8 +316,6 @@ export const NL4: Record<string, string> = {
   "New password set for {name}": "Nieuw wachtwoord ingesteld voor {name}",
   "New suggestion": "Nieuwe suggestie",
   "No access": "Geen toegang",
-  "No account yet, or forgot your password? Ask your administrator.":
-    "Nog geen account, of wachtwoord vergeten? Vraag het je beheerder.",
   "No login yet": "Nog geen login",
   "Pass this password on in person or by phone, not by email.":
     "Geef dit wachtwoord persoonlijk of telefonisch door, niet per e-mail.",

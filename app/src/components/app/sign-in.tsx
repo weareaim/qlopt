@@ -37,7 +37,7 @@ export function SignIn() {
           ) : session.status === "needs_organization" ? (
             <NoAccess />
           ) : (
-            <PasswordForm />
+            <PasswordFlow />
           )}
         </div>
       </div>
@@ -90,7 +90,41 @@ function DemoPicker() {
   );
 }
 
-function PasswordForm() {
+/** Reads ?reset=<token> from the mail link once, and removes it from the address bar. */
+function takeResetToken(): string | null {
+  try {
+    const url = new URL(window.location.href);
+    const token = url.searchParams.get("reset");
+    if (!token) return null;
+    url.searchParams.delete("reset");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    return token;
+  } catch {
+    return null;
+  }
+}
+
+type Mode = { kind: "sign_in" } | { kind: "forgot" } | { kind: "reset"; token: string };
+
+function PasswordFlow() {
+  const [mode, setMode] = React.useState<Mode>({ kind: "sign_in" });
+  React.useEffect(() => {
+    const token = takeResetToken();
+    if (token) setMode({ kind: "reset", token });
+  }, []);
+  if (mode.kind === "forgot") return <ForgotForm onBack={() => setMode({ kind: "sign_in" })} />;
+  if (mode.kind === "reset")
+    return (
+      <ResetForm
+        token={mode.token}
+        onRequestNew={() => setMode({ kind: "forgot" })}
+        onBack={() => setMode({ kind: "sign_in" })}
+      />
+    );
+  return <PasswordForm onForgot={() => setMode({ kind: "forgot" })} />;
+}
+
+function PasswordForm({ onForgot }: { onForgot: () => void }) {
   const session = useSession();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -149,9 +183,206 @@ function PasswordForm() {
       <Button size="lg" type="submit" disabled={busy}>
         {busy ? tr("Signing in…") : tr("Sign in")}
       </Button>
-      <p className="text-[13px] text-muted">
-        {tr("No account yet, or forgot your password? Ask your administrator.")}
-      </p>
+      <button
+        type="button"
+        onClick={onForgot}
+        className="self-start text-[14px] font-medium text-primary underline-offset-4 hover:underline"
+      >
+        {tr("Forgot your password?")}
+      </button>
+      <p className="text-[13px] text-muted">{tr("No account yet? Ask your administrator.")}</p>
+    </form>
+  );
+}
+
+function ForgotForm({ onBack }: { onBack: () => void }) {
+  const [email, setEmail] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [sent, setSent] = React.useState(false);
+  if (sent)
+    return (
+      <div className="flex flex-col gap-4">
+        <div>
+          <h1 className="font-display text-[24px]">{tr("Check your mail")}</h1>
+          <p className="mt-1 text-[15px] text-muted">
+            {tr(
+              "If {email} has an account, we have sent a link to choose a new password. The link works for 60 minutes. No mail? Check your spam folder.",
+              { email },
+            )}
+          </p>
+        </div>
+        <Button variant="secondary" onClick={onBack}>
+          {tr("Back to sign in")}
+        </Button>
+      </div>
+    );
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        const { requestPasswordReset } = await import("@/data/server-fns");
+        try {
+          const { error } = await requestPasswordReset({ data: { email } });
+          if (error) setError(tr(error));
+          else setSent(true);
+        } catch {
+          setError(tr("The mail could not be sent. Try again later or ask your administrator."));
+        }
+        setBusy(false);
+      }}
+      className="flex flex-col gap-4"
+    >
+      <div>
+        <h1 className="font-display text-[24px]">{tr("Forgot your password?")}</h1>
+        <p className="mt-1 text-[15px] text-muted">
+          {tr("Enter your email address. We will send you a link to choose a new password.")}
+        </p>
+      </div>
+      <Field label={tr("Email")} htmlFor="reset-email" error={error ?? undefined}>
+        <Input
+          id="reset-email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          required
+        />
+      </Field>
+      <Button size="lg" type="submit" disabled={busy}>
+        {busy ? tr("Sending…") : tr("Send link")}
+      </Button>
+      <button
+        type="button"
+        onClick={onBack}
+        className="self-start text-[14px] font-medium text-primary underline-offset-4 hover:underline"
+      >
+        {tr("Back to sign in")}
+      </button>
+    </form>
+  );
+}
+
+function ResetForm({
+  token,
+  onRequestNew,
+  onBack,
+}: {
+  token: string;
+  onRequestNew: () => void;
+  onBack: () => void;
+}) {
+  const session = useSession();
+  const [valid, setValid] = React.useState<boolean | null>(null);
+  const [password, setPassword] = React.useState("");
+  const [repeat, setRepeat] = React.useState("");
+  const [show, setShow] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+
+  React.useEffect(() => {
+    let live = true;
+    void (async () => {
+      const { checkResetToken } = await import("@/data/server-fns");
+      try {
+        const r = await checkResetToken({ data: { token } });
+        if (live) setValid(r.valid);
+      } catch {
+        if (live) setValid(false);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [token]);
+
+  if (valid === null) return <p className="text-[15px] text-muted">{tr("Checking the link…")}</p>;
+  if (!valid)
+    return (
+      <div className="flex flex-col gap-4">
+        <div>
+          <h1 className="font-display text-[24px]">{tr("Link no longer valid")}</h1>
+          <p className="mt-1 text-[15px] text-muted">
+            {tr("This link has expired or was already used. Request a new one.")}
+          </p>
+        </div>
+        <Button onClick={onRequestNew}>{tr("Request a new link")}</Button>
+        <Button variant="secondary" onClick={onBack}>
+          {tr("Back to sign in")}
+        </Button>
+      </div>
+    );
+
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (password.length < 8) return setError(tr("Use a password of at least 8 characters."));
+        if (password !== repeat) return setError(tr("The passwords do not match."));
+        setBusy(true);
+        const { resetPassword } = await import("@/data/server-fns");
+        try {
+          const { error } = await resetPassword({ data: { token, password } });
+          if (error) {
+            setError(tr(error));
+            setBusy(false);
+            return;
+          }
+          await session.refresh();
+        } catch {
+          setError(tr("Something went wrong. Try again."));
+          setBusy(false);
+        }
+      }}
+      className="flex flex-col gap-4"
+    >
+      <div>
+        <h1 className="font-display text-[24px]">{tr("Choose a new password")}</h1>
+        <p className="mt-1 text-[15px] text-muted">
+          {tr("At least 8 characters. You will be signed in right after.")}
+        </p>
+      </div>
+      <Field label={tr("New password")} htmlFor="new-password">
+        <div className="relative">
+          <Input
+            id="new-password"
+            type={show ? "text" : "password"}
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            minLength={8}
+            maxLength={72}
+            className="pr-12"
+            required
+          />
+          <button
+            type="button"
+            onClick={() => setShow((v) => !v)}
+            aria-pressed={show}
+            aria-label={show ? tr("Hide password") : tr("Show password")}
+            className="absolute right-1 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-[8px] text-muted hover:text-foreground"
+          >
+            {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          </button>
+        </div>
+      </Field>
+      <Field label={tr("Repeat password")} htmlFor="repeat-password" error={error ?? undefined}>
+        <Input
+          id="repeat-password"
+          type={show ? "text" : "password"}
+          autoComplete="new-password"
+          value={repeat}
+          onChange={(e) => setRepeat(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          maxLength={72}
+          required
+        />
+      </Field>
+      <Button size="lg" type="submit" disabled={busy}>
+        {busy ? tr("Saving…") : tr("Save password and sign in")}
+      </Button>
     </form>
   );
 }
