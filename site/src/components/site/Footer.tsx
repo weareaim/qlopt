@@ -18,6 +18,7 @@ export function Footer() {
               <li><Link to="/product">Product</Link></li>
               <li><Link to="/voedingsindustrie">Voedingsindustrie</Link></li>
               <li><Link to="/aanpak">Aanpak</Link></li>
+              <li><Link to="/prijzen">Prijzen</Link></li>
               <li><Link to="/team">Team</Link></li>
             </ul>
           </div>
