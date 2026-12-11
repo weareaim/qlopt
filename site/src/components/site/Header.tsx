@@ -6,6 +6,7 @@ const nav = [
   { to: "/product", label: "Product" },
   { to: "/voedingsindustrie", label: "Voedingsindustrie" },
   { to: "/aanpak", label: "Aanpak" },
+  { to: "/prijzen", label: "Prijzen" },
   { to: "/team", label: "Team" },
   { to: "/contact", label: "Contact" },
 ] as const;
