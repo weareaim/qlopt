@@ -7,9 +7,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 const MAANDPRIJS = 249;
 const INBEGREPEN = 250;
 const PER_EXTRA = 0.2;
-const INRICHTING = 2500;
-const INRICHTING_UREN = 20;
-const UURTARIEF = 125;
+const ADVIESDAGEN = 10;
+const DAGTARIEF = 1150;
+const INRICHTING = 15000;
 
 const VOORBEELDEN = [100, 250, 500, 1000, 2500];
 
@@ -65,7 +65,8 @@ function Rekenhulp() {
         <div><dt>{getal(extra)} extra documenten à {euro(PER_EXTRA, 2)}</dt><dd>{euro(extra * PER_EXTRA)}</dd></div>
         <div className="calc-total"><dt>Per maand</dt><dd>{euro(totaal)}</dd></div>
         <div><dt>Per jaar</dt><dd>{euro(totaal * 12)}</dd></div>
-        <div><dt>Eenmalig inrichten</dt><dd>{euro(INRICHTING)}</dd></div>
+        <div><dt>Eenmalig inrichten, inclusief {ADVIESDAGEN} adviesdagen</dt><dd>{euro(INRICHTING)}</dd></div>
+        <div className="calc-total"><dt>Eerste jaar</dt><dd>{euro(INRICHTING + totaal * 12)}</dd></div>
       </dl>
       <p className="small">Alle bedragen exclusief btw.</p>
     </div>
@@ -123,8 +124,8 @@ function PrijzenPage() {
             <p className="lede">Qlopt werkt pas als het past bij jouw risico's en werkwijze. Daarom begint elke klant met een vaste inrichting.</p>
           </div>
           <dl className="rows">
-            <div><dt>Inrichting</dt><dd>Eenmalig {euro(INRICHTING)} excl. btw, inclusief {INRICHTING_UREN} uur van onze kwaliteitsadviseurs en ontwikkelaar: scan, bestaande documenten inlezen, registraties en grenswaarden instellen, je team leren werken met Qlopt.</dd></div>
-            <div><dt>Extra uren</dt><dd>{euro(UURTARIEF)} per uur excl. btw, voor koppelingen, extra begeleiding of interne audits. We melden meerwerk altijd vooraf.</dd></div>
+            <div><dt>Inrichting</dt><dd>Eenmalig {euro(INRICHTING)} excl. btw, inclusief {ADVIESDAGEN} adviesdagen van onze kwaliteitsadviseurs: scan, bestaande documenten inlezen, registraties en grenswaarden instellen, je team leren werken met Qlopt.</dd></div>
+            <div><dt>Extra adviesdagen</dt><dd>{euro(DAGTARIEF)} per dag excl. btw, voor koppelingen, extra begeleiding of interne audits. We melden meerwerk altijd vooraf.</dd></div>
             <div><dt>Begeleiding</dt><dd>Elk kwartaal bespreken we de resultaten met je. Dat zit in de maandprijs.</dd></div>
           </dl>
         </div>
