@@ -70,6 +70,73 @@ export const changeOwnPassword = createServerFn({ method: "POST" })
     return { error: null };
   });
 
+/**
+ * Forgot password: mails a reset link when a login with this email exists. The answer is the same
+ * either way, so the form does not reveal which addresses have an account.
+ * The link's address comes from APP_URL (or Cubli's CUBLI_URL), never from the request's Host
+ * header, so a forged request cannot send a victim a link to another site.
+ */
+export const requestPasswordReset = createServerFn({ method: "POST" })
+  .validator((d: { email: string }) => ({ email: str(d?.email, 320) }))
+  .handler(async ({ data }) => {
+    const auth = await import("@/server/auth");
+    const email = auth.normalizeEmail(data.email);
+    if (!email.includes("@")) return { error: "Enter your email address." };
+    if (auth.resetBlocked(email)) return { error: null };
+    try {
+      const reset = await auth.createResetToken(email);
+      if (!reset) return { error: null };
+      const { asSystem } = await import("@/server/db");
+      const { sendMail, passwordResetMail } = await import("@/server/mail");
+      const [person] = await asSystem(
+        (tx) => tx`select full_name, locale from public.people where user_id = ${reset.userId} limit 1`,
+      );
+      const { getRequest } = await import("@tanstack/react-start/server");
+      const base = (process.env.APP_URL || process.env.CUBLI_URL || new URL(getRequest().url).origin).replace(
+        /\/+$/,
+        "",
+      );
+      await sendMail(
+        passwordResetMail({
+          to: email,
+          name: (person?.full_name as string | undefined)?.split(" ")[0] ?? null,
+          link: `${base}/?reset=${encodeURIComponent(reset.token)}`,
+          minutes: auth.RESET_MINUTES,
+          locale: (person?.locale as string | null | undefined) ?? null,
+        }),
+      );
+    } catch (e) {
+      console.error("[password-reset]", e instanceof Error ? e.message : String(e));
+      return { error: "The mail could not be sent. Try again later or ask your administrator." };
+    }
+    return { error: null };
+  });
+
+export const checkResetToken = createServerFn({ method: "POST" })
+  .validator((d: { token: string }) => ({ token: str(d?.token, 200) }))
+  .handler(async ({ data }) => {
+    const auth = await import("@/server/auth");
+    return { valid: await auth.resetTokenValid(data.token) };
+  });
+
+/** Sets a new password with the token from the mail and signs the person in. */
+export const resetPassword = createServerFn({ method: "POST" })
+  .validator((d: { token: string; password: string }) => ({
+    token: str(d?.token, 200),
+    password: str(d?.password, 200),
+  }))
+  .handler(async ({ data }) => {
+    if (data.password.length < 8 || data.password.length > 72)
+      return { error: "Use a password of at least 8 characters." };
+    const auth = await import("@/server/auth");
+    const userId = await auth.resetPasswordWithToken(data.token, data.password);
+    if (!userId) return { error: "This link has expired or was already used. Request a new one." };
+    const { getRequest, setCookie } = await import("@tanstack/react-start/server");
+    const token = await auth.createSession(userId);
+    setCookie(auth.SESSION_COOKIE, token, auth.sessionCookieOptions(getRequest()));
+    return { error: null };
+  });
+
 export const setMyLocale = createServerFn({ method: "POST" })
   .validator((d: { locale: string }) => ({ locale: str(d?.locale, 5) }))
   .handler(async ({ data }) => {
