@@ -3,14 +3,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 /* Prijsmodel Qlopt (voorstel 11 dec 2026), naar het model van autoboeker.nl.
    Kostprijs plus 25%:
-   - Inrichting: 10 adviesdagen x 1150 + 1,5 dag techniek (12 uur x 125) = 13.000, x 1,25 = 16.250.
+   - Inrichting: 10 adviesdagen x 1150 + 1,5 dag techniek (12 uur x 125) = 13.000; verkoopprijs vastgesteld op 19.750 (11 dec 2026).
    - Per jaar: hosting 750 + AI ca. 0,05 per document x 10.000 = 1.250, x 1,25 = 1.562 (130 p/m).
    - Extra document: 0,05 x 1,25 = 0,0625, afgerond 0,07.
    Wijzig de bedragen alleen hier; de voorbeelden en de rekenhulp volgen vanzelf. */
 const MAANDPRIJS = 130;
 const INBEGREPEN = 1000;
 const PER_EXTRA = 0.07;
-const INRICHTING = 16250;
+const INRICHTING = 19750;
 
 const VOORBEELDEN = [500, 1000, 1500, 2500, 5000];
 
