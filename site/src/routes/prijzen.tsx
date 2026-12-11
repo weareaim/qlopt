@@ -1,17 +1,21 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-/* Prijsmodel Qlopt (voorstel dec 2026), naar het model van autoboeker.nl:
-   één vaste maandprijs per bedrijf, geprijsd op verwerkte documenten.
+/* Prijsmodel Qlopt (voorstel 11 dec 2026), naar het model van autoboeker.nl.
+   Kostprijs plus 25%:
+   - Inrichting: 10 adviesdagen x 1150 + 1,5 dag techniek (12 uur x 125) = 13.000, x 1,25 = 16.250.
+   - Per jaar: hosting 750 + AI ca. 0,05 per document x 10.000 = 1.250, x 1,25 = 1.562 (130 p/m).
+   - Extra document: 0,05 x 1,25 = 0,0625, afgerond 0,07.
    Wijzig de bedragen alleen hier; de voorbeelden en de rekenhulp volgen vanzelf. */
-const MAANDPRIJS = 249;
-const INBEGREPEN = 250;
-const PER_EXTRA = 0.2;
+const MAANDPRIJS = 130;
+const INBEGREPEN = 1000;
+const PER_EXTRA = 0.07;
 const ADVIESDAGEN = 10;
+const TECHDAGEN = "1,5";
 const DAGTARIEF = 1150;
-const INRICHTING = 15000;
+const INRICHTING = 16250;
 
-const VOORBEELDEN = [100, 250, 500, 1000, 2500];
+const VOORBEELDEN = [500, 1000, 1500, 2500, 5000];
 
 function maandTotaal(documenten: number) {
   return MAANDPRIJS + Math.max(0, documenten - INBEGREPEN) * PER_EXTRA;
@@ -31,9 +35,9 @@ export const Route = createFileRoute("/prijzen")({
   head: () => ({
     meta: [
       { title: "Prijzen, Qlopt" },
-      { name: "description", content: `Eén prijs voor het hele bedrijf: ${euro(MAANDPRIJS)} per maand inclusief ${INBEGREPEN} verwerkte documenten, alle registraties en onbeperkt gebruikers. Maandelijks opzegbaar.` },
+      { name: "description", content: `Eén prijs voor het hele bedrijf: ${euro(MAANDPRIJS)} per maand inclusief ${getal(INBEGREPEN)} verwerkte documenten, alle registraties en onbeperkt gebruikers. Maandelijks opzegbaar.` },
       { property: "og:title", content: "Prijzen, Qlopt" },
-      { property: "og:description", content: `Eén prijs voor het hele bedrijf: ${euro(MAANDPRIJS)} per maand inclusief ${INBEGREPEN} verwerkte documenten. Maandelijks opzegbaar.` },
+      { property: "og:description", content: `Eén prijs voor het hele bedrijf: ${euro(MAANDPRIJS)} per maand inclusief ${getal(INBEGREPEN)} verwerkte documenten. Maandelijks opzegbaar.` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -42,7 +46,7 @@ export const Route = createFileRoute("/prijzen")({
 });
 
 function Rekenhulp() {
-  const [docs, setDocs] = useState(600);
+  const [docs, setDocs] = useState(850);
   const extra = Math.max(0, docs - INBEGREPEN);
   const totaal = maandTotaal(docs);
   return (
@@ -61,11 +65,11 @@ function Rekenhulp() {
       />
       <div className="calc-scale" aria-hidden="true"><span>0</span><span>2.500</span><span>5.000</span></div>
       <dl className="calc-sum">
-        <div><dt>Qlopt, inclusief {INBEGREPEN} documenten</dt><dd>{euro(MAANDPRIJS)}</dd></div>
+        <div><dt>Qlopt, inclusief {getal(INBEGREPEN)} documenten</dt><dd>{euro(MAANDPRIJS)}</dd></div>
         <div><dt>{getal(extra)} extra documenten à {euro(PER_EXTRA, 2)}</dt><dd>{euro(extra * PER_EXTRA)}</dd></div>
         <div className="calc-total"><dt>Per maand</dt><dd>{euro(totaal)}</dd></div>
         <div><dt>Per jaar</dt><dd>{euro(totaal * 12)}</dd></div>
-        <div><dt>Eenmalig inrichten, inclusief {ADVIESDAGEN} adviesdagen</dt><dd>{euro(INRICHTING)}</dd></div>
+        <div><dt>Eenmalig inrichten</dt><dd>{euro(INRICHTING)}</dd></div>
         <div className="calc-total"><dt>Eerste jaar</dt><dd>{euro(INRICHTING + totaal * 12)}</dd></div>
       </dl>
       <p className="small">Alle bedragen exclusief btw.</p>
@@ -90,7 +94,7 @@ function PrijzenPage() {
             <p className="plan-for">Voor voedingsbedrijven met één productielocatie</p>
             <p className="price"><b>{euro(MAANDPRIJS)}</b> per maand, excl. btw</p>
             <ul className="check">
-              <li>{INBEGREPEN} verwerkte documenten per maand</li>
+              <li>{getal(INBEGREPEN)} verwerkte documenten per maand</li>
               <li>Alle registraties: goederenontvangst, labuitslagen, HACCP, klachten, blokkades, leveranciers, meetmiddelen, systeemonderhoud en QA/MT-overleg</li>
               <li>Acties, documentbeheer en auditmodus</li>
               <li>Dagelijkse bewaking door de assistent</li>
@@ -124,7 +128,7 @@ function PrijzenPage() {
             <p className="lede">Qlopt werkt pas als het past bij jouw risico's en werkwijze. Daarom begint elke klant met een vaste inrichting.</p>
           </div>
           <dl className="rows">
-            <div><dt>Inrichting</dt><dd>Eenmalig {euro(INRICHTING)} excl. btw, inclusief {ADVIESDAGEN} adviesdagen van onze kwaliteitsadviseurs: scan, bestaande documenten inlezen, registraties en grenswaarden instellen, je team leren werken met Qlopt.</dd></div>
+            <div><dt>Inrichting</dt><dd>Eenmalig {euro(INRICHTING)} excl. btw, inclusief {ADVIESDAGEN} adviesdagen van onze kwaliteitsadviseurs en {TECHDAGEN} dag technische inrichting: scan, bestaande documenten inlezen, registraties en grenswaarden instellen, je team leren werken met Qlopt.</dd></div>
             <div><dt>Extra adviesdagen</dt><dd>{euro(DAGTARIEF)} per dag excl. btw, voor koppelingen, extra begeleiding of interne audits. We melden meerwerk altijd vooraf.</dd></div>
             <div><dt>Begeleiding</dt><dd>Elk kwartaal bespreken we de resultaten met je. Dat zit in de maandprijs.</dd></div>
           </dl>
@@ -148,7 +152,7 @@ function PrijzenPage() {
                 {VOORBEELDEN.map((n) => (
                   <tr key={n}>
                     <th scope="row">{getal(n)}</th>
-                    <td>{n <= INBEGREPEN ? `Binnen de ${INBEGREPEN} inbegrepen documenten` : `${euro(MAANDPRIJS)} + ${getal(n - INBEGREPEN)} × ${euro(PER_EXTRA, 2)}`}</td>
+                    <td>{n <= INBEGREPEN ? `Binnen de ${getal(INBEGREPEN)} inbegrepen documenten` : `${euro(MAANDPRIJS)} + ${getal(n - INBEGREPEN)} × ${euro(PER_EXTRA, 2)}`}</td>
                     <td className="lvl">{euro(maandTotaal(n))}</td>
                   </tr>
                 ))}
