@@ -49,4 +49,31 @@ export const NL7: Record<string, string> = {
   "You may not register records.": "Je mag geen registraties vastleggen.",
   "Invalid request.": "Ongeldig verzoek.",
   "Invalid file.": "Ongeldig bestand.",
+  // Forgot password
+  "At least 8 characters. You will be signed in right after.":
+    "Minstens 8 tekens. Daarna ben je direct ingelogd.",
+  "Back to sign in": "Terug naar inloggen",
+  "Check your mail": "Kijk in je mail",
+  "Checking the link…": "Link controleren…",
+  "Choose a new password": "Kies een nieuw wachtwoord",
+  "Enter your email address.": "Vul je e-mailadres in.",
+  "Enter your email address. We will send you a link to choose a new password.":
+    "Vul je e-mailadres in. We sturen je een link om een nieuw wachtwoord te kiezen.",
+  "Forgot your password?": "Wachtwoord vergeten?",
+  "If {email} has an account, we have sent a link to choose a new password. The link works for 60 minutes. No mail? Check your spam folder.":
+    "Als {email} een account heeft, hebben we een link gestuurd om een nieuw wachtwoord te kiezen. De link is 60 minuten geldig. Geen mail? Kijk in je spamfolder.",
+  "Link no longer valid": "Link niet meer geldig",
+  "New password": "Nieuw wachtwoord",
+  "No account yet? Ask your administrator.": "Nog geen account? Vraag het je beheerder.",
+  "Repeat password": "Herhaal wachtwoord",
+  "Request a new link": "Vraag een nieuwe link aan",
+  "Save password and sign in": "Wachtwoord opslaan en inloggen",
+  "Send link": "Link versturen",
+  "Sending…": "Versturen…",
+  "Something went wrong. Try again.": "Er ging iets mis. Probeer het opnieuw.",
+  "The mail could not be sent. Try again later or ask your administrator.":
+    "De mail kon niet worden verstuurd. Probeer het later opnieuw of vraag het je beheerder.",
+  "The passwords do not match.": "De wachtwoorden zijn niet gelijk.",
+  "This link has expired or was already used. Request a new one.":
+    "Deze link is verlopen of al gebruikt. Vraag een nieuwe aan.",
 };
