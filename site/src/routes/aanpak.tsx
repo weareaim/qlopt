@@ -46,7 +46,7 @@ function AanpakPage() {
             <div><dt>De basis</dt><dd>Takenoverzicht, dagelijkse bewaking, documenten en audits.</dd></div>
             <div><dt>Onderdelen</dt><dd>Leveranciers, klachten, labelcontrole, training en meer, naar keuze.</dd></div>
             <div><dt>Implementatie</dt><dd>Uren van onze adviseurs en ontwikkelaar, afgestemd op jouw situatie.</dd></div>
-            <div><dt>Prijs</dt><dd>Na de scan krijg je een offerte: de pakketprijs plus de uren die jouw situatie vraagt. Meerwerk melden we altijd vooraf.</dd></div>
+            <div><dt>Prijs</dt><dd>Eén maandprijs voor het hele bedrijf plus een eenmalige inrichting. Meerwerk melden we altijd vooraf. <a href="/prijzen">Bekijk de prijzen</a>.</dd></div>
           </dl>
         </div>
       </section>
