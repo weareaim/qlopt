@@ -10,9 +10,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 const MAANDPRIJS = 130;
 const INBEGREPEN = 1000;
 const PER_EXTRA = 0.07;
-const ADVIESDAGEN = 10;
-const TECHDAGEN = "1,5";
-const DAGTARIEF = 1150;
 const INRICHTING = 16250;
 
 const VOORBEELDEN = [500, 1000, 1500, 2500, 5000];
@@ -128,8 +125,8 @@ function PrijzenPage() {
             <p className="lede">Qlopt werkt pas als het past bij jouw risico's en werkwijze. Daarom begint elke klant met een vaste inrichting.</p>
           </div>
           <dl className="rows">
-            <div><dt>Inrichting</dt><dd>Eenmalig {euro(INRICHTING)} excl. btw, inclusief {ADVIESDAGEN} adviesdagen van onze kwaliteitsadviseurs en {TECHDAGEN} dag technische inrichting: scan, bestaande documenten inlezen, registraties en grenswaarden instellen, je team leren werken met Qlopt.</dd></div>
-            <div><dt>Extra adviesdagen</dt><dd>{euro(DAGTARIEF)} per dag excl. btw, voor koppelingen, extra begeleiding of interne audits. We melden meerwerk altijd vooraf.</dd></div>
+            <div><dt>Inrichting</dt><dd>Eenmalig {euro(INRICHTING)} excl. btw, voor advies, inrichting en borging van de kwaliteit: scan, bestaande documenten inlezen, registraties en grenswaarden instellen, je team leren werken met Qlopt.</dd></div>
+            <div><dt>Meerwerk</dt><dd>Koppelingen, extra begeleiding of interne audits spreken we vooraf met je af.</dd></div>
             <div><dt>Begeleiding</dt><dd>Elk kwartaal bespreken we de resultaten met je. Dat zit in de maandprijs.</dd></div>
           </dl>
         </div>
