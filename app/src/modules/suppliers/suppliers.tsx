@@ -1,4 +1,6 @@
 import * as React from "react";
+import { AI_FORMS } from "@/app/ai-forms";
+import { useOpenForDocument } from "@/app/ai-forms";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
@@ -93,6 +95,7 @@ export function SuppliersPage() {
   const [filter, setFilter] = React.useState("approved");
   const [query, setQuery] = React.useState("");
   const [creating, setCreating] = React.useState(false);
+  useOpenForDocument("suppliers.new", () => setCreating(true));
   const all = rows.data ?? [];
   const count = (s: SupplierStatus) => all.filter((r) => r.status === s).length;
 
@@ -194,6 +197,19 @@ function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
       fields={fields}
       initial={{ kind: "Raw material", risk: "medium" }}
       submitLabel={tr("Add supplier")}
+      upload={{
+        form: "suppliers.new",
+        table: "suppliers",
+        profile: {
+          ...AI_FORMS["suppliers.new"].profile,
+          instructions:
+            "name: the supplier's company name, not a brand or a person. materials: what they supply, separated by commas. " +
+            "specification_valid_until: only when the document states how long the specification is valid.",
+          // The risk is quality's judgement; a new supplier is always checked before saving.
+          neverFill: ["risk"],
+          autoSave: false,
+        },
+      }}
       onSubmit={async (v) => {
         const materials = String(v.materials ?? "")
           .split(",")
@@ -210,6 +226,7 @@ function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
         });
         toast.success(`${row.name} added`);
         void navigate({ to: "/suppliers/$id", params: { id: row.id } });
+        return row;
       }}
     />
   );
@@ -224,6 +241,7 @@ export function SupplierDetailPage({ id }: { id: string }) {
   });
   const complaints = useRows("complaints", { order: { column: "received_on", ascending: false } });
   const [sheet, setSheet] = React.useState<null | "assess" | "status" | "cert">(null);
+  useOpenForDocument("suppliers.certificate", () => setSheet("cert"));
   const [creatingAction, setCreatingAction] = React.useState(false);
   const s = q.data;
 
@@ -687,6 +705,17 @@ function CertificateSheet({
       title={tr("Add certificate")}
       fields={fields}
       submitLabel={tr("Add certificate")}
+      upload={{
+        form: "suppliers.certificate",
+        table: "suppliers",
+        profile: {
+          ...AI_FORMS["suppliers.certificate"].profile,
+          entity: `a certificate of supplier ${supplier.name}: scheme and valid-until date`,
+          instructions:
+            `If the certificate is clearly for another company than ${supplier.name}, set matches to false. ` +
+            "scheme: the standard and its version, e.g. IFS Food 8, BRCGS Food 9, FSSC 22000 6. valid_until: the expiry date of the certificate.",
+        },
+      }}
       onSubmit={async (v) => {
         const cert: Certificate = { scheme: String(v.scheme).trim(), valid_until: String(v.valid_until) };
         await update.mutateAsync({
@@ -694,6 +723,7 @@ function CertificateSheet({
           patch: { certificates: [...(supplier.certificates ?? []), cert] },
         });
         toast.success(tr("{scheme} added", { scheme: cert.scheme }));
+        return supplier;
       }}
     />
   );

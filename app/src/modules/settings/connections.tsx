@@ -70,9 +70,7 @@ export function ConnectionsTab() {
                   ? tr(
                       "Sample data lives in this browser's storage only. Nothing is shared with other devices.",
                     )
-                  : tr(
-                      "Records are stored in the Qlopt database, protected per organisation.",
-                    )}
+                  : tr("Records are stored in the Qlopt database, protected per organisation.")}
               </div>
             </div>
             <StatusPill tone={demo ? "warn" : "good"}>{demo ? tr("Demo mode") : tr("Live")}</StatusPill>

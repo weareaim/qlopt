@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useOpenForDocument } from "@/app/ai-forms";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -55,6 +56,7 @@ export function GoodsInPage() {
   const [filter, setFilter] = React.useState("all");
   const [query, setQuery] = React.useState("");
   const [creating, setCreating] = React.useState(false);
+  useOpenForDocument("goods-in.delivery", () => setCreating(true));
   const all = rows.data ?? [];
 
   const groups: Record<string, (d: Delivery) => boolean> = {

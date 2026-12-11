@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildToolSchema,
+  cleanClassification,
+  matchReference,
   canAutoSave,
   cleanValues,
   missingRequired,
@@ -81,5 +83,34 @@ describe("reading documents with AI", () => {
     expect(canAutoSave({ matches: true, values: high }, fields, full, { ...profile, autoSave: false })).toBe(
       false,
     );
+  });
+});
+
+describe("choosing the form for a document", () => {
+  const cands = [
+    { form: "goods-in.delivery", entity: "a delivery", accepts: ["delivery note"] },
+    { form: "equipment.calibration", entity: "a calibration", accepts: ["calibration certificate"] },
+  ];
+
+  it("keeps only a form that was offered", () => {
+    expect(cleanClassification({ form: "equipment.calibration", reference: " TH-01 " }, cands)).toMatchObject({
+      form: "equipment.calibration",
+      reference: "TH-01",
+    });
+    expect(cleanClassification({ form: "holds.new" }, cands).form).toBeNull();
+    expect(cleanClassification({ form: "none" }, cands).form).toBeNull();
+  });
+
+  it("finds the record a document refers to, and only when that is unambiguous", () => {
+    const rows = [
+      { id: "1", code: "TH-01", name: "Testo 104" },
+      { id: "2", code: "TH-02", name: "Testo 110" },
+      { id: "3", code: "SC-01", name: "Weegschaal Mettler" },
+    ];
+    const keys = (r: (typeof rows)[number]) => [r.code, r.name];
+    expect(matchReference("th 01", rows, keys)?.id).toBe("1");
+    expect(matchReference("Mettler", rows, keys)?.id).toBe("3");
+    expect(matchReference("Testo", rows, keys)).toBeNull(); // two match
+    expect(matchReference(null, rows, keys)).toBeNull();
   });
 });
