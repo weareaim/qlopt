@@ -2,6 +2,7 @@ import type { Certificate, Delivery, Supplier } from "@/domain/types";
 import type { Tone } from "@/components/ui/status";
 import { daysFromToday } from "@/lib/format";
 import { tr } from "@/lib/i18n";
+import type { Dossier } from "@/domain/supplier-dossier";
 
 export const CERT_WARN_DAYS = 45;
 
@@ -60,41 +61,69 @@ export interface DeliveryCheck {
   text: string;
 }
 
-/** The checks goods in runs before accepting a delivery. */
+/**
+ * The checks goods in runs before accepting a delivery. With the supplier's dossier on the delivery date,
+ * a "one of" alternative (such as a supplier audit instead of a certificate) also counts, and missing
+ * required documents are reported.
+ */
 export function deliveryChecks(
   supplier: Supplier | null | undefined,
   d: Pick<Delivery, "received_on" | "certificate_received">,
+  dossier?: Dossier,
 ): DeliveryCheck[] {
   if (!supplier) return [{ key: "supplier", ok: false, text: tr("Supplier not found") }];
   const on = d.received_on;
   const valid = (supplier.certificates ?? []).filter((c) => c.valid_until >= on);
+  const provisional = supplier.status === "conditional" && Boolean(supplier.exception_reason);
   const statusText =
     supplier.status === "approved"
       ? tr("Supplier approved")
-      : supplier.status === "conditional"
-        ? tr("Supplier approved under conditions")
-        : tr("Supplier blocked");
-  return [
-    { key: "supplier", ok: supplier.status === "approved", text: statusText },
+      : provisional
+        ? tr("Supplier allowed provisionally")
+        : supplier.status === "conditional"
+          ? tr("Supplier approved under conditions")
+          : tr("Supplier blocked");
+  const certSlots = dossier?.supplierSlots.filter((s) => s.type.is_certificate) ?? [];
+  const coveredBy = certSlots.find((s) => s.coveredBy)?.coveredBy ?? null;
+  const certOk =
+    valid.length > 0 || (dossier !== undefined && (certSlots.length === 0 || coveredBy !== null));
+  const checks: DeliveryCheck[] = [
+    { key: "supplier", ok: supplier.status === "approved" || provisional, text: statusText },
     {
       key: "certificate",
-      ok: valid.length > 0,
+      ok: certOk,
       text: valid.length
         ? tr("{schemes} valid on the delivery date", { schemes: valid.map((c) => c.scheme).join(", ") })
-        : supplier.certificates?.length
-          ? tr("No valid certificate on the delivery date, {schemes} expired", {
-              schemes: supplier.certificates.map((c) => c.scheme).join(", "),
-            })
-          : tr("No certificate on file"),
-    },
-    {
-      key: "coa",
-      ok: d.certificate_received,
-      text: d.certificate_received
-        ? tr("Certificate of analysis received")
-        : tr("Certificate of analysis missing"),
+        : coveredBy
+          ? tr("No certificate needed: covered by {name}", { name: tr(coveredBy) })
+          : dossier && certSlots.length === 0
+            ? tr("No certificate asked of this type of supplier")
+            : supplier.certificates?.length
+              ? tr("No valid certificate on the delivery date, {schemes} expired", {
+                  schemes: supplier.certificates.map((c) => c.scheme).join(", "),
+                })
+              : tr("No certificate on file"),
     },
   ];
+  if (dossier) {
+    // Certificates are checked above; expiring documents do not stop a delivery.
+    const open = dossier.tasks.filter((t) => t.state !== "expiring" && !t.type.is_certificate);
+    checks.push({
+      key: "dossier",
+      ok: open.length === 0,
+      text: open.length
+        ? tr("Documents missing or expired: {list}", { list: open.map((t) => tr(t.type.name)).join(", ") })
+        : tr("Supplier documents complete on the delivery date"),
+    });
+  }
+  checks.push({
+    key: "coa",
+    ok: d.certificate_received,
+    text: d.certificate_received
+      ? tr("Certificate of analysis received")
+      : tr("Certificate of analysis missing"),
+  });
+  return checks;
 }
 
 export const DELIVERY_STATUS: Record<Delivery["status"], { label: string; tone: Tone }> = {

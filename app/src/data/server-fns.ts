@@ -148,6 +148,20 @@ export const resetPassword = createServerFn({ method: "POST" })
     return { error: null };
   });
 
+/** Gives the organisation the standard set for supplier management when it has none (idempotent). */
+export const ensureSupplierSetup = createServerFn({ method: "POST" }).handler(async () => {
+  const user = await requireUser();
+  const { asUser } = await import("@/server/db");
+  const [me] = await asUser(
+    user.id,
+    (tx) => tx`select organization_id from public.people where user_id = ${user.id} and active limit 1`,
+  );
+  if (!me) return { ok: false };
+  const { installSupplierStandard } = await import("@/server/supplier-setup");
+  await installSupplierStandard(String(me.organization_id));
+  return { ok: true };
+});
+
 export const setMyLocale = createServerFn({ method: "POST" })
   .validator((d: { locale: string }) => ({ locale: str(d?.locale, 5) }))
   .handler(async ({ data }) => {

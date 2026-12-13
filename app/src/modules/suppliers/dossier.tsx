@@ -1,0 +1,1167 @@
+// The supplier's dossier: documents per type with versions, articles and the product groups it delivers.
+// Rules from Jan Posthumus' supplier app (src/domain/supplier-dossier.ts); screens follow Qlopt.
+import * as React from "react";
+import { ChevronDown, FileText, Plus, Sparkles, Upload } from "lucide-react";
+import { toast } from "sonner";
+import type {
+  Supplier,
+  SupplierArticle,
+  SupplierDocument,
+  SupplierDocumentType,
+  SupplierType,
+} from "@/domain/types";
+import {
+  buildDossier,
+  mayDeliver,
+  summaryFrom,
+  type DocSlot,
+  type DocState,
+  type Dossier,
+} from "@/domain/supplier-dossier";
+import { useRows, useTable } from "@/app/data";
+import { useReadySession } from "@/app/session";
+import { isDemoMode } from "@/lib/mode";
+import { EmptyState, Section } from "@/components/app/page";
+import { SideBlock } from "@/components/app/detail";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Sheet } from "@/components/ui/sheet";
+import { StatusPill, type Tone } from "@/components/ui/status";
+import { Switch } from "@/components/ui/switch";
+import { MAX_FILE_BYTES } from "@/data/repo";
+import { ACCEPTED_FILES, FileView, formatBytes } from "@/modules/documents/file-view";
+import { formatDate, formatDateTime, today } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { tr, trn } from "@/lib/i18n";
+
+export const DOC_STATE: Record<DocState, { label: () => string; tone: Tone }> = {
+  missing: { label: () => tr("Missing"), tone: "bad" },
+  rejected: { label: () => tr("Rejected"), tone: "bad" },
+  in_review: { label: () => tr("To review"), tone: "primary" },
+  expired: { label: () => tr("Expired"), tone: "bad" },
+  expiring: { label: () => tr("Expires soon"), tone: "warn" },
+  valid: { label: () => tr("Valid"), tone: "good" },
+};
+
+export const EXCEPTION_REASONS = {
+  customer: () => tr("Prescribed by the customer"),
+  agent: () => tr("Bought through an agent"),
+  scarcity: () => tr("Quality, price or scarcity"),
+} as const;
+
+/** Everything a dossier needs, loaded once (also for lists of suppliers). */
+export function useDossierData() {
+  const types = useRows("supplier_document_types").data ?? [];
+  const supplierTypes = useRows("supplier_types", { order: { column: "sort" } }).data ?? [];
+  const articles = useRows("supplier_articles").data ?? [];
+  const documents = useRows("supplier_documents").data ?? [];
+  useSupplierSetup(supplierTypes.length);
+  return { types, supplierTypes, articles, documents };
+}
+
+/** Installs the standard set once when the organisation has none yet (server side, idempotent). */
+function useSupplierSetup(count: number) {
+  const { repo } = useReadySession();
+  const asked = React.useRef(false);
+  const types = useRows("supplier_types");
+  React.useEffect(() => {
+    if (asked.current || isDemoMode() || types.isLoading || count > 0) return;
+    asked.current = true;
+    void import("@/data/server-fns")
+      .then((m) => m.ensureSupplierSetup())
+      .then(() => types.refetch())
+      .catch(() => undefined);
+  }, [count, types, repo]);
+}
+
+export function dossierOf(
+  s: Supplier,
+  d: { types: SupplierDocumentType[]; articles: SupplierArticle[]; documents: SupplierDocument[] },
+  on = today(),
+): Dossier {
+  return buildDossier(s, d.types, d.articles, d.documents, on);
+}
+
+// ---------------------------------------------------------------------------
+// Sections on the supplier page
+// ---------------------------------------------------------------------------
+
+export function SupplierDossier({ supplier }: { supplier: Supplier }) {
+  const data = useDossierData();
+  const { can } = useReadySession();
+  const dossier = dossierOf(supplier, data);
+  const type = data.supplierTypes.find((t) => t.key === supplier.supplier_type) ?? null;
+  const [upload, setUpload] = React.useState<{
+    type: SupplierDocumentType;
+    article: SupplierArticle | null;
+  } | null>(null);
+  const [review, setReview] = React.useState<SupplierDocument | null>(null);
+  const [article, setArticle] = React.useState<SupplierArticle | "new" | null>(null);
+  const editable = can("records.edit");
+
+  if (!supplier.supplier_type)
+    return (
+      <Section title={tr("Documents")}>
+        <EmptyState
+          title={tr("Choose the supplier type first")}
+          text={tr("The type decides which documents are asked of this supplier.")}
+        />
+      </Section>
+    );
+
+  const slotList = (slots: DocSlot[]) => (
+    <SlotList slots={slots} editable={editable} onUpload={setUpload} onReview={setReview} />
+  );
+
+  return (
+    <>
+      <Section
+        title={tr("Documents")}
+        aside={
+          dossier.tasks.length
+            ? trn(dossier.tasks.length, "{n} to do", "{n} to do")
+            : dossier.toReview.length
+              ? trn(dossier.toReview.length, "{n} to review", "{n} to review")
+              : tr("Complete")
+        }
+      >
+        {dossier.supplierSlots.length ? (
+          slotList(dossier.supplierSlots)
+        ) : (
+          <p className="text-[14px] text-muted">{tr("No documents are asked of this type of supplier.")}</p>
+        )}
+      </Section>
+
+      <Section
+        title={tr("Articles")}
+        aside={
+          editable ? (
+            <Button variant="ghost" size="sm" onClick={() => setArticle("new")}>
+              <Plus />
+              {tr("Add article")}
+            </Button>
+          ) : null
+        }
+      >
+        {dossier.articleSlots.length === 0 ? (
+          <p className="text-[14px] text-muted">
+            {tr("No articles yet. Documents per article (specification, allergens) are asked per article.")}
+          </p>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {dossier.articleSlots.map(({ article: a, slots }) => (
+              <div key={a.id}>
+                <div className="mb-2 flex items-baseline justify-between gap-3">
+                  <button
+                    type="button"
+                    disabled={!editable}
+                    onClick={() => setArticle(a)}
+                    className="text-left text-[15px] font-medium enabled:hover:text-primary"
+                  >
+                    <span className="num text-muted">{a.article_number}</span> {a.name}
+                  </button>
+                  <span className="text-[13px] text-muted">
+                    {slots.filter((s) => s.todo).length
+                      ? trn(slots.filter((s) => s.todo).length, "{n} to do", "{n} to do")
+                      : tr("Complete")}
+                  </span>
+                </div>
+                {slots.length ? slotList(slots) : null}
+              </div>
+            ))}
+          </div>
+        )}
+        <DiscontinuedArticles
+          supplier={supplier}
+          articles={data.articles}
+          onOpen={editable ? setArticle : undefined}
+        />
+      </Section>
+
+      {type?.uses_product_groups ? <ProductGroupsSection supplier={supplier} /> : null}
+
+      <UploadSheet
+        open={upload !== null}
+        onOpenChange={(o) => !o && setUpload(null)}
+        supplier={supplier}
+        target={upload}
+        documents={data.documents}
+      />
+      <ReviewSheet
+        open={review !== null}
+        onOpenChange={(o) => !o && setReview(null)}
+        doc={review}
+        type={data.types.find((t) => t.key === review?.type_key) ?? null}
+        supplier={supplier}
+        all={data}
+      />
+      <ArticleSheet
+        open={article !== null}
+        onOpenChange={(o) => !o && setArticle(null)}
+        supplier={supplier}
+        article={article === "new" ? null : article}
+        all={data.articles}
+      />
+    </>
+  );
+}
+
+/** Slots that need attention or exist on top; optional ones without versions and covered ones fold away. */
+function SlotList({
+  slots,
+  editable,
+  onUpload,
+  onReview,
+}: {
+  slots: DocSlot[];
+  editable: boolean;
+  onUpload: (t: { type: SupplierDocumentType; article: SupplierArticle | null }) => void;
+  onReview: (d: SupplierDocument) => void;
+}) {
+  const [more, setMore] = React.useState(false);
+  const quiet = (s: DocSlot) => Boolean(s.coveredBy) || (!s.required && s.versions.length === 0);
+  const main = slots.filter((s) => !quiet(s));
+  const rest = slots.filter(quiet);
+  const shown = more ? slots : main;
+  const sections = [...new Set(shown.map((s) => s.type.section ?? ""))];
+  return (
+    <div className="mb-4 last:mb-0">
+      {sections.map((sec) => (
+        <div key={sec} className="mb-3 last:mb-0">
+          {sec ? <h3 className="mb-2 text-[13px] font-semibold text-muted">{tr(sec)}</h3> : null}
+          <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
+            {shown
+              .filter((s) => (s.type.section ?? "") === sec)
+              .map((s) => (
+                <SlotRow
+                  key={`${s.type.key}:${s.article?.id ?? ""}`}
+                  slot={s}
+                  editable={editable}
+                  onUpload={() => onUpload({ type: s.type, article: s.article })}
+                  onReview={onReview}
+                />
+              ))}
+          </ul>
+        </div>
+      ))}
+      {rest.length ? (
+        <button
+          type="button"
+          onClick={() => setMore((m) => !m)}
+          className="mt-2 inline-flex items-center gap-1 text-[13.5px] text-primary"
+        >
+          <ChevronDown className={cn("size-4 transition-transform", more && "rotate-180")} />
+          {more
+            ? tr("Hide optional and covered documents")
+            : trn(rest.length, "{n} optional or covered document", "{n} optional or covered documents")}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function SlotRow({
+  slot: s,
+  editable,
+  onUpload,
+  onReview,
+}: {
+  slot: DocSlot;
+  editable: boolean;
+  onUpload: () => void;
+  onReview: (d: SupplierDocument) => void;
+}) {
+  const { can } = useReadySession();
+  const [open, setOpen] = React.useState(false);
+  const st = s.coveredBy ? { label: () => tr("Covered"), tone: "neutral" as Tone } : DOC_STATE[s.state];
+  const latest = s.latest;
+  const approved = s.versions.find((v) => v.status === "approved");
+  const optional = !s.required && s.versions.length === 0;
+  return (
+    <li className="px-4 py-3.5 md:px-5">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-medium">{tr(s.type.name)}</p>
+          <p className="mt-0.5 text-[13.5px] text-muted">
+            {s.coveredBy
+              ? tr("Covered by: {name}", { name: tr(s.coveredBy) })
+              : optional
+                ? tr("Optional")
+                : latest
+                  ? [
+                      `v${latest.version}`,
+                      latest.scheme,
+                      approved?.valid_until
+                        ? tr("valid until {date}", { date: formatDate(approved.valid_until) })
+                        : approved
+                          ? tr("no expiry date")
+                          : null,
+                      latest.status === "rejected"
+                        ? tr("rejected: {reason}", { reason: latest.review_note ?? "" })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : s.type.alt_group
+                    ? tr("One of: {group}", { group: tr(s.type.alt_group) })
+                    : tr("Not uploaded yet")}
+          </p>
+        </div>
+        {!optional ? <StatusPill tone={st.tone}>{st.label()}</StatusPill> : null}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-1">
+        {s.state === "in_review" && latest && can("suppliers.approve") ? (
+          <Button size="sm" onClick={() => onReview(latest)}>
+            {tr("Assess")}
+          </Button>
+        ) : null}
+        {editable ? (
+          <Button variant={s.todo && !s.coveredBy ? "secondary" : "quiet"} size="sm" onClick={onUpload}>
+            <Upload />
+            {latest ? tr("New version") : tr("Upload")}
+          </Button>
+        ) : null}
+        {s.versions.length ? (
+          <Button variant="quiet" size="sm" onClick={() => setOpen((o) => !o)}>
+            <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
+            {trn(s.versions.length, "{n} version", "{n} versions")}
+          </Button>
+        ) : null}
+      </div>
+      {open ? (
+        <ol className="mt-2 flex flex-col gap-2 border-l border-line pl-3 text-[13.5px]">
+          {s.versions.map((v) => (
+            <li key={v.id}>
+              <button type="button" className="text-left hover:text-primary" onClick={() => onReview(v)}>
+                <span className="num font-medium">v{v.version}</span> {v.file_name ?? tr("Without file")} ·{" "}
+                {v.status === "approved"
+                  ? tr("Approved")
+                  : v.status === "rejected"
+                    ? tr("Rejected")
+                    : tr("To review")}
+                <span className="text-muted">
+                  {" "}
+                  · {v.uploaded_by ?? "-"}, {formatDateTime(v.created_at)}
+                  {v.reviewed_by ? `; ${tr("reviewed by {name}", { name: v.reviewed_by })}` : ""}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </li>
+  );
+}
+
+function DiscontinuedArticles({
+  supplier,
+  articles,
+  onOpen,
+}: {
+  supplier: Supplier;
+  articles: SupplierArticle[];
+  onOpen?: (a: SupplierArticle) => void;
+}) {
+  const gone = articles.filter((a) => a.supplier_id === supplier.id && a.discontinued);
+  if (!gone.length) return null;
+  return (
+    <p className="mt-4 text-[13.5px] text-muted">
+      {tr("No longer delivered:")}{" "}
+      {gone.map((a, i) => (
+        <React.Fragment key={a.id}>
+          {i ? ", " : ""}
+          <button
+            type="button"
+            disabled={!onOpen}
+            onClick={() => onOpen?.(a)}
+            className="enabled:hover:text-primary"
+          >
+            {a.article_number} {a.name}
+          </button>
+        </React.Fragment>
+      ))}
+      . {tr("Their documents stay in the archive.")}
+    </p>
+  );
+}
+
+function ProductGroupsSection({ supplier }: { supplier: Supplier }) {
+  const { can } = useReadySession();
+  const links = useRows("supplier_product_groups", { eq: { supplier_id: supplier.id } }).data ?? [];
+  const groups = (useRows("product_groups", { order: { column: "name" } }).data ?? []).filter(
+    (g) => !g.archived_at,
+  );
+  const hazards = (useRows("hazards").data ?? []).filter(
+    (h) => !h.archived_at && h.relevant && h.control !== "own_process",
+  );
+  const { insert, remove } = useTable("supplier_product_groups");
+  const [adding, setAdding] = React.useState("");
+  const canEdit = can("suppliers.approve");
+  const linked = links
+    .map((l) => ({ link: l, group: groups.find((g) => g.id === l.product_group_id) }))
+    .filter((x) => x.group);
+  const free = groups.filter((g) => !links.some((l) => l.product_group_id === g.id));
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    }
+  };
+  return (
+    <Section title={tr("Product groups")} aside={tr("From the hazard analysis of raw materials")}>
+      {linked.length === 0 ? (
+        <p className="text-[14px] text-muted">
+          {tr("No product groups linked. They decide which hazards this supplier must control.")}
+        </p>
+      ) : (
+        <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
+          {linked.map(({ link, group }) => {
+            const own = hazards.filter((h) => h.product_group_id === group!.id);
+            return (
+              <li key={link.id} className="flex items-center gap-3 px-4 py-3 md:px-5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px]">
+                    <span className="num text-muted">{group!.code}</span> {group!.name}
+                  </p>
+                  <p className="text-[13.5px] text-muted">
+                    {own.length
+                      ? tr("To control through the supplier: {list}", {
+                          list: own.map((h) => h.name).join(", "),
+                        })
+                      : tr("No hazards to control through the supplier")}
+                  </p>
+                </div>
+                {canEdit ? (
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    onClick={() => void run(() => remove.mutateAsync(link.id))}
+                  >
+                    {tr("Remove")}
+                  </Button>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {canEdit && free.length ? (
+        <div className="mt-3 flex gap-2">
+          <NativeSelect
+            value={adding}
+            onChange={(e) => setAdding(e.target.value)}
+            aria-label={tr("Product group")}
+          >
+            <option value="">{tr("Link a product group")}</option>
+            {free.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.code} {g.name}
+              </option>
+            ))}
+          </NativeSelect>
+          <Button
+            variant="secondary"
+            disabled={!adding}
+            onClick={() =>
+              void run(async () => {
+                await insert.mutateAsync({ supplier_id: supplier.id, product_group_id: adding });
+                setAdding("");
+              })
+            }
+          >
+            {tr("Link")}
+          </Button>
+        </div>
+      ) : null}
+    </Section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Side block: may this supplier deliver
+// ---------------------------------------------------------------------------
+
+export function DossierSideBlock({ supplier }: { supplier: Supplier }) {
+  const data = useDossierData();
+  const dossier = dossierOf(supplier, data);
+  const verdict = mayDeliver(supplier, dossier);
+  const type = data.supplierTypes.find((t) => t.key === supplier.supplier_type);
+  return (
+    <SideBlock title={tr("May deliver")}>
+      <div className="flex flex-col gap-2 text-[14px]">
+        <StatusPill tone={verdict.ok ? "good" : "bad"} className="self-start">
+          {verdict.ok ? tr("Yes") : tr("No")}
+        </StatusPill>
+        {verdict.reasons.map((r) => (
+          <p key={r} className="text-muted">
+            {tr(r)}
+          </p>
+        ))}
+        <p className="text-muted">
+          {[
+            trn(dossier.tasks.length, "{n} document to do", "{n} documents to do"),
+            trn(dossier.toReview.length, "{n} to review", "{n} to review"),
+          ].join(" · ")}
+        </p>
+        {type ? <p className="text-muted">{tr("Type: {type}", { type: tr(type.name) })}</p> : null}
+        {supplier.exception_reason ? (
+          <p className="rounded-[var(--radius-control)] bg-warn-tint/50 px-3 py-2">
+            {tr("Allowed provisionally: {reason}.", {
+              reason: EXCEPTION_REASONS[supplier.exception_reason](),
+            })}{" "}
+            {supplier.exception_note}
+            <span className="block text-[13px] text-muted">
+              {supplier.exception_by ?? "-"}, {formatDateTime(supplier.exception_at)}
+            </span>
+          </p>
+        ) : null}
+      </div>
+    </SideBlock>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Upload a version
+// ---------------------------------------------------------------------------
+
+type Read = { valid_until?: string; scheme?: string; issuer?: string; extractionId?: string; kind?: string };
+
+function UploadSheet({
+  open,
+  onOpenChange,
+  supplier,
+  target,
+  documents,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  supplier: Supplier;
+  target: { type: SupplierDocumentType; article: SupplierArticle | null } | null;
+  documents: SupplierDocument[];
+}) {
+  const { repo, me } = useReadySession();
+  const { insert } = useTable("supplier_documents");
+  const [file, setFile] = React.useState<{
+    path: string;
+    name: string;
+    size: number;
+    mime: string | null;
+  } | null>(null);
+  const [v, setV] = React.useState({ valid_until: "", scheme: "", issuer: "", note: "" });
+  const [read, setRead] = React.useState<Read | null>(null);
+  const [busy, setBusy] = React.useState<null | "upload" | "read" | "save">(null);
+  const [error, setError] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (open) {
+      setFile(null);
+      setV({ valid_until: "", scheme: "", issuer: "", note: "" });
+      setRead(null);
+      setError(null);
+    }
+  }, [open]);
+  if (!target) return null;
+  const t = target.type;
+
+  const choose = async (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > MAX_FILE_BYTES) return setError(tr("The file is larger than 25 MB."));
+    setError(null);
+    setBusy("upload");
+    try {
+      const path = await repo.uploadFile(`supplier-documents/${supplier.id}`, f);
+      setFile({ path, name: f.name, size: f.size, mime: f.type || null });
+      if (!isDemoMode()) {
+        setBusy("read");
+        const r = await readDocument(path, t);
+        if (r) {
+          setRead(r);
+          setV((x) => ({
+            ...x,
+            valid_until: r.valid_until ?? x.valid_until,
+            scheme: r.scheme ?? x.scheme,
+            issuer: r.issuer ?? x.issuer,
+          }));
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const save = async () => {
+    if (!file) return setError(tr("Choose the file first."));
+    setBusy("save");
+    try {
+      const prev = documents.filter(
+        (d) =>
+          d.supplier_id === supplier.id &&
+          d.type_key === t.key &&
+          (d.article_id ?? null) === (target.article?.id ?? null),
+      );
+      const row = await insert.mutateAsync({
+        supplier_id: supplier.id,
+        article_id: target.article?.id ?? null,
+        type_key: t.key,
+        file_path: file.path,
+        file_name: file.name,
+        mime_type: file.mime,
+        size: file.size,
+        valid_until: v.valid_until || null,
+        scheme: v.scheme.trim() || null,
+        issuer: v.issuer.trim() || null,
+        note: v.note.trim() || null,
+        status: "submitted",
+        uploaded_via: "qa",
+        // The database numbers versions and records who uploaded; demo mode has no database.
+        version: Math.max(0, ...prev.map((d) => d.version)) + 1,
+        uploaded_by: me?.full_name ?? null,
+      });
+      if (read?.extractionId)
+        void fetch("/api/extract", {
+          method: "PATCH",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id: read.extractionId, table: "supplier_documents", rowId: row.id }),
+        }).catch(() => undefined);
+      toast.success(tr("Version {n} uploaded; it waits for review.", { n: row.version }));
+      onOpenChange(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={tr(t.name)}
+      description={[
+        supplier.name,
+        target.article ? `${target.article.article_number} ${target.article.name}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            {tr("Cancel")}
+          </Button>
+          <Button disabled={busy !== null || !file} onClick={() => void save()}>
+            {busy === "save" ? tr("Saving…") : tr("Upload for review")}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {t.description ? <p className="text-[14px] text-muted">{tr(t.description)}</p> : null}
+        {file ? (
+          <p className="flex items-center gap-2 text-[14px]">
+            <FileText className="size-4 text-primary" />
+            {file.name} <span className="text-muted">{formatBytes(file.size)}</span>
+          </p>
+        ) : (
+          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-panel)] border border-dashed border-line-strong px-6 py-8 text-center hover:border-primary/50">
+            <Upload className="size-5 text-primary" />
+            <span className="text-[15px] font-medium">
+              {busy === "upload" ? tr("Saving…") : tr("Choose the document")}
+            </span>
+            <span className="text-[13px] text-muted">{tr("PDF, Word or a photo; at most 25 MB")}</span>
+            <input
+              type="file"
+              accept={ACCEPTED_FILES}
+              className="hidden"
+              onChange={(e) => void choose(e.target.files?.[0])}
+            />
+          </label>
+        )}
+        {busy === "read" ? (
+          <p className="flex items-center gap-2 text-[14px] text-muted">
+            <Sparkles className="size-4 text-primary" />
+            {tr("Reading the document…")}
+          </p>
+        ) : read ? (
+          <p className="flex items-start gap-2 rounded-[var(--radius-control)] bg-primary-tint/50 px-3 py-2 text-[13.5px]">
+            <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
+            {read.kind
+              ? tr("Read as: {kind}. Check the values below.", { kind: read.kind })
+              : tr("Check the values below.")}
+          </p>
+        ) : null}
+        <Field
+          label={t.is_certificate ? tr("Expiry date") : tr("Valid until")}
+          htmlFor="doc-until"
+          hint={
+            t.validity_months && !t.is_certificate
+              ? tr("Empty: valid for {n} months after approval.", { n: t.validity_months })
+              : undefined
+          }
+        >
+          <Input
+            id="doc-until"
+            type="date"
+            value={v.valid_until}
+            onChange={(e) => setV({ ...v, valid_until: e.target.value })}
+          />
+        </Field>
+        {t.is_certificate ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label={tr("Scheme")} htmlFor="doc-scheme" hint={tr("For example BRCGS Food Safety 9")}>
+              <Input
+                id="doc-scheme"
+                value={v.scheme}
+                onChange={(e) => setV({ ...v, scheme: e.target.value })}
+              />
+            </Field>
+            <Field label={tr("Certification body")} htmlFor="doc-issuer">
+              <Input
+                id="doc-issuer"
+                value={v.issuer}
+                onChange={(e) => setV({ ...v, issuer: e.target.value })}
+              />
+            </Field>
+          </div>
+        ) : null}
+        <Field label={tr("Note")} htmlFor="doc-note" error={error ?? undefined}>
+          <Textarea
+            id="doc-note"
+            rows={2}
+            value={v.note}
+            onChange={(e) => setV({ ...v, note: e.target.value })}
+          />
+        </Field>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Reads expiry date, scheme and issuer with the existing document analysis. Null when it cannot. */
+async function readDocument(path: string, t: SupplierDocumentType): Promise<Read | null> {
+  const res = await fetch("/api/extract", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      path,
+      form: "suppliers.document",
+      profile: {
+        entity: `a supplier document of the kind "${t.name}" for a food business`,
+        accepts: [t.name, "certificate", "declaration", "specification", "audit report", "agreement"],
+        instructions:
+          "valid_until is the expiry date (valid until, expires on, geldig tot) on the document, not the issue date. scheme is the standard and version on a certificate, for example 'BRCGS Food Safety 9' or 'IFS Food 8'. issuer is the certification body or the company that issued it.",
+        autoSave: false,
+      },
+      fields: [
+        { name: "valid_until", label: "Valid until", type: "date" },
+        { name: "scheme", label: "Scheme", type: "text" },
+        { name: "issuer", label: "Issued by", type: "text" },
+      ],
+      locale: "nl",
+      today: today(),
+    }),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const body = (await res.json().catch(() => null)) as {
+    id?: string;
+    documentType?: string;
+    matches?: boolean;
+    values?: Record<string, { value: unknown }>;
+  } | null;
+  if (!body) return null;
+  const str = (k: string) =>
+    typeof body.values?.[k]?.value === "string" ? (body.values[k].value as string) : undefined;
+  return {
+    extractionId: body.id,
+    kind: body.documentType,
+    valid_until: str("valid_until"),
+    scheme: str("scheme"),
+    issuer: str("issuer"),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Review a version
+// ---------------------------------------------------------------------------
+
+function ReviewSheet({
+  open,
+  onOpenChange,
+  doc,
+  type,
+  supplier,
+  all,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  doc: SupplierDocument | null;
+  type: SupplierDocumentType | null;
+  supplier: Supplier;
+  all: { types: SupplierDocumentType[]; documents: SupplierDocument[] };
+}) {
+  const { can, me } = useReadySession();
+  const { update } = useTable("supplier_documents");
+  const suppliersT = useTable("suppliers");
+  const [v, setV] = React.useState({ valid_until: "", scheme: "", review_note: "" });
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (open && doc) {
+      setV({ valid_until: doc.valid_until ?? "", scheme: doc.scheme ?? "", review_note: "" });
+      setError(null);
+    }
+  }, [open, doc]);
+  if (!doc || !type) return null;
+  const reviewable = doc.status === "submitted" && can("suppliers.approve");
+
+  const decide = async (status: "approved" | "rejected") => {
+    if (status === "rejected" && !v.review_note.trim())
+      return setError(tr("Give the reason for the rejection."));
+    if (status === "approved" && type.is_certificate && !v.valid_until)
+      return setError(tr("Fill in the expiry date of the certificate."));
+    setBusy(true);
+    try {
+      let validUntil = v.valid_until || null;
+      if (status === "approved" && !validUntil && type.validity_months) {
+        // The database sets this too; demo mode has no database.
+        const d = new Date();
+        d.setMonth(d.getMonth() + type.validity_months);
+        validUntil = d.toISOString().slice(0, 10);
+      }
+      const saved = await update.mutateAsync({
+        id: doc.id,
+        patch: {
+          status,
+          valid_until: validUntil,
+          scheme: v.scheme.trim() || null,
+          review_note: v.review_note.trim() || null,
+          reviewed_by: me?.full_name ?? null,
+          reviewed_at: new Date().toISOString(),
+        },
+      });
+      if (isDemoMode())
+        await suppliersT.update.mutateAsync({
+          id: supplier.id,
+          patch: summaryFrom(
+            supplier.id,
+            all.types,
+            all.documents.map((d) => (d.id === saved.id ? saved : d)),
+          ),
+        });
+      toast.success(status === "approved" ? tr("Document approved") : tr("Document rejected"));
+      onOpenChange(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      wide
+      title={`${tr(type.name)} v${doc.version}`}
+      description={[supplier.name, doc.uploaded_by, formatDateTime(doc.created_at)]
+        .filter(Boolean)
+        .join(" · ")}
+      footer={
+        reviewable ? (
+          <>
+            <Button variant="danger" disabled={busy} onClick={() => void decide("rejected")}>
+              {tr("Reject")}
+            </Button>
+            <Button disabled={busy} onClick={() => void decide("approved")}>
+              {tr("Approve")}
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {doc.file_path ? (
+          <FileView path={doc.file_path} name={doc.file_name} mime={doc.mime_type} size={doc.size} />
+        ) : (
+          <p className="text-[14px] text-muted">{doc.note ?? tr("Without file")}</p>
+        )}
+        {reviewable ? (
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field
+                label={type.is_certificate ? tr("Expiry date") : tr("Valid until")}
+                htmlFor="rv-until"
+                hint={
+                  type.validity_months && !type.is_certificate
+                    ? tr("Empty: valid for {n} months after approval.", { n: type.validity_months })
+                    : undefined
+                }
+              >
+                <Input
+                  id="rv-until"
+                  type="date"
+                  value={v.valid_until}
+                  onChange={(e) => setV({ ...v, valid_until: e.target.value })}
+                />
+              </Field>
+              {type.is_certificate ? (
+                <Field label={tr("Scheme")} htmlFor="rv-scheme">
+                  <Input
+                    id="rv-scheme"
+                    value={v.scheme}
+                    onChange={(e) => setV({ ...v, scheme: e.target.value })}
+                  />
+                </Field>
+              ) : null}
+            </div>
+            <Field
+              label={tr("Review note")}
+              htmlFor="rv-note"
+              hint={tr("Required when rejecting; the supplier sees it later.")}
+              error={error ?? undefined}
+            >
+              <Textarea
+                id="rv-note"
+                rows={3}
+                value={v.review_note}
+                onChange={(e) => setV({ ...v, review_note: e.target.value })}
+              />
+            </Field>
+          </>
+        ) : (
+          <dl className="grid grid-cols-2 gap-3 text-[14px]">
+            <div>
+              <dt className="text-muted">{tr("Status")}</dt>
+              <dd>
+                {doc.status === "approved"
+                  ? tr("Approved")
+                  : doc.status === "rejected"
+                    ? tr("Rejected")
+                    : tr("To review")}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">{tr("Valid until")}</dt>
+              <dd>{formatDate(doc.valid_until)}</dd>
+            </div>
+            {doc.scheme ? (
+              <div>
+                <dt className="text-muted">{tr("Scheme")}</dt>
+                <dd>{doc.scheme}</dd>
+              </div>
+            ) : null}
+            {doc.reviewed_by ? (
+              <div>
+                <dt className="text-muted">{tr("Reviewed by")}</dt>
+                <dd>
+                  {doc.reviewed_by}, {formatDateTime(doc.reviewed_at)}
+                </dd>
+              </div>
+            ) : null}
+            {doc.review_note ? (
+              <div className="col-span-2">
+                <dt className="text-muted">{tr("Review note")}</dt>
+                <dd className="whitespace-pre-line">{doc.review_note}</dd>
+              </div>
+            ) : null}
+          </dl>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Article
+// ---------------------------------------------------------------------------
+
+const PRODUCT_TYPES = {
+  trade: () => tr("Trade product"),
+  private_label: () => tr("Private label"),
+  processing: () => tr("For further processing"),
+} as const;
+const CATEGORIES = {
+  chilled: () => tr("Chilled or frozen"),
+  ambient: () => tr("Ambient (dry)"),
+  packaging: () => tr("Packaging"),
+  cleaning: () => tr("Cleaning agent"),
+} as const;
+
+function ArticleSheet({
+  open,
+  onOpenChange,
+  supplier,
+  article,
+  all,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  supplier: Supplier;
+  article: SupplierArticle | null;
+  all: SupplierArticle[];
+}) {
+  const { insert, update } = useTable("supplier_articles");
+  const groups = (useRows("product_groups", { order: { column: "name" } }).data ?? []).filter(
+    (g) => !g.archived_at,
+  );
+  type Draft = {
+    article_number: string;
+    name: string;
+    product_group_id: string;
+    product_type: string;
+    category: string;
+    ean: string;
+    shelf_life_days: string;
+    ph: string;
+    aw: string;
+    discontinued: boolean;
+  };
+  const from = (a: SupplierArticle | null): Draft => ({
+    article_number: a?.article_number ?? "",
+    name: a?.name ?? "",
+    product_group_id: a?.product_group_id ?? "",
+    product_type: a?.product_type ?? "",
+    category: a?.category ?? "",
+    ean: a?.ean ?? "",
+    shelf_life_days: a?.shelf_life_days?.toString() ?? "",
+    ph: a?.ph?.toString() ?? "",
+    aw: a?.aw?.toString() ?? "",
+    discontinued: a?.discontinued ?? false,
+  });
+  const [d, setD] = React.useState<Draft>(from(null));
+  const [error, setError] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  React.useEffect(() => {
+    if (open) {
+      setD(from(article));
+      setError(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, article]);
+  const numOrNull = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
+  const save = async () => {
+    if (!d.article_number.trim() || !d.name.trim())
+      return setError(tr("Fill in the article number and the name."));
+    if (
+      all.some(
+        (a) =>
+          a.id !== article?.id && a.article_number.toLowerCase() === d.article_number.trim().toLowerCase(),
+      )
+    )
+      return setError(tr("This article number is already in use."));
+    setBusy(true);
+    try {
+      const patch: Partial<SupplierArticle> = {
+        article_number: d.article_number.trim(),
+        name: d.name.trim(),
+        product_group_id: d.product_group_id || null,
+        product_type: (d.product_type || null) as SupplierArticle["product_type"],
+        category: (d.category || null) as SupplierArticle["category"],
+        ean: d.ean.trim() || null,
+        shelf_life_days: numOrNull(d.shelf_life_days),
+        ph: numOrNull(d.ph),
+        aw: numOrNull(d.aw),
+        discontinued: d.discontinued,
+      };
+      if (article) await update.mutateAsync({ id: article.id, patch });
+      else await insert.mutateAsync({ ...patch, supplier_id: supplier.id });
+      toast.success(article ? tr("Saved") : tr("Article added"));
+      onOpenChange(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const sel = (k: keyof Draft, label: string, options: [string, string][]) => (
+    <Field label={label} htmlFor={`art-${k}`}>
+      <NativeSelect
+        id={`art-${k}`}
+        value={String(d[k])}
+        onChange={(e) => setD({ ...d, [k]: e.target.value })}
+      >
+        <option value="">-</option>
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>
+            {text}
+          </option>
+        ))}
+      </NativeSelect>
+    </Field>
+  );
+  const txt = (k: keyof Draft, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <Field label={label} htmlFor={`art-${k}`}>
+      <Input
+        id={`art-${k}`}
+        value={String(d[k])}
+        onChange={(e) => setD({ ...d, [k]: e.target.value })}
+        {...extra}
+      />
+    </Field>
+  );
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={article ? tr("Edit article") : tr("Add article")}
+      description={supplier.name}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            {tr("Cancel")}
+          </Button>
+          <Button disabled={busy} onClick={() => void save()}>
+            {busy ? tr("Saving…") : tr("Save")}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[140px_1fr]">
+          {txt("article_number", tr("Article number"))}
+          {txt("name", tr("Name"))}
+        </div>
+        {sel(
+          "product_group_id",
+          tr("Product group"),
+          groups.map((g) => [g.id, `${g.code} ${g.name}`]),
+        )}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {sel(
+            "product_type",
+            tr("Product type"),
+            Object.entries(PRODUCT_TYPES).map(([k, f]) => [k, f()]),
+          )}
+          {sel(
+            "category",
+            tr("Category"),
+            Object.entries(CATEGORIES).map(([k, f]) => [k, f()]),
+          )}
+        </div>
+        <div className="grid grid-cols-3 gap-4">
+          {txt("shelf_life_days", tr("Shelf life (days)"), { inputMode: "numeric" })}
+          {txt("ph", "pH", { inputMode: "decimal" })}
+          {txt("aw", "aw", { inputMode: "decimal" })}
+        </div>
+        {txt("ean", "EAN")}
+        <label className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line px-4 py-3">
+          <span className="text-[14px]">{tr("No longer delivered")}</span>
+          <Switch checked={d.discontinued} onCheckedChange={(c) => setD({ ...d, discontinued: c })} />
+        </label>
+        {error ? <p className="text-[14px] text-bad">{error}</p> : null}
+      </div>
+    </Sheet>
+  );
+}
+
+/** Options of the supplier types, for forms. */
+export function supplierTypeOptions(types: SupplierType[]) {
+  return types
+    .filter((t) => t.active)
+    .sort((a, b) => a.sort - b.sort)
+    .map((t) => ({ value: t.key, label: tr(t.name) }));
+}

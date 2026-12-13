@@ -24,6 +24,9 @@ function snapshotFromSeed(): { snap: Snapshot; seed: ReturnType<typeof buildSeed
     tasks: seed.tasks,
     people: seed.people,
     machine_validations: seed.machine_validations,
+    supplier_documents: seed.supplier_documents,
+    supplier_document_types: seed.supplier_document_types,
+    supplier_articles: seed.supplier_articles,
   };
   return { snap, seed };
 }
@@ -66,6 +69,7 @@ describe("agent planning on the demo company", () => {
       "ccp_missing_records",
       "calibration_due",
       "supplier_certificates",
+      "supplier_documents",
       "goods_in_supplier",
       "goods_in_certificate",
       "actions_overdue",

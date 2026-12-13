@@ -227,6 +227,17 @@ export interface Supplier extends BaseRow {
   score: number | null; // 0-40
   contact_email: string | null;
   status_note?: string | null; // reason for the latest status change
+  /** Key of a supplier type: decides which documents are asked. */
+  supplier_type?: string | null;
+  /** Supplier number in the ERP. */
+  external_ref?: string | null;
+  /** Allowed provisionally without full approval (customer-prescribed, through an agent, scarcity). */
+  exception_reason?: "customer" | "agent" | "scarcity" | null;
+  exception_note?: string | null;
+  exception_by?: string | null;
+  exception_at?: ISODateTime | null;
+  inactive?: boolean;
+  profile?: Record<string, string | string[]>;
 }
 
 // Goods in
@@ -528,6 +539,79 @@ export interface HazardImport extends BaseRow {
   imported_by: string | null;
 }
 
+// Supplier management: types, document types, documents with versions, articles
+export interface SupplierType extends BaseRow {
+  key: string;
+  name: string;
+  kind: "goods" | "service";
+  description: string | null;
+  uses_product_groups: boolean;
+  active: boolean;
+  sort: number;
+}
+
+export interface SupplierDocumentType extends BaseRow {
+  key: string;
+  name: string;
+  scope: "supplier" | "article";
+  supplier_types: string[];
+  validity_months: number | null;
+  required: boolean;
+  alt_group: string | null;
+  required_when: string | null;
+  section: string | null;
+  is_certificate: boolean;
+  active: boolean;
+  description: string | null;
+  sort: number;
+}
+
+export type SupplierDocumentStatus = "submitted" | "approved" | "rejected";
+
+export interface SupplierDocument extends BaseRow {
+  supplier_id: ID;
+  article_id: ID | null;
+  type_key: string;
+  version: number;
+  file_path: string | null;
+  file_name: string | null;
+  mime_type: string | null;
+  size: number | null;
+  scheme: string | null;
+  issuer: string | null;
+  valid_until: ISODate | null;
+  status: SupplierDocumentStatus;
+  note: string | null;
+  review_note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: ISODateTime | null;
+  uploaded_by: string | null;
+  uploaded_via: "qa" | "supplier" | "import" | "conversion";
+  form_data: Record<string, unknown> | null;
+}
+
+export interface SupplierArticle extends BaseRow {
+  supplier_id: ID;
+  article_number: string;
+  name: string;
+  product_group_id: ID | null;
+  product_type: "trade" | "private_label" | "processing" | null;
+  category: "chilled" | "ambient" | "packaging" | "cleaning" | null;
+  discontinued: boolean;
+  ean: string | null;
+  packaging_level: "primary" | "secondary" | "tertiary" | null;
+  shelf_life_days: number | null;
+  ph: number | null;
+  aw: number | null;
+}
+
+export interface SupplierProductGroup extends BaseRow {
+  supplier_id: ID;
+  product_group_id: ID;
+  analysis_frequency: "monthly" | "bimonthly" | "quarterly" | "half_yearly" | "yearly" | null;
+  frequency_rationale: string | null;
+}
+
 export interface Tables {
   organizations: Organization;
   roles: Role;
@@ -551,6 +635,11 @@ export interface Tables {
   product_groups: ProductGroup;
   hazards: Hazard;
   hazard_imports: HazardImport;
+  supplier_types: SupplierType;
+  supplier_document_types: SupplierDocumentType;
+  supplier_articles: SupplierArticle;
+  supplier_product_groups: SupplierProductGroup;
+  supplier_documents: SupplierDocument;
   tasks: Task;
   document_categories: DocumentCategory;
   documents: DocumentRow;

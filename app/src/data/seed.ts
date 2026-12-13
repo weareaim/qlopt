@@ -18,6 +18,11 @@ import type {
   Hazard,
   HazardMethod,
   ProductGroup,
+  SupplierArticle,
+  SupplierDocument,
+  SupplierDocumentType,
+  SupplierProductGroup,
+  SupplierType,
   Hold,
   LabResult,
   LimitSet,
@@ -34,6 +39,7 @@ import type {
 import { RULES } from "@/agent/rules";
 import { STANDARD_TEMPLATE, relevantItemKeys } from "@/domain/machine-validation";
 import { DEFAULT_METHOD, withOutcome } from "@/domain/hazards";
+import { DOCUMENT_TYPES, SUPPLIER_TYPES, typeForKind } from "@/domain/templates/suppliers";
 
 export const DEMO_ORG_ID = "org-northfield";
 
@@ -626,6 +632,121 @@ export function buildSeed() {
       120,
       22,
     ),
+  ];
+
+  // Supplier management: the standard set, supplier types from the kind, the certificate list as documents.
+  const supplierTypes: SupplierType[] = SUPPLIER_TYPES.map((t) => ({
+    ...base(`st-${t.key}`),
+    key: t.key,
+    name: t.name,
+    kind: t.kind,
+    description: t.description ?? null,
+    uses_product_groups: t.uses_product_groups ?? false,
+    active: true,
+    sort: t.sort,
+  }));
+  const supplierDocumentTypes: SupplierDocumentType[] = DOCUMENT_TYPES.map((d) => ({
+    ...base(`sdt-${d.key}`),
+    key: d.key,
+    name: d.name,
+    scope: d.scope,
+    supplier_types: d.supplier_types,
+    validity_months: d.validity_months,
+    required: d.required ?? true,
+    alt_group: d.alt_group ?? null,
+    required_when: d.required_when ?? null,
+    section: d.section ?? null,
+    is_certificate: d.is_certificate ?? false,
+    active: true,
+    description: d.description ?? null,
+    sort: d.sort,
+  }));
+  for (const s of suppliers) {
+    s.supplier_type = typeForKind(s.kind);
+    s.inactive = false;
+    s.external_ref = null;
+    s.exception_reason = null;
+  }
+  let sd = 0;
+  const supDoc = (
+    supplierId: string,
+    typeKey: string,
+    status: SupplierDocument["status"],
+    validUntil: string | null,
+    extra: Partial<SupplierDocument> = {},
+  ): SupplierDocument => ({
+    ...base(`sd-${++sd}`),
+    supplier_id: supplierId,
+    article_id: null,
+    type_key: typeKey,
+    version: 1,
+    file_path: null,
+    file_name: null,
+    mime_type: null,
+    size: null,
+    scheme: null,
+    issuer: null,
+    valid_until: validUntil,
+    status,
+    note: null,
+    review_note: null,
+    reviewed_by: status === "submitted" ? null : eva.full_name,
+    reviewed_at: status === "submitted" ? null : at(-30),
+    uploaded_by: "System",
+    uploaded_via: "conversion",
+    form_data: null,
+    ...extra,
+  });
+  const supplierDocuments: SupplierDocument[] = suppliers.flatMap((s) => [
+    ...s.certificates.map((c) =>
+      supDoc(s.id, "gfsi_certificate", "approved", c.valid_until, {
+        scheme: c.scheme,
+        note: "Converted from the earlier certificate list",
+      }),
+    ),
+    ...(s.specification_valid_until && ["raw_material", "auxiliary", "trade"].includes(s.supplier_type ?? "")
+      ? [supDoc(s.id, "supplier_specification", "approved", s.specification_valid_until)]
+      : []),
+  ]);
+  const supplierArticles: SupplierArticle[] = [
+    ["sa-1", "sup-valle", "10021", "Tomato paste 28-30 Brix"],
+    ["sa-2", "sup-valle", "10022", "Diced tomatoes in juice"],
+  ].map(([id, supplierId, number, name]) => ({
+    ...base(id),
+    supplier_id: supplierId,
+    article_number: number,
+    name,
+    product_group_id: "pg-1",
+    product_type: "processing" as const,
+    category: "ambient" as const,
+    discontinued: false,
+    ean: null,
+    packaging_level: null,
+    shelf_life_days: 540,
+    ph: 4.2,
+    aw: null,
+  }));
+  supplierDocuments.push(
+    supDoc("sup-valle", "product_specification", "approved", dayOffset(700), {
+      article_id: "sa-1",
+      uploaded_via: "qa",
+      uploaded_by: tom.full_name,
+    }),
+    supDoc("sup-valle", "allergen_declaration", "submitted", null, {
+      article_id: "sa-1",
+      uploaded_via: "qa",
+      uploaded_by: tom.full_name,
+      file_name: "Allergen declaration 10021.pdf",
+    }),
+  );
+  const supplierProductGroups: SupplierProductGroup[] = [
+    {
+      ...base("spg-1"),
+      supplier_id: "sup-valle",
+      product_group_id: "pg-1",
+      analysis_frequency: null,
+      frequency_rationale: null,
+    },
   ];
 
   const del = (
@@ -1419,6 +1540,11 @@ export function buildSeed() {
     product_groups: productGroups,
     hazards,
     hazard_imports: [],
+    supplier_types: supplierTypes,
+    supplier_document_types: supplierDocumentTypes,
+    supplier_articles: supplierArticles,
+    supplier_product_groups: supplierProductGroups,
+    supplier_documents: supplierDocuments,
     tasks,
     document_categories: documentCategories,
     documents,

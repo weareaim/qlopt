@@ -64,7 +64,9 @@ export const Route = createFileRoute("/api/extract")({
         const parsed = PostSchema.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return json({ error: "Invalid request." }, 400);
         const input = parsed.data;
-        if (input.path.split("/")[1] !== "ai-inbox") return json({ error: "Invalid file." }, 400);
+        // Documents for this form are uploaded to the inbox, or as a supplier document (kept as the document itself).
+        if (!["ai-inbox", "supplier-documents"].includes(input.path.split("/")[1] ?? ""))
+          return json({ error: "Invalid file." }, 400);
         const { asUser } = await import("@/server/db");
         const { readDocument, ExtractError, AI_MODEL } = await import("@/server/extract");
         try {

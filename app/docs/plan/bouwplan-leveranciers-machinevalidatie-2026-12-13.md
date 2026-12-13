@@ -76,7 +76,7 @@
 
 1. **Machinevalidatie.** Gedaan (13 december).
 2. **Gevarenanalyse grondstoffen in HACCP.** Gedaan (13 december).
-3. **Leveranciers kern.**
+3. **Leveranciers kern.** Gedaan (13 december).
 4. **Sjablonen en inrichtingswizard** (ook checklist machinevalidatie per organisatie).
 5. **Formulierengine en formulieren.**
 6. **Leveranciersportaal**, afsluiten met beveiligingsreview.

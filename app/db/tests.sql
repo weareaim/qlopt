@@ -140,6 +140,44 @@ update public.hazards set rationale = 'changed by production' where name='Glass'
 insert into public._results select 'production cannot change the register', rationale is null, coalesce(rationale,'null') from public.hazards where name='Glass';
 select public._expect_fail('production cannot add product groups', format($$insert into public.product_groups (organization_id, code, name) values (%L, 'X', 'X')$$, :'org'));
 
+-- Supplier core: document versions, review, certificates follow from approved documents
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.supplier_types (organization_id, key, name) values (:'org', 'raw_material', 'Raw materials');
+insert into public.supplier_document_types (organization_id, key, name, scope, supplier_types, validity_months, is_certificate, alt_group)
+  values (:'org', 'gfsi_certificate', 'GFSI certificate', 'supplier', '{raw_material}', null, true, 'Assurance'),
+         (:'org', 'supplier_specification', 'Supplier specification', 'supplier', '{raw_material}', 36, false, null),
+         (:'org', 'product_specification', 'Product specification', 'article', '{raw_material}', 36, false, null);
+insert into public.suppliers (organization_id, name, kind, supplier_type) values (:'org', 'Hof Poultry', 'Raw material', 'raw_material');
+insert into public.files (path, organization_id, name, size, data) values (:'org' || '/supplier-documents/a/brc.pdf', :'org', 'brc.pdf', 3, 'abc');
+insert into public.supplier_documents (organization_id, supplier_id, type_key, file_path, file_name, status, reviewed_by)
+  select :'org', id, 'gfsi_certificate', :'org' || '/supplier-documents/a/brc.pdf', 'brc.pdf', 'approved', 'Nobody' from public.suppliers where name='Hof Poultry';
+insert into public._results select 'a new document version waits for review', status = 'submitted' and reviewed_by is null and version = 1, status || ' v' || version from public.supplier_documents;
+select public._expect_fail('a document needs a file or a form', $$insert into public.supplier_documents (organization_id, supplier_id, type_key) select organization_id, id, 'gfsi_certificate' from public.suppliers where name='Hof Poultry'$$);
+select public._expect_fail('an article document needs an article', $$insert into public.supplier_documents (organization_id, supplier_id, type_key, form_data) select organization_id, id, 'product_specification', '{}' from public.suppliers where name='Hof Poultry'$$);
+select public._expect_fail('an approved certificate needs its expiry date', $$update public.supplier_documents set status='approved'$$);
+select public._expect_fail('a rejection needs a reason', $$update public.supplier_documents set status='rejected'$$);
+update public.supplier_documents set status='approved', valid_until='2027-06-30', scheme='BRCGS Food Safety';
+insert into public._results select 'certificates follow from approved documents', certificates = '[{"scheme": "BRCGS Food Safety", "valid_until": "2027-06-30"}]'::jsonb, certificates::text from public.suppliers where name='Hof Poultry';
+insert into public._results select 'review recorded by the database', reviewed_by = 'Eva Lindqvist' and reviewed_at is not null, coalesce(reviewed_by,'null') from public.supplier_documents;
+select public._expect_fail('a reviewed version cannot be changed', $$update public.supplier_documents set valid_until='2030-01-01'$$);
+insert into public.supplier_documents (organization_id, supplier_id, type_key, form_data)
+  select :'org', id, 'supplier_specification', '{"answers": 1}' from public.suppliers where name='Hof Poultry';
+update public.supplier_documents set status='approved' where type_key='supplier_specification';
+insert into public._results select 'approval without date is valid for the type validity', valid_until = (current_date + interval '36 months')::date, coalesce(valid_until::text,'null') from public.supplier_documents where type_key='supplier_specification';
+insert into public._results select 'specification date follows the approved specification', specification_valid_until = (current_date + interval '36 months')::date, coalesce(specification_valid_until::text,'null') from public.suppliers where name='Hof Poultry';
+insert into public.supplier_documents (organization_id, supplier_id, type_key, file_path, file_name)
+  select :'org', id, 'gfsi_certificate', :'org' || '/supplier-documents/a/brc.pdf', 'brc v2.pdf' from public.suppliers where name='Hof Poultry';
+insert into public._results select 'next upload is version 2', max(version) = 2, max(version)::text from public.supplier_documents where type_key='gfsi_certificate';
+delete from public.supplier_documents;
+insert into public._results select 'supplier documents are not deleted', count(*) = 3, count(*)::text from public.supplier_documents;
+select public._expect_fail('allowing provisionally needs a reason', $$update public.suppliers set exception_reason='scarcity' where name='Hof Poultry'$$);
+update public.suppliers set exception_reason='scarcity', exception_note='Only supplier of organic chicken' where name='Hof Poultry';
+insert into public._results select 'provisional allowance records who', exception_by = 'Eva Lindqvist', coalesce(exception_by,'null') from public.suppliers where name='Hof Poultry';
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+select public._expect_ok('production can upload a supplier document', $$insert into public.supplier_documents (organization_id, supplier_id, type_key, form_data) select organization_id, id, 'gfsi_certificate', '{}' from public.suppliers where name='Hof Poultry'$$);
+select public._expect_fail('production cannot approve a supplier document', $$update public.supplier_documents set status='approved', valid_until='2028-01-01' where version = 3$$);
+select public._expect_fail('production cannot change document types', format($$insert into public.supplier_document_types (organization_id, key, name, scope) values (%L, 'x', 'x', 'supplier')$$, :'org'));
+
 -- Another organisation sees nothing of Northfield
 select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333', false);
 select set_config('app.system','on', false);

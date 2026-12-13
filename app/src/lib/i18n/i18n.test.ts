@@ -13,6 +13,7 @@ import { ACCOUNT_MESSAGES } from "@/app/accounts";
 import { DEFAULT_CATEGORIES } from "@/domain/document-categories";
 import { templateTexts } from "@/domain/machine-validation";
 import { DEFAULT_METHOD, methodProblem } from "@/domain/hazards";
+import { supplierTemplateTexts } from "@/domain/templates/suppliers";
 
 const SRC = path.resolve(__dirname, "../..");
 
@@ -82,6 +83,14 @@ function dynamicKeys(): Set<string> {
     ...Object.values(AUTONOMY_LABELS).flatMap((a) => [a.name, a.text]),
     ...Object.values(PERMISSION_LABELS),
     ...templateTexts(),
+    ...supplierTemplateTexts(),
+    // Why a supplier may not deliver (src/domain/supplier-dossier.ts mayDeliver), shown through tr().
+    ...[
+      "Supplier is inactive",
+      "Supplier is blocked",
+      "Approved under conditions without a recorded reason",
+      "Required documents missing, expired or rejected",
+    ],
     // Reasons a hazard method is refused, shown through tr().
     ...[
       { ...DEFAULT_METHOD, scale: 1 },

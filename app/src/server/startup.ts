@@ -34,6 +34,8 @@ async function start() {
   // Self-healing: memberships follow people and roles (also after an import with triggers off).
   await asSystem((tx) => tx`select public.refresh_memberships(id) from public.organizations`);
   await initialAdminPassword();
+  const { installSupplierStandard } = await import("./supplier-setup");
+  await installSupplierStandard();
   const { startScheduler } = await import("./scheduler");
   startScheduler();
 }
@@ -69,6 +71,11 @@ const IMPORT_ORDER = [
   "product_groups",
   "hazards",
   "hazard_imports",
+  "supplier_types",
+  "supplier_document_types",
+  "supplier_articles",
+  "supplier_product_groups",
+  "supplier_documents",
   "counters",
   "audit_log",
 ];

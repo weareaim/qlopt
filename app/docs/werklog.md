@@ -3,12 +3,14 @@
 - Wat gedaan:
   - Gevarenanalyse grondstoffen in HACCP: productgroepen, gevaren, systematiek per organisatie met risicomatrix, inlezen van de G&R (Excel direct, PDF/Word met AI) met voorstel, archiveren.
   - Wachtwoord wijzigen vraagt huidig wachtwoord en herhaling; wachtwoord vergeten met resetlink (branch van 11 december) gemerged.
+  - Leveranciers kern: leverancierstypen en documenttypen (standaardset uit Jan's app, per organisatie aanpasbaar), dossier per leverancier met versies, beoordelen (goedkeuren/afkeuren met reden), artikelen met documenten per artikel, koppeling aan productgroepen uit de gevarenanalyse, "Mag leveren", voorlopig toelaten met reden. Goederenontvangst controleert het dossier op de leverdatum. Oude certificatenlijst omgezet naar goedgekeurde documenten.
   - Machinevalidatie overgenomen uit de app van Jan (Registraties → Machinevalidatie): beslisboom klasse A/B/C, checklists per klasse, OK/NOK/NVT met bewijs en bijlagen, acties, aftekeningen per discipline, vrijgave, PDF.
   - Database bewaakt vrijgave en aftekeningen (0012_machine_validation.sql), nieuw recht "Machines vrijgeven voor productie", agentregel voor dossiers zonder besluit.
   - Bouwplan voor het overnemen van Jan's leveranciersbeheer (docs/plan).
 - Openstaand:
   - Op staging ingelogd testen; daarna PR staging → main.
-  - Fase 2: gevarenanalyse grondstoffen in HACCP.
+  - AI-uitlezing van leveranciersdocumenten en G&R-PDF's nog niet getest met echte bestanden (geen AI-sleutel in de testomgeving).
+  - Volgende fase: leveranciersportaal (uploaden door de leverancier zelf).
 - Credits totaal: onbekend
 
 ---
