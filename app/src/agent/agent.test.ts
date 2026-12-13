@@ -23,6 +23,7 @@ function snapshotFromSeed(): { snap: Snapshot; seed: ReturnType<typeof buildSeed
     document_versions: seed.document_versions,
     tasks: seed.tasks,
     people: seed.people,
+    machine_validations: seed.machine_validations,
   };
   return { snap, seed };
 }

@@ -13,6 +13,8 @@ import type {
   DocumentRow,
   DocumentVersion,
   Equipment,
+  MachineValidation,
+  MachineValidationSignoff,
   Hold,
   LabResult,
   LimitSet,
@@ -27,6 +29,7 @@ import type {
   Tables,
 } from "@/domain/types";
 import { RULES } from "@/agent/rules";
+import { STANDARD_TEMPLATE, relevantItemKeys } from "@/domain/machine-validation";
 
 export const DEMO_ORG_ID = "org-northfield";
 
@@ -67,6 +70,7 @@ export function buildSeed() {
       suppliers: true,
       receiving: true,
       equipment: true,
+      machine_validation: true,
       schedule: true,
       documents: true,
       reports: true,
@@ -148,6 +152,7 @@ export function buildSeed() {
     "Metal detector",
     "Check-weigher",
     "Data logger",
+    "Machine",
   ]);
   addList("sample_type", ["Finished product", "Raw material", "Environmental swab", "Process water"]);
   addList("activity_type", [
@@ -683,6 +688,137 @@ export function buildSeed() {
     next_due_on: dayOffset(nextOff as number),
     active: true,
   }));
+  equipment.push(
+    {
+      ...base("eq-8"),
+      code: "MA-01",
+      name: "Vacuum packer line 1",
+      kind: "Machine",
+      location: "Packing",
+      tolerance: null,
+      interval_months: 12,
+      last_calibrated_on: null,
+      next_due_on: null,
+      active: true,
+    },
+    {
+      ...base("eq-9"),
+      code: "MA-02",
+      name: "Slicer line 2",
+      kind: "Machine",
+      location: "Production",
+      tolerance: null,
+      interval_months: 12,
+      last_calibrated_on: null,
+      next_due_on: null,
+      active: true,
+    },
+  );
+
+  // Machine validation: one released replacement (class C) and one slicer in progress (class B).
+  const qKeys = STANDARD_TEMPLATE.questions.map((q) => q.key);
+  const yesAt = (i: number) =>
+    Object.fromEntries(qKeys.map((k, j) => [k, j < i ? false : j === i ? true : null]));
+  const allOk = (cls: "B" | "C") =>
+    Object.fromEntries(relevantItemKeys(STANDARD_TEMPLATE, cls).map((k) => [k, { status: "ok" as const }]));
+  const machineValidations: MachineValidation[] = [
+    {
+      ...base("mv-1"),
+      created_at: at(-40),
+      number: `${y}-MV-001`,
+      title: "Replacement vacuum packer line 1",
+      equipment_id: "eq-8",
+      template: structuredClone(STANDARD_TEMPLATE),
+      fields: {
+        project_no: "TD-2026-014",
+        started_on: dayOffset(-40),
+        requested_by: "Technical department",
+        department: "Packing",
+        supplier: "Multivac",
+        serial: "R 245 / 2026",
+        change_type: "Replacement",
+        product_status: "Sealed packaging",
+        reason: "The old packer reached the end of its service life.",
+        intended_use: "Vacuum packing of chilled soups in trays.",
+        cleaning_method: "Wet, daily",
+      },
+      decision: yesAt(4),
+      risk_class: "C",
+      checks: allOk("C"),
+      files: [],
+      status: "released",
+      go_live_on: dayOffset(-30),
+      qa_conclusion: "Same model as before, installation verified and first cleaning approved.",
+      release_conditions: null,
+      valid_for: "Line 1, all tray products",
+      decided_by: eva.full_name,
+      decided_at: at(-31),
+    },
+    {
+      ...base("mv-2"),
+      created_at: at(-6),
+      number: `${y}-MV-002`,
+      title: "New slicer line 2",
+      equipment_id: "eq-9",
+      template: structuredClone(STANDARD_TEMPLATE),
+      fields: {
+        project_no: "TD-2026-021",
+        started_on: dayOffset(-6),
+        requested_by: "Production",
+        department: "Production",
+        supplier: "Treif",
+        change_type: "New",
+        product_status: "Unpackaged product",
+        reason: "Extra slicing capacity for the new ready meal line.",
+        intended_use: "Slicing cooked chicken fillet.",
+        cleaning_method: "Wet, dismantling of the blade guard",
+      },
+      decision: yesAt(2),
+      risk_class: "B",
+      checks: {
+        ...Object.fromEntries(
+          relevantItemKeys(STANDARD_TEMPLATE, "B")
+            .filter((k) => k.startsWith("release.") || k.startsWith("food_contact."))
+            .map((k) => [k, { status: "ok" as const }]),
+        ),
+        "hygienic_design.covers": {
+          status: "nok",
+          evidence: "The drive belt above the product zone is open.",
+        },
+      },
+      files: [],
+      status: "open",
+      go_live_on: null,
+      qa_conclusion: null,
+      release_conditions: null,
+      valid_for: null,
+      decided_by: null,
+      decided_at: null,
+    },
+  ];
+  const signoff = (
+    n: number,
+    validation: string,
+    discipline: string,
+    who: Person,
+    off: number,
+  ): MachineValidationSignoff => ({
+    ...base(`mvs-${n}`),
+    validation_id: validation,
+    discipline,
+    person_id: who.id,
+    person_name: who.full_name,
+    note: null,
+    signed_at: at(off),
+  });
+  const machineValidationSignoffs: MachineValidationSignoff[] = [
+    signoff(1, "mv-1", "qa", eva, -31),
+    signoff(2, "mv-1", "technical", tom, -32),
+    signoff(3, "mv-1", "production", sara, -32),
+    signoff(4, "mv-1", "hygiene", daan, -32),
+    signoff(5, "mv-1", "hse", alex, -31),
+    signoff(6, "mv-2", "technical", tom, -1),
+  ];
 
   const complaint = (
     n: number,
@@ -902,6 +1038,18 @@ export function buildSeed() {
       "draft",
       false,
       -1,
+    ),
+    action(
+      8,
+      "Fit a closed cover over the slicer drive belt",
+      "machine_validations",
+      "mv-2",
+      `${y}-MV-002`,
+      sara.id,
+      10,
+      "open",
+      true,
+      -3,
     ),
   ];
 
@@ -1193,6 +1341,8 @@ export function buildSeed() {
     equipment,
     system_maintenance: [],
     qa_meetings: [],
+    machine_validations: machineValidations,
+    machine_validation_signoffs: machineValidationSignoffs,
     tasks,
     document_categories: documentCategories,
     documents,
@@ -1207,6 +1357,7 @@ export function buildSeed() {
     [`HLD-${y}`]: holds.length,
     [`LAB-${y}`]: labResults.length,
     [`GIN-${y}`]: deliveries.length,
+    [`MV-${y}`]: machineValidations.length,
   };
   void alex;
   return { ...data, __audit: [] as AuditEntry[], __counters: counters };

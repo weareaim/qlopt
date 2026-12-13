@@ -14,6 +14,7 @@ import type {
   Hold,
   LabResult,
   LimitSet,
+  MachineValidation,
   Measurement,
   Person,
   Proposal,
@@ -25,6 +26,7 @@ import { describeLimit, evaluateResults, parseLabValue } from "./lab";
 import { format, parseISO } from "date-fns";
 import { dateLocale, num, type Locale } from "@/lib/i18n";
 import { T, agentLocale, setAgentLocale } from "./locale";
+import { classOf, progressOf } from "@/domain/machine-validation";
 
 export { T, setAgentLocale };
 
@@ -37,6 +39,8 @@ export interface Snapshot {
   control_points: ControlPoint[];
   measurements: Measurement[];
   equipment: Equipment[];
+  /** Optional: older callers (tests, demo) may leave it out. */
+  machine_validations?: MachineValidation[];
   suppliers: Supplier[];
   deliveries: Delivery[];
   actions: Action[];
@@ -417,6 +421,47 @@ export const RULES: RuleDef[] = [
               closeOnAct: !overdue,
             },
           ];
+        }),
+  },
+  {
+    key: "machine_validation_open",
+    name: "Machine validation without decision",
+    description: "Signals machine validations that stay open without a release decision.",
+    area: "Equipment",
+    defaultAutonomy: "signal",
+    allowed: ["signal"],
+    defaultParams: { days: 30 },
+    paramLabels: { days: "Signal after this many days without a decision" },
+    run: (s, p) =>
+      (s.machine_validations ?? [])
+        .filter((v) => v.status === "open" && daysBetween(v.created_at.slice(0, 10), s.today) >= p.days)
+        .map((v) => {
+          const cls = classOf(v.template, v.decision);
+          const prog = progressOf(v.template, v.checks, cls);
+          const open = s.actions.filter(
+            (a) => a.source_type === "machine_validations" && a.source_id === v.id && a.status !== "closed",
+          ).length;
+          const days = daysBetween(v.created_at.slice(0, 10), s.today);
+          return {
+            fingerprint: `machine_validation_open:${v.id}`,
+            severity: "warning" as const,
+            title: T("{number} {title}: open for {days} days without a decision", {
+              number: v.number,
+              title: v.title,
+              days,
+            }),
+            detail: T(
+              "A machine in use without a release decision is not demonstrably safe. Finish the checks and sign-offs, or record that it is not released.",
+            ),
+            source_type: "machine_validations",
+            source_id: v.id,
+            source_label: v.number,
+            evidence: [
+              { label: T("Risk class"), value: cls ?? T("not determined") },
+              { label: T("Checks answered"), value: `${prog.answered}/${prog.total}` },
+              { label: T("Open actions"), value: String(open) },
+            ],
+          };
         }),
   },
   {

@@ -6,5 +6,6 @@ import { NL4 } from "./nl/part4";
 import { NL5 } from "./nl/part5";
 import { NL6 } from "./nl/part6";
 import { NL7 } from "./nl/part7";
+import { NL8 } from "./nl/part8";
 
-export const NL: Record<string, string> = { ...NL1, ...NL2, ...NL3, ...NL4, ...NL5, ...NL6, ...NL7 };
+export const NL: Record<string, string> = { ...NL1, ...NL2, ...NL3, ...NL4, ...NL5, ...NL6, ...NL7, ...NL8 };

@@ -14,6 +14,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { StatusPill, type Tone } from "@/components/ui/status";
 import { daysFromToday, formatDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { EquipmentValidations } from "@/modules/machine-validation/machine-validation";
 import { tr, trn } from "@/lib/i18n";
 import { Plus } from "lucide-react";
 import { useListOptions, useSuggestions } from "@/app/data";
@@ -49,6 +50,8 @@ function calibrationState(e: Equipment): { label: string; tone: Tone } {
   if (!e.active) return { label: tr("Out of use"), tone: "neutral" };
   if (isOverdue(e)) return { label: tr("Overdue"), tone: "bad" };
   if (isDueSoon(e)) return { label: tr("Due soon"), tone: "warn" };
+  // A machine without a calibration date is not "calibrated": it has no calibration at all.
+  if (!e.next_due_on) return { label: tr("In use"), tone: "neutral" };
   return { label: tr("Calibrated"), tone: "good" };
 }
 
@@ -169,42 +172,45 @@ export function EquipmentDetailPage({ id }: { id: string }) {
       />
       <DetailLayout
         main={
-          <Section>
-            <Facts
-              items={[
-                { label: tr("Kind"), value: tr(e.kind) },
-                { label: tr("Location"), value: e.location ?? "-" },
-                { label: tr("Tolerance"), value: e.tolerance ?? "-" },
-                {
-                  label: tr("Calibration interval"),
-                  value: trn(e.interval_months, "Every month", "Every {n} months"),
-                },
-                { label: tr("Last calibrated"), value: formatDate(e.last_calibrated_on) },
-                {
-                  label: tr("Next due"),
-                  value: e.next_due_on ? (
-                    <span className={isOverdue(e) ? "text-bad" : undefined}>
-                      {formatDate(e.next_due_on)} ({calibrationLabel(e).toLowerCase()})
-                    </span>
-                  ) : (
-                    "-"
-                  ),
-                },
-                ...(extra.last_calibration_passed !== undefined
-                  ? [
-                      {
-                        label: tr("Last result"),
-                        value: extra.last_calibration_passed ? tr("Passed") : tr("Failed"),
-                      },
-                    ]
-                  : []),
-                ...(extra.last_certificate_ref
-                  ? [{ label: tr("Certificate"), value: extra.last_certificate_ref }]
-                  : []),
-                { label: tr("In use"), value: e.active ? tr("Yes") : tr("No") },
-              ]}
-            />
-          </Section>
+          <>
+            <Section>
+              <Facts
+                items={[
+                  { label: tr("Kind"), value: tr(e.kind) },
+                  { label: tr("Location"), value: e.location ?? "-" },
+                  { label: tr("Tolerance"), value: e.tolerance ?? "-" },
+                  {
+                    label: tr("Calibration interval"),
+                    value: trn(e.interval_months, "Every month", "Every {n} months"),
+                  },
+                  { label: tr("Last calibrated"), value: formatDate(e.last_calibrated_on) },
+                  {
+                    label: tr("Next due"),
+                    value: e.next_due_on ? (
+                      <span className={isOverdue(e) ? "text-bad" : undefined}>
+                        {formatDate(e.next_due_on)} ({calibrationLabel(e).toLowerCase()})
+                      </span>
+                    ) : (
+                      "-"
+                    ),
+                  },
+                  ...(extra.last_calibration_passed !== undefined
+                    ? [
+                        {
+                          label: tr("Last result"),
+                          value: extra.last_calibration_passed ? tr("Passed") : tr("Failed"),
+                        },
+                      ]
+                    : []),
+                  ...(extra.last_certificate_ref
+                    ? [{ label: tr("Certificate"), value: extra.last_certificate_ref }]
+                    : []),
+                  { label: tr("In use"), value: e.active ? tr("Yes") : tr("No") },
+                ]}
+              />
+            </Section>
+            {e.kind === "Machine" ? <EquipmentValidations equipmentId={e.id} /> : null}
+          </>
         }
         side={
           <>

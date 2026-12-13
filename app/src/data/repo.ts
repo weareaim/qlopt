@@ -62,6 +62,7 @@ export const NUMBER_PREFIX: Partial<Record<TableName, string>> = {
   deliveries: "GIN",
   system_maintenance: "SO",
   qa_meetings: "QAMT",
+  machine_validations: "MV",
 };
 
 export function sortRows<T>(rows: T[], column?: string, ascending = true): T[] {

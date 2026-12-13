@@ -23,6 +23,7 @@ export async function loadSnapshot(repo: Repo, today = localDate()): Promise<Sna
     document_versions,
     tasks,
     people,
+    machine_validations,
     organizations,
   ] = await Promise.all([
     repo.list("lab_results"),
@@ -39,6 +40,7 @@ export async function loadSnapshot(repo: Repo, today = localDate()): Promise<Sna
     repo.list("document_versions"),
     repo.list("tasks"),
     repo.list("people"),
+    repo.list("machine_validations"),
     repo.list("organizations"),
   ]);
   const language = organizations[0]?.language;
@@ -59,6 +61,7 @@ export async function loadSnapshot(repo: Repo, today = localDate()): Promise<Sna
     document_versions,
     tasks,
     people,
+    machine_validations,
   };
 }
 

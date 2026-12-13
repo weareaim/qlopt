@@ -69,6 +69,45 @@ update public.document_versions set status='in_review', submitted_by='Eva Lindqv
 select public._expect_fail('submitter cannot approve', $$update public.document_versions set status='approved' where version='2'$$);
 insert into public._results select 'editor recorded as author', 'Tom Becker' = any(authors), array_to_string(authors, ',') from public.document_versions where version='2';
 
+-- Machine validation: class from the answers, release only when complete, sign-offs in your own name
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.equipment (organization_id, code, name, kind) values (:'org','MACH-01','Slicer line 2','Machine');
+insert into public.machine_validations (organization_id, title, equipment_id, template, decision)
+  select :'org', 'New slicer', id,
+  '{"questions":[{"key":"ccp","class":"A"},{"key":"contact","class":"B"},{"key":"same","class":"C"}],
+    "groups":[{"key":"release","items":[{"key":"release.id"}]},{"key":"food","classes":["A","B"],"items":[{"key":"food.fcm"}]}],
+    "signoffs":[{"key":"qa"},{"key":"board","classes":["A"]}]}',
+  '{"ccp":false,"contact":true}'
+  from public.equipment where code='MACH-01';
+insert into public._results select 'machine validation numbering year first', number = extract(year from now())::int || '-MV-001', number from public.machine_validations;
+insert into public._results select 'risk class follows the first yes', risk_class = 'B', coalesce(risk_class,'null') from public.machine_validations;
+update public.machine_validations set risk_class = 'C';
+insert into public._results select 'risk class cannot be set by hand', risk_class = 'B', coalesce(risk_class,'null') from public.machine_validations;
+select public._expect_fail('release needs the QA conclusion', $$update public.machine_validations set status='released'$$);
+select public._expect_fail('release needs every required check', $$update public.machine_validations set status='released', qa_conclusion='Fine'$$);
+update public.machine_validations set checks = '{"release.id":{"status":"ok"},"food.fcm":{"status":"nok"}}';
+select public._expect_fail('release needs the required sign-offs', $$update public.machine_validations set status='released', qa_conclusion='Fine'$$);
+
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+select public._expect_ok('production can sign a discipline', $$insert into public.machine_validation_signoffs (organization_id, validation_id, discipline, person_name) select organization_id, id, 'qa', 'Someone Else' from public.machine_validations$$);
+insert into public._results select 'sign-off is in the name of who is signed in', person_name = 'Sara Moreau', person_name from public.machine_validation_signoffs;
+select public._expect_fail('unknown discipline cannot be signed', $$insert into public.machine_validation_signoffs (organization_id, validation_id, discipline) select organization_id, id, 'nope' from public.machine_validations$$);
+select public._expect_fail('production cannot release a machine', $$update public.machine_validations set status='conditional', qa_conclusion='x', release_conditions='y'$$);
+
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+select public._expect_fail('only the signer withdraws a sign-off', $$delete from public.machine_validation_signoffs$$);
+insert into public._results select 'sign-off still there', count(*) = 1, count(*)::text from public.machine_validation_signoffs;
+select public._expect_fail('a NOK blocks a plain release', $$update public.machine_validations set status='released', qa_conclusion='Fine'$$);
+update public.machine_validations set checks = '{"release.id":{"status":"ok"},"food.fcm":{"status":"ok"}}';
+insert into public.actions (organization_id, title, source_type, source_id) select organization_id, 'Fit guard', 'machine_validations', id from public.machine_validations;
+select public._expect_fail('an open action blocks a plain release', $$update public.machine_validations set status='released', qa_conclusion='Fine'$$);
+select public._expect_fail('release under conditions needs the conditions', $$update public.machine_validations set status='conditional', qa_conclusion='Fine'$$);
+select public._expect_ok('release under conditions', $$update public.machine_validations set status='conditional', qa_conclusion='Fine', release_conditions='Guard fitted before week 3'$$);
+insert into public._results select 'release decided by the database', decided_by = 'Eva Lindqvist' and decided_at is not null, coalesce(decided_by,'null') from public.machine_validations;
+select public._expect_fail('a decided validation is closed', $$update public.machine_validations set title='Changed'$$);
+select public._expect_fail('no sign-offs after the decision', $$insert into public.machine_validation_signoffs (organization_id, validation_id, discipline) select organization_id, id, 'board' from public.machine_validations$$);
+select public._expect_fail('a decided validation cannot be deleted', $$delete from public.machine_validations$$);
+
 -- Another organisation sees nothing of Northfield
 select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333', false);
 select set_config('app.system','on', false);

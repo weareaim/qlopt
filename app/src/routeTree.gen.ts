@@ -19,6 +19,7 @@ import { Route as GoodsInRouteImport } from './routes/goods-in'
 import { Route as HaccpRouteImport } from './routes/haccp'
 import { Route as HoldsRouteImport } from './routes/holds'
 import { Route as LabRouteImport } from './routes/lab'
+import { Route as MachineValidationRouteImport } from './routes/machine-validation'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as QaMeetingsRouteImport } from './routes/qa-meetings'
@@ -37,6 +38,7 @@ import { Route as GoodsInIdRouteImport } from './routes/goods-in_.$id'
 import { Route as HaccpIdRouteImport } from './routes/haccp_.$id'
 import { Route as HoldsIdRouteImport } from './routes/holds_.$id'
 import { Route as LabIdRouteImport } from './routes/lab_.$id'
+import { Route as MachineValidationIdRouteImport } from './routes/machine-validation_.$id'
 import { Route as MaintenanceIdRouteImport } from './routes/maintenance_.$id'
 import { Route as QaMeetingsIdRouteImport } from './routes/qa-meetings_.$id'
 import { Route as SuppliersIdRouteImport } from './routes/suppliers_.$id'
@@ -92,6 +94,11 @@ const HoldsRoute = HoldsRouteImport.update({
 const LabRoute = LabRouteImport.update({
   id: '/lab',
   path: '/lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MachineValidationRoute = MachineValidationRouteImport.update({
+  id: '/machine-validation',
+  path: '/machine-validation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MaintenanceRoute = MaintenanceRouteImport.update({
@@ -184,6 +191,11 @@ const LabIdRoute = LabIdRouteImport.update({
   path: '/lab/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MachineValidationIdRoute = MachineValidationIdRouteImport.update({
+  id: '/machine-validation_/$id',
+  path: '/machine-validation/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MaintenanceIdRoute = MaintenanceIdRouteImport.update({
   id: '/maintenance_/$id',
   path: '/maintenance/$id',
@@ -226,6 +238,7 @@ export interface FileRoutesByFullPath {
   '/haccp': typeof HaccpRoute
   '/holds': typeof HoldsRoute
   '/lab': typeof LabRoute
+  '/machine-validation': typeof MachineValidationRoute
   '/maintenance': typeof MaintenanceRoute
   '/more': typeof MoreRoute
   '/qa-meetings': typeof QaMeetingsRoute
@@ -244,6 +257,7 @@ export interface FileRoutesByFullPath {
   '/haccp/$id': typeof HaccpIdRoute
   '/holds/$id': typeof HoldsIdRoute
   '/lab/$id': typeof LabIdRoute
+  '/machine-validation/$id': typeof MachineValidationIdRoute
   '/maintenance/$id': typeof MaintenanceIdRoute
   '/qa-meetings/$id': typeof QaMeetingsIdRoute
   '/suppliers/$id': typeof SuppliersIdRoute
@@ -262,6 +276,7 @@ export interface FileRoutesByTo {
   '/haccp': typeof HaccpRoute
   '/holds': typeof HoldsRoute
   '/lab': typeof LabRoute
+  '/machine-validation': typeof MachineValidationRoute
   '/maintenance': typeof MaintenanceRoute
   '/more': typeof MoreRoute
   '/qa-meetings': typeof QaMeetingsRoute
@@ -280,6 +295,7 @@ export interface FileRoutesByTo {
   '/haccp/$id': typeof HaccpIdRoute
   '/holds/$id': typeof HoldsIdRoute
   '/lab/$id': typeof LabIdRoute
+  '/machine-validation/$id': typeof MachineValidationIdRoute
   '/maintenance/$id': typeof MaintenanceIdRoute
   '/qa-meetings/$id': typeof QaMeetingsIdRoute
   '/suppliers/$id': typeof SuppliersIdRoute
@@ -299,6 +315,7 @@ export interface FileRoutesById {
   '/haccp': typeof HaccpRoute
   '/holds': typeof HoldsRoute
   '/lab': typeof LabRoute
+  '/machine-validation': typeof MachineValidationRoute
   '/maintenance': typeof MaintenanceRoute
   '/more': typeof MoreRoute
   '/qa-meetings': typeof QaMeetingsRoute
@@ -317,6 +334,7 @@ export interface FileRoutesById {
   '/haccp_/$id': typeof HaccpIdRoute
   '/holds_/$id': typeof HoldsIdRoute
   '/lab_/$id': typeof LabIdRoute
+  '/machine-validation_/$id': typeof MachineValidationIdRoute
   '/maintenance_/$id': typeof MaintenanceIdRoute
   '/qa-meetings_/$id': typeof QaMeetingsIdRoute
   '/suppliers_/$id': typeof SuppliersIdRoute
@@ -337,6 +355,7 @@ export interface FileRouteTypes {
     | '/haccp'
     | '/holds'
     | '/lab'
+    | '/machine-validation'
     | '/maintenance'
     | '/more'
     | '/qa-meetings'
@@ -355,6 +374,7 @@ export interface FileRouteTypes {
     | '/haccp/$id'
     | '/holds/$id'
     | '/lab/$id'
+    | '/machine-validation/$id'
     | '/maintenance/$id'
     | '/qa-meetings/$id'
     | '/suppliers/$id'
@@ -373,6 +393,7 @@ export interface FileRouteTypes {
     | '/haccp'
     | '/holds'
     | '/lab'
+    | '/machine-validation'
     | '/maintenance'
     | '/more'
     | '/qa-meetings'
@@ -391,6 +412,7 @@ export interface FileRouteTypes {
     | '/haccp/$id'
     | '/holds/$id'
     | '/lab/$id'
+    | '/machine-validation/$id'
     | '/maintenance/$id'
     | '/qa-meetings/$id'
     | '/suppliers/$id'
@@ -409,6 +431,7 @@ export interface FileRouteTypes {
     | '/haccp'
     | '/holds'
     | '/lab'
+    | '/machine-validation'
     | '/maintenance'
     | '/more'
     | '/qa-meetings'
@@ -427,6 +450,7 @@ export interface FileRouteTypes {
     | '/haccp_/$id'
     | '/holds_/$id'
     | '/lab_/$id'
+    | '/machine-validation_/$id'
     | '/maintenance_/$id'
     | '/qa-meetings_/$id'
     | '/suppliers_/$id'
@@ -446,6 +470,7 @@ export interface RootRouteChildren {
   HaccpRoute: typeof HaccpRoute
   HoldsRoute: typeof HoldsRoute
   LabRoute: typeof LabRoute
+  MachineValidationRoute: typeof MachineValidationRoute
   MaintenanceRoute: typeof MaintenanceRoute
   MoreRoute: typeof MoreRoute
   QaMeetingsRoute: typeof QaMeetingsRoute
@@ -464,6 +489,7 @@ export interface RootRouteChildren {
   HaccpIdRoute: typeof HaccpIdRoute
   HoldsIdRoute: typeof HoldsIdRoute
   LabIdRoute: typeof LabIdRoute
+  MachineValidationIdRoute: typeof MachineValidationIdRoute
   MaintenanceIdRoute: typeof MaintenanceIdRoute
   QaMeetingsIdRoute: typeof QaMeetingsIdRoute
   SuppliersIdRoute: typeof SuppliersIdRoute
@@ -542,6 +568,13 @@ declare module '@tanstack/react-router' {
       path: '/lab'
       fullPath: '/lab'
       preLoaderRoute: typeof LabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/machine-validation': {
+      id: '/machine-validation'
+      path: '/machine-validation'
+      fullPath: '/machine-validation'
+      preLoaderRoute: typeof MachineValidationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/maintenance': {
@@ -670,6 +703,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/machine-validation_/$id': {
+      id: '/machine-validation_/$id'
+      path: '/machine-validation/$id'
+      fullPath: '/machine-validation/$id'
+      preLoaderRoute: typeof MachineValidationIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/maintenance_/$id': {
       id: '/maintenance_/$id'
       path: '/maintenance/$id'
@@ -726,6 +766,7 @@ const rootRouteChildren: RootRouteChildren = {
   HaccpRoute: HaccpRoute,
   HoldsRoute: HoldsRoute,
   LabRoute: LabRoute,
+  MachineValidationRoute: MachineValidationRoute,
   MaintenanceRoute: MaintenanceRoute,
   MoreRoute: MoreRoute,
   QaMeetingsRoute: QaMeetingsRoute,
@@ -744,6 +785,7 @@ const rootRouteChildren: RootRouteChildren = {
   HaccpIdRoute: HaccpIdRoute,
   HoldsIdRoute: HoldsIdRoute,
   LabIdRoute: LabIdRoute,
+  MachineValidationIdRoute: MachineValidationIdRoute,
   MaintenanceIdRoute: MaintenanceIdRoute,
   QaMeetingsIdRoute: QaMeetingsIdRoute,
   SuppliersIdRoute: SuppliersIdRoute,

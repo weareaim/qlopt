@@ -1,3 +1,16 @@
+**Werklog – Claude voor Michiel Droog – 13-12-2026**
+
+- Wat gedaan:
+  - Machinevalidatie overgenomen uit de app van Jan (Registraties → Machinevalidatie): beslisboom klasse A/B/C, checklists per klasse, OK/NOK/NVT met bewijs en bijlagen, acties, aftekeningen per discipline, vrijgave, PDF.
+  - Database bewaakt vrijgave en aftekeningen (0012_machine_validation.sql), nieuw recht "Machines vrijgeven voor productie", agentregel voor dossiers zonder besluit.
+  - Bouwplan voor het overnemen van Jan's leveranciersbeheer (docs/plan).
+- Openstaand:
+  - Op staging ingelogd testen; daarna PR staging → main.
+  - Fase 2: gevarenanalyse grondstoffen in HACCP.
+- Credits totaal: onbekend
+
+---
+
 **Werklog – Maarten Visser – 19-11-2026 17:15**
 
 - Wat gedaan:

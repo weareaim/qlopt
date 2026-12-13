@@ -31,6 +31,7 @@ export type ModuleKey =
   | "suppliers"
   | "receiving"
   | "equipment"
+  | "machine_validation"
   | "schedule"
   | "documents"
   | "reports"
@@ -50,6 +51,7 @@ export type Permission =
   | "holds.decide"
   | "lab.evaluate"
   | "suppliers.approve"
+  | "equipment.release"
   | "documents.edit"
   | "documents.approve"
   | "haccp.manage"
@@ -401,6 +403,81 @@ export interface QaMeeting extends BaseRow {
   archived_by: string | null;
 }
 
+// Machine validation (release dossier for a new, replaced, changed or moved machine)
+export type MvClass = "A" | "B" | "C";
+export type MvStatus = "open" | "released" | "conditional" | "rejected";
+export type MvCheckStatus = "ok" | "nok" | "na";
+
+export interface MvFile {
+  path: string;
+  name: string;
+  size: number;
+  mime: string | null;
+}
+
+export interface MvCheck {
+  status?: MvCheckStatus;
+  evidence?: string;
+  files?: MvFile[];
+}
+
+export interface MvTemplateField {
+  key: string;
+  label: string;
+  group: string;
+  type: "text" | "date" | "textarea" | "select" | "department";
+  options?: string[];
+  placeholder?: string;
+}
+
+/** The checklist as copied into a dossier. Texts are English source texts, shown through tr(). Keys never change. */
+export interface MvTemplate {
+  version: string;
+  fields: MvTemplateField[];
+  questions: { key: string; text: string; class: MvClass }[];
+  groups: {
+    key: string;
+    title: string;
+    notice?: string;
+    /** No list: the group applies to every class. */
+    classes?: MvClass[];
+    items: { key: string; text: string }[];
+  }[];
+  classes: Record<MvClass, { label: string; note: string; why: string; cleaning: string }>;
+  signoffs: { key: string; label: string; classes?: MvClass[] }[];
+}
+
+export interface MachineValidation extends BaseRow {
+  number: string;
+  title: string;
+  equipment_id: ID | null;
+  template: MvTemplate;
+  fields: Record<string, string>;
+  /** Question key to answer; null or missing is not answered yet. */
+  decision: Record<string, boolean | null>;
+  /** Set by the database from the decision. */
+  risk_class: MvClass | null;
+  checks: Record<string, MvCheck>;
+  /** General attachments of the dossier: quotation, manual, CE declaration. */
+  files: MvFile[];
+  status: MvStatus;
+  go_live_on: ISODate | null;
+  qa_conclusion: string | null;
+  release_conditions: string | null;
+  valid_for: string | null;
+  decided_by: string | null;
+  decided_at: ISODateTime | null;
+}
+
+export interface MachineValidationSignoff extends BaseRow {
+  validation_id: ID;
+  discipline: string;
+  person_id: ID | null;
+  person_name: string;
+  note: string | null;
+  signed_at: ISODateTime;
+}
+
 export interface Tables {
   organizations: Organization;
   roles: Role;
@@ -418,6 +495,8 @@ export interface Tables {
   equipment: Equipment;
   system_maintenance: SystemMaintenance;
   qa_meetings: QaMeeting;
+  machine_validations: MachineValidation;
+  machine_validation_signoffs: MachineValidationSignoff;
   tasks: Task;
   document_categories: DocumentCategory;
   documents: DocumentRow;

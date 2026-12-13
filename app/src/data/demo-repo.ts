@@ -76,7 +76,8 @@ export class DemoRepo implements Repo {
     const n = (this.store.__counters[key] ?? 0) + 1;
     this.store.__counters[key] = n;
     // System maintenance numbers put the year first: 2026-SO-001.
-    if (table === "system_maintenance" || table === "qa_meetings") return `${year}-${prefix}-${String(n).padStart(3, "0")}`;
+    if (table === "system_maintenance" || table === "qa_meetings" || table === "machine_validations")
+      return `${year}-${prefix}-${String(n).padStart(3, "0")}`;
     return `${prefix}-${year}-${String(n).padStart(3, "0")}`;
   }
 

@@ -11,6 +11,7 @@ import { buildSeed } from "@/data/seed";
 import { APP_TAGLINE } from "@/app/brand";
 import { ACCOUNT_MESSAGES } from "@/app/accounts";
 import { DEFAULT_CATEGORIES } from "@/domain/document-categories";
+import { templateTexts } from "@/domain/machine-validation";
 
 const SRC = path.resolve(__dirname, "../..");
 
@@ -79,6 +80,7 @@ function dynamicKeys(): Set<string> {
     ...DEFAULT_CATEGORIES.flatMap((c) => [c.name, c.description]),
     ...Object.values(AUTONOMY_LABELS).flatMap((a) => [a.name, a.text]),
     ...Object.values(PERMISSION_LABELS),
+    ...templateTexts(),
     ...DEFAULT_ROLES.map((r) => r.name),
     ...seed.list_items.map((i) => i.label),
     ...[...sqlLists].map((m) => m[1]),

@@ -63,6 +63,8 @@ const IMPORT_ORDER = [
   "agent_runs",
   "system_maintenance",
   "qa_meetings",
+  "machine_validations",
+  "machine_validation_signoffs",
   "counters",
   "audit_log",
 ];

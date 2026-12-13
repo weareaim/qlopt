@@ -56,6 +56,12 @@ const SOURCE_OPTIONS = [
     },
   },
   {
+    value: "machine_validations",
+    get label() {
+      return tr("Machine validation");
+    },
+  },
+  {
     value: "qa_meetings",
     get label() {
       return tr("QA/MT meeting");

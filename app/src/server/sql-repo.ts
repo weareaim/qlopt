@@ -23,6 +23,8 @@ export const TABLES: readonly TableName[] = [
   "equipment",
   "system_maintenance",
   "qa_meetings",
+  "machine_validations",
+  "machine_validation_signoffs",
   "tasks",
   "document_categories",
   "documents",
