@@ -148,3 +148,138 @@ export async function readDocument(args: {
     values: matches ? cleanValues(input.fields, args.fields, args.profile) : {},
   };
 }
+
+/** One line of a hazard analysis as the AI reads it from a PDF, Word file or photo. */
+export interface HazardLine {
+  group_code: string | null;
+  group: string;
+  hazard: string;
+  category: string | null;
+  likelihood: number | null;
+  severity: number | null;
+  risk: string | null;
+  notes: string | null;
+}
+
+/**
+ * Reads the table of a hazard analysis of raw materials (G&R): every product group with each hazard.
+ * Used when the analysis is not an Excel file. The result is a proposal; QA confirms it before anything is saved.
+ */
+export async function readHazardTable(args: {
+  name: string;
+  mime: string | null;
+  data: Buffer;
+}): Promise<{ documentType: string; matches: boolean; reason: string; lines: HazardLine[] }> {
+  const key = aiKey();
+  if (!key) throw new ExtractError("Reading documents with AI is not set up on this server.", 503);
+  const doc = await documentBlock(args.name, args.mime, args.data);
+  const nullable = (type: string) => ({ type: [type, "null"] });
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: AI_MODEL,
+      max_tokens: 16000,
+      tools: [
+        {
+          name: "report_hazard_analysis",
+          description: "Report every product group and hazard of the hazard analysis, one line per hazard.",
+          input_schema: {
+            type: "object",
+            properties: {
+              document_type: { type: "string" },
+              matches: {
+                type: "boolean",
+                description:
+                  "True when the document is a hazard (and risk) analysis of raw materials or ingredients.",
+              },
+              reason: { type: "string" },
+              lines: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    group_code: nullable("string"),
+                    group: { type: "string", description: "Product group or raw material, as written." },
+                    hazard: { type: "string", description: "The hazard, as written." },
+                    category: {
+                      ...nullable("string"),
+                      description: "Kind as written: microbiological, chemical, physical or allergen.",
+                    },
+                    likelihood: {
+                      ...nullable("integer"),
+                      description: "Likelihood score, only when the document gives it.",
+                    },
+                    severity: {
+                      ...nullable("integer"),
+                      description: "Severity score, only when the document gives it.",
+                    },
+                    risk: {
+                      ...nullable("string"),
+                      description: "Risk class or score as written, e.g. 'Hoog' or '6'.",
+                    },
+                    notes: { ...nullable("string"), description: "Justification or source, short." },
+                  },
+                  required: ["group", "hazard"],
+                },
+              },
+            },
+            required: ["document_type", "matches", "reason", "lines"],
+          },
+        },
+      ],
+      tool_choice: { type: "tool", name: "report_hazard_analysis" },
+      messages: [
+        {
+          role: "user",
+          content: [
+            doc,
+            {
+              type: "text",
+              text:
+                "This document should be a hazard analysis of raw materials for a food business (in Dutch often 'gevaren- en risicoanalyse grondstoffen', G&R). " +
+                "Copy every product group and every hazard in it, one line per hazard, in the original language and wording. " +
+                "Do not add hazards that are not in the document and do not judge them yourself. Leave a value empty when the document does not give it. " +
+                "When a product group heads several hazards, repeat it on each line.",
+            },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    console.error("[extract] hazard table", res.status, detail.slice(0, 500));
+    throw new ExtractError(
+      res.status === 429 || res.status === 529
+        ? "The AI service is busy. Try again in a minute."
+        : "The document could not be read. Try again.",
+      502,
+    );
+  }
+  const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
+  const input = body.content?.find((c) => c.type === "tool_use")?.input;
+  if (!input) throw new ExtractError("The document could not be read. Try again.", 502);
+  const str = (v: unknown, max: number) =>
+    typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+  const int = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 10 ? v : null);
+  const lines = (Array.isArray(input.lines) ? input.lines : [])
+    .slice(0, 2000)
+    .map((l: Record<string, unknown>) => ({
+      group_code: str(l.group_code, 40),
+      group: str(l.group, 200) ?? "",
+      hazard: str(l.hazard, 200) ?? "",
+      category: str(l.category, 60),
+      likelihood: int(l.likelihood),
+      severity: int(l.severity),
+      risk: str(l.risk, 100),
+      notes: str(l.notes, 2000),
+    }))
+    .filter((l) => l.group && l.hazard);
+  return {
+    documentType: String(input.document_type ?? "").slice(0, 120),
+    matches: input.matches === true,
+    reason: String(input.reason ?? "").slice(0, 400),
+    lines: input.matches === true ? lines : [],
+  };
+}

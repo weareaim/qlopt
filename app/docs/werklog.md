@@ -1,6 +1,8 @@
 **Werklog – Claude voor Michiel Droog – 13-12-2026**
 
 - Wat gedaan:
+  - Gevarenanalyse grondstoffen in HACCP: productgroepen, gevaren, systematiek per organisatie met risicomatrix, inlezen van de G&R (Excel direct, PDF/Word met AI) met voorstel, archiveren.
+  - Wachtwoord wijzigen vraagt huidig wachtwoord en herhaling; wachtwoord vergeten met resetlink (branch van 11 december) gemerged.
   - Machinevalidatie overgenomen uit de app van Jan (Registraties → Machinevalidatie): beslisboom klasse A/B/C, checklists per klasse, OK/NOK/NVT met bewijs en bijlagen, acties, aftekeningen per discipline, vrijgave, PDF.
   - Database bewaakt vrijgave en aftekeningen (0012_machine_validation.sql), nieuw recht "Machines vrijgeven voor productie", agentregel voor dossiers zonder besluit.
   - Bouwplan voor het overnemen van Jan's leveranciersbeheer (docs/plan).

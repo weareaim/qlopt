@@ -12,6 +12,7 @@ import { APP_TAGLINE } from "@/app/brand";
 import { ACCOUNT_MESSAGES } from "@/app/accounts";
 import { DEFAULT_CATEGORIES } from "@/domain/document-categories";
 import { templateTexts } from "@/domain/machine-validation";
+import { DEFAULT_METHOD, methodProblem } from "@/domain/hazards";
 
 const SRC = path.resolve(__dirname, "../..");
 
@@ -81,6 +82,13 @@ function dynamicKeys(): Set<string> {
     ...Object.values(AUTONOMY_LABELS).flatMap((a) => [a.name, a.text]),
     ...Object.values(PERMISSION_LABELS),
     ...templateTexts(),
+    // Reasons a hazard method is refused, shown through tr().
+    ...[
+      { ...DEFAULT_METHOD, scale: 1 },
+      { ...DEFAULT_METHOD, medium_from: 0 },
+      { ...DEFAULT_METHOD, high_from: 2 },
+      { ...DEFAULT_METHOD, high_from: 10 },
+    ].map((m) => methodProblem(m)!),
     ...DEFAULT_ROLES.map((r) => r.name),
     ...seed.list_items.map((i) => i.label),
     ...[...sqlLists].map((m) => m[1]),

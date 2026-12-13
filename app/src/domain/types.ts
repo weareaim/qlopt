@@ -478,6 +478,56 @@ export interface MachineValidationSignoff extends BaseRow {
   signed_at: ISODateTime;
 }
 
+// Hazard analysis of raw materials (risk register per product group, NVWA Informatieblad 64)
+export type HazardCategory = "microbiological" | "chemical" | "physical" | "allergen";
+export type RiskLevel = "low" | "medium" | "high";
+export type HazardControl = "supplier" | "own_process" | "both";
+
+export interface HazardMethod extends BaseRow {
+  scale: number;
+  medium_from: number;
+  high_from: number;
+  secure_levels: RiskLevel[];
+}
+
+export interface ProductGroup extends BaseRow {
+  code: string;
+  name: string;
+  description: string | null;
+  external_ref: string | null;
+  archived_at: ISODateTime | null;
+  archived_by: string | null;
+}
+
+export interface Hazard extends BaseRow {
+  product_group_id: ID;
+  name: string;
+  category: HazardCategory;
+  likelihood: number | null;
+  severity: number | null;
+  /** Set by the database from likelihood x severity, unless risk_source is outcome or manual. */
+  risk_level: RiskLevel | null;
+  risk_source: "score" | "outcome" | "manual" | null;
+  /** "2 x 3 = 6", the class from the source ("Hoog"), or the reason for a hand-set outcome. */
+  risk_raw: string | null;
+  /** To be secured through the supplier: follows from the outcome and the method. */
+  relevant: boolean;
+  control: HazardControl;
+  rationale: string | null;
+  source: "manual" | "import";
+  external_ref: string | null;
+  archived_at: ISODateTime | null;
+  archived_by: string | null;
+}
+
+export interface HazardImport extends BaseRow {
+  version: number;
+  file_path: string | null;
+  file_name: string;
+  summary: Record<string, number>;
+  imported_by: string | null;
+}
+
 export interface Tables {
   organizations: Organization;
   roles: Role;
@@ -497,6 +547,10 @@ export interface Tables {
   qa_meetings: QaMeeting;
   machine_validations: MachineValidation;
   machine_validation_signoffs: MachineValidationSignoff;
+  hazard_methods: HazardMethod;
+  product_groups: ProductGroup;
+  hazards: Hazard;
+  hazard_imports: HazardImport;
   tasks: Task;
   document_categories: DocumentCategory;
   documents: DocumentRow;

@@ -15,6 +15,9 @@ import type {
   Equipment,
   MachineValidation,
   MachineValidationSignoff,
+  Hazard,
+  HazardMethod,
+  ProductGroup,
   Hold,
   LabResult,
   LimitSet,
@@ -30,6 +33,7 @@ import type {
 } from "@/domain/types";
 import { RULES } from "@/agent/rules";
 import { STANDARD_TEMPLATE, relevantItemKeys } from "@/domain/machine-validation";
+import { DEFAULT_METHOD, withOutcome } from "@/domain/hazards";
 
 export const DEMO_ORG_ID = "org-northfield";
 
@@ -811,6 +815,74 @@ export function buildSeed() {
     note: null,
     signed_at: at(off),
   });
+  // Hazard analysis of raw materials: four product groups of a soup maker, default method (3 x 3).
+  const hazardMethods: HazardMethod[] = [{ ...base("hm-1"), ...DEFAULT_METHOD }];
+  const productGroups: ProductGroup[] = [
+    ["pg-1", "GROENTE", "Vegetables (tomatoes, onions, leeks)"],
+    ["pg-2", "ZUIVEL", "Dairy (cream, butter)"],
+    ["pg-3", "KRUID", "Dried herbs and spices"],
+    ["pg-4", "PLUIM", "Poultry meat (cooked chicken)"],
+  ].map(([id, code, name]) => ({
+    ...base(id),
+    code,
+    name,
+    description: null,
+    external_ref: null,
+    archived_at: null,
+    archived_by: null,
+  }));
+  let hz = 0;
+  const hazardRow = (
+    group: string,
+    name: string,
+    category: Hazard["category"],
+    likelihood: number,
+    severity: number,
+    rationale: string | null,
+    control: Hazard["control"] = "supplier",
+  ): Hazard =>
+    withOutcome(
+      {
+        ...base(`hz-${++hz}`),
+        product_group_id: group,
+        name,
+        category,
+        likelihood,
+        severity,
+        risk_level: null,
+        risk_source: null,
+        risk_raw: null,
+        relevant: true,
+        control,
+        rationale,
+        source: "manual" as const,
+        external_ref: null,
+        archived_at: null,
+        archived_by: null,
+      },
+      DEFAULT_METHOD,
+    );
+  const hazards: Hazard[] = [
+    hazardRow("pg-1", "Pesticide residues", "chemical", 2, 2, "Reg. (EC) 396/2005; RASFF notifications"),
+    hazardRow(
+      "pg-1",
+      "Listeria monocytogenes",
+      "microbiological",
+      1,
+      3,
+      "Washed and cooked in our own process",
+      "both",
+    ),
+    hazardRow("pg-1", "Stones and soil", "physical", 2, 1, "Removed by washing", "own_process"),
+    hazardRow("pg-2", "Listeria monocytogenes", "microbiological", 2, 3, "Reg. (EC) 2073/2005"),
+    hazardRow("pg-2", "Milk (allergen)", "allergen", 3, 2, "Allergen in the product itself; labelling"),
+    hazardRow("pg-3", "Salmonella", "microbiological", 2, 3, "RASFF notifications on herbs and spices"),
+    hazardRow("pg-3", "Aflatoxin B1", "chemical", 2, 3, "Reg. (EU) 2023/915"),
+    hazardRow("pg-3", "Adulteration (dyes)", "chemical", 1, 3, "Food fraud history (EU Food Fraud Network)"),
+    hazardRow("pg-4", "Salmonella", "microbiological", 2, 3, "Reg. (EC) 2073/2005"),
+    hazardRow("pg-4", "Bone fragments", "physical", 2, 2, "Customer complaints in the sector"),
+  ];
+
   const machineValidationSignoffs: MachineValidationSignoff[] = [
     signoff(1, "mv-1", "qa", eva, -31),
     signoff(2, "mv-1", "technical", tom, -32),
@@ -1343,6 +1415,10 @@ export function buildSeed() {
     qa_meetings: [],
     machine_validations: machineValidations,
     machine_validation_signoffs: machineValidationSignoffs,
+    hazard_methods: hazardMethods,
+    product_groups: productGroups,
+    hazards,
+    hazard_imports: [],
     tasks,
     document_categories: documentCategories,
     documents,

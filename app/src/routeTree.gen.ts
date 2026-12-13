@@ -31,11 +31,13 @@ import { Route as SuppliersRouteImport } from './routes/suppliers'
 import { Route as ActionsIdRouteImport } from './routes/actions_.$id'
 import { Route as ApiExtractRouteImport } from './routes/api/extract'
 import { Route as ApiFilesRouteImport } from './routes/api/files'
+import { Route as ApiHazardImportRouteImport } from './routes/api/hazard-import'
 import { Route as ComplaintsIdRouteImport } from './routes/complaints_.$id'
 import { Route as DocumentsIdRouteImport } from './routes/documents_.$id'
 import { Route as EquipmentIdRouteImport } from './routes/equipment_.$id'
 import { Route as GoodsInIdRouteImport } from './routes/goods-in_.$id'
 import { Route as HaccpIdRouteImport } from './routes/haccp_.$id'
+import { Route as HaccpRawMaterialsRouteImport } from './routes/haccp_.raw-materials'
 import { Route as HoldsIdRouteImport } from './routes/holds_.$id'
 import { Route as LabIdRouteImport } from './routes/lab_.$id'
 import { Route as MachineValidationIdRouteImport } from './routes/machine-validation_.$id'
@@ -45,6 +47,7 @@ import { Route as SuppliersIdRouteImport } from './routes/suppliers_.$id'
 import { Route as ApiAgentRunRouteImport } from './routes/api/agent/run'
 import { Route as ApiPeopleLoginRouteImport } from './routes/api/people/login'
 import { Route as DocumentsCategoryIdRouteImport } from './routes/documents_.category.$id'
+import { Route as HaccpRawMaterialsIdRouteImport } from './routes/haccp_.raw-materials_.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -156,6 +159,11 @@ const ApiFilesRoute = ApiFilesRouteImport.update({
   path: '/api/files',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHazardImportRoute = ApiHazardImportRouteImport.update({
+  id: '/api/hazard-import',
+  path: '/api/hazard-import',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ComplaintsIdRoute = ComplaintsIdRouteImport.update({
   id: '/complaints_/$id',
   path: '/complaints/$id',
@@ -179,6 +187,11 @@ const GoodsInIdRoute = GoodsInIdRouteImport.update({
 const HaccpIdRoute = HaccpIdRouteImport.update({
   id: '/haccp_/$id',
   path: '/haccp/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HaccpRawMaterialsRoute = HaccpRawMaterialsRouteImport.update({
+  id: '/haccp_/raw-materials',
+  path: '/haccp/raw-materials',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HoldsIdRoute = HoldsIdRouteImport.update({
@@ -226,6 +239,11 @@ const DocumentsCategoryIdRoute = DocumentsCategoryIdRouteImport.update({
   path: '/documents/category/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HaccpRawMaterialsIdRoute = HaccpRawMaterialsIdRouteImport.update({
+  id: '/haccp_/raw-materials_/$id',
+  path: '/haccp/raw-materials/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -250,11 +268,13 @@ export interface FileRoutesByFullPath {
   '/actions/$id': typeof ActionsIdRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
+  '/api/hazard-import': typeof ApiHazardImportRoute
   '/complaints/$id': typeof ComplaintsIdRoute
   '/documents/$id': typeof DocumentsIdRoute
   '/equipment/$id': typeof EquipmentIdRoute
   '/goods-in/$id': typeof GoodsInIdRoute
   '/haccp/$id': typeof HaccpIdRoute
+  '/haccp/raw-materials': typeof HaccpRawMaterialsRoute
   '/holds/$id': typeof HoldsIdRoute
   '/lab/$id': typeof LabIdRoute
   '/machine-validation/$id': typeof MachineValidationIdRoute
@@ -264,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
   '/documents/category/$id': typeof DocumentsCategoryIdRoute
+  '/haccp/raw-materials/$id': typeof HaccpRawMaterialsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -288,11 +309,13 @@ export interface FileRoutesByTo {
   '/actions/$id': typeof ActionsIdRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
+  '/api/hazard-import': typeof ApiHazardImportRoute
   '/complaints/$id': typeof ComplaintsIdRoute
   '/documents/$id': typeof DocumentsIdRoute
   '/equipment/$id': typeof EquipmentIdRoute
   '/goods-in/$id': typeof GoodsInIdRoute
   '/haccp/$id': typeof HaccpIdRoute
+  '/haccp/raw-materials': typeof HaccpRawMaterialsRoute
   '/holds/$id': typeof HoldsIdRoute
   '/lab/$id': typeof LabIdRoute
   '/machine-validation/$id': typeof MachineValidationIdRoute
@@ -302,6 +325,7 @@ export interface FileRoutesByTo {
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
   '/documents/category/$id': typeof DocumentsCategoryIdRoute
+  '/haccp/raw-materials/$id': typeof HaccpRawMaterialsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -327,11 +351,13 @@ export interface FileRoutesById {
   '/actions_/$id': typeof ActionsIdRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
+  '/api/hazard-import': typeof ApiHazardImportRoute
   '/complaints_/$id': typeof ComplaintsIdRoute
   '/documents_/$id': typeof DocumentsIdRoute
   '/equipment_/$id': typeof EquipmentIdRoute
   '/goods-in_/$id': typeof GoodsInIdRoute
   '/haccp_/$id': typeof HaccpIdRoute
+  '/haccp_/raw-materials': typeof HaccpRawMaterialsRoute
   '/holds_/$id': typeof HoldsIdRoute
   '/lab_/$id': typeof LabIdRoute
   '/machine-validation_/$id': typeof MachineValidationIdRoute
@@ -341,6 +367,7 @@ export interface FileRoutesById {
   '/api/agent/run': typeof ApiAgentRunRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
   '/documents_/category/$id': typeof DocumentsCategoryIdRoute
+  '/haccp_/raw-materials_/$id': typeof HaccpRawMaterialsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -367,11 +394,13 @@ export interface FileRouteTypes {
     | '/actions/$id'
     | '/api/extract'
     | '/api/files'
+    | '/api/hazard-import'
     | '/complaints/$id'
     | '/documents/$id'
     | '/equipment/$id'
     | '/goods-in/$id'
     | '/haccp/$id'
+    | '/haccp/raw-materials'
     | '/holds/$id'
     | '/lab/$id'
     | '/machine-validation/$id'
@@ -381,6 +410,7 @@ export interface FileRouteTypes {
     | '/api/agent/run'
     | '/api/people/login'
     | '/documents/category/$id'
+    | '/haccp/raw-materials/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -405,11 +435,13 @@ export interface FileRouteTypes {
     | '/actions/$id'
     | '/api/extract'
     | '/api/files'
+    | '/api/hazard-import'
     | '/complaints/$id'
     | '/documents/$id'
     | '/equipment/$id'
     | '/goods-in/$id'
     | '/haccp/$id'
+    | '/haccp/raw-materials'
     | '/holds/$id'
     | '/lab/$id'
     | '/machine-validation/$id'
@@ -419,6 +451,7 @@ export interface FileRouteTypes {
     | '/api/agent/run'
     | '/api/people/login'
     | '/documents/category/$id'
+    | '/haccp/raw-materials/$id'
   id:
     | '__root__'
     | '/'
@@ -443,11 +476,13 @@ export interface FileRouteTypes {
     | '/actions_/$id'
     | '/api/extract'
     | '/api/files'
+    | '/api/hazard-import'
     | '/complaints_/$id'
     | '/documents_/$id'
     | '/equipment_/$id'
     | '/goods-in_/$id'
     | '/haccp_/$id'
+    | '/haccp_/raw-materials'
     | '/holds_/$id'
     | '/lab_/$id'
     | '/machine-validation_/$id'
@@ -457,6 +492,7 @@ export interface FileRouteTypes {
     | '/api/agent/run'
     | '/api/people/login'
     | '/documents_/category/$id'
+    | '/haccp_/raw-materials_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -482,11 +518,13 @@ export interface RootRouteChildren {
   ActionsIdRoute: typeof ActionsIdRoute
   ApiExtractRoute: typeof ApiExtractRoute
   ApiFilesRoute: typeof ApiFilesRoute
+  ApiHazardImportRoute: typeof ApiHazardImportRoute
   ComplaintsIdRoute: typeof ComplaintsIdRoute
   DocumentsIdRoute: typeof DocumentsIdRoute
   EquipmentIdRoute: typeof EquipmentIdRoute
   GoodsInIdRoute: typeof GoodsInIdRoute
   HaccpIdRoute: typeof HaccpIdRoute
+  HaccpRawMaterialsRoute: typeof HaccpRawMaterialsRoute
   HoldsIdRoute: typeof HoldsIdRoute
   LabIdRoute: typeof LabIdRoute
   MachineValidationIdRoute: typeof MachineValidationIdRoute
@@ -496,6 +534,7 @@ export interface RootRouteChildren {
   ApiAgentRunRoute: typeof ApiAgentRunRoute
   ApiPeopleLoginRoute: typeof ApiPeopleLoginRoute
   DocumentsCategoryIdRoute: typeof DocumentsCategoryIdRoute
+  HaccpRawMaterialsIdRoute: typeof HaccpRawMaterialsIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -654,6 +693,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFilesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/hazard-import': {
+      id: '/api/hazard-import'
+      path: '/api/hazard-import'
+      fullPath: '/api/hazard-import'
+      preLoaderRoute: typeof ApiHazardImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/complaints_/$id': {
       id: '/complaints_/$id'
       path: '/complaints/$id'
@@ -687,6 +733,13 @@ declare module '@tanstack/react-router' {
       path: '/haccp/$id'
       fullPath: '/haccp/$id'
       preLoaderRoute: typeof HaccpIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/haccp_/raw-materials': {
+      id: '/haccp_/raw-materials'
+      path: '/haccp/raw-materials'
+      fullPath: '/haccp/raw-materials'
+      preLoaderRoute: typeof HaccpRawMaterialsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/holds_/$id': {
@@ -752,6 +805,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocumentsCategoryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/haccp_/raw-materials_/$id': {
+      id: '/haccp_/raw-materials_/$id'
+      path: '/haccp/raw-materials/$id'
+      fullPath: '/haccp/raw-materials/$id'
+      preLoaderRoute: typeof HaccpRawMaterialsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -778,11 +838,13 @@ const rootRouteChildren: RootRouteChildren = {
   ActionsIdRoute: ActionsIdRoute,
   ApiExtractRoute: ApiExtractRoute,
   ApiFilesRoute: ApiFilesRoute,
+  ApiHazardImportRoute: ApiHazardImportRoute,
   ComplaintsIdRoute: ComplaintsIdRoute,
   DocumentsIdRoute: DocumentsIdRoute,
   EquipmentIdRoute: EquipmentIdRoute,
   GoodsInIdRoute: GoodsInIdRoute,
   HaccpIdRoute: HaccpIdRoute,
+  HaccpRawMaterialsRoute: HaccpRawMaterialsRoute,
   HoldsIdRoute: HoldsIdRoute,
   LabIdRoute: LabIdRoute,
   MachineValidationIdRoute: MachineValidationIdRoute,
@@ -792,6 +854,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAgentRunRoute: ApiAgentRunRoute,
   ApiPeopleLoginRoute: ApiPeopleLoginRoute,
   DocumentsCategoryIdRoute: DocumentsCategoryIdRoute,
+  HaccpRawMaterialsIdRoute: HaccpRawMaterialsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

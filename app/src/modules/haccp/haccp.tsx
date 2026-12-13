@@ -30,6 +30,40 @@ import { cn } from "@/lib/utils";
 import { nextInSeries } from "@/app/smart";
 import { useSuggestions } from "@/app/data";
 import { tr, trn } from "@/lib/i18n";
+import { LEVEL } from "./raw-materials";
+
+/** Entry to the hazard analysis of raw materials, with what needs securing. */
+function RawMaterialsLink() {
+  const groups = (useRows("product_groups").data ?? []).filter((g) => !g.archived_at);
+  const hazards = (useRows("hazards").data ?? []).filter(
+    (h) => !h.archived_at && groups.some((g) => g.id === h.product_group_id),
+  );
+  const high = hazards.filter((h) => h.risk_level === "high").length;
+  return (
+    <Link
+      to="/haccp/raw-materials"
+      className="group mb-8 flex items-center gap-4 rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-4 transition-colors hover:bg-background md:px-5"
+    >
+      <div className="min-w-0 flex-1">
+        <p className="font-heading text-[16px]">{tr("Hazard analysis of raw materials")}</p>
+        <p className="mt-0.5 text-[13.5px] text-muted">
+          {groups.length
+            ? [
+                trn(groups.length, "{n} product group", "{n} product groups"),
+                trn(
+                  hazards.filter((h) => h.relevant).length,
+                  "{n} hazard to secure through the supplier",
+                  "{n} hazards to secure through the supplier",
+                ),
+              ].join(" · ")
+            : tr("Not filled in yet: read your G&R raw materials or add product groups.")}
+        </p>
+      </div>
+      {high ? <StatusPill tone={LEVEL.high.tone}>{trn(high, "{n} high", "{n} high")}</StatusPill> : null}
+      <ChevronRight className="size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
 
 const TYPES: { type: ControlType; title: string; text: string }[] = [
   {
@@ -131,6 +165,7 @@ export function HaccpPage() {
           ) : null
         }
       />
+      <RawMaterialsLink />
       {cps.isLoading ? (
         <Loading />
       ) : all.length ? (

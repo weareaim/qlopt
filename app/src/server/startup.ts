@@ -65,6 +65,10 @@ const IMPORT_ORDER = [
   "qa_meetings",
   "machine_validations",
   "machine_validation_signoffs",
+  "hazard_methods",
+  "product_groups",
+  "hazards",
+  "hazard_imports",
   "counters",
   "audit_log",
 ];

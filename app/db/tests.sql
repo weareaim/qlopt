@@ -108,6 +108,38 @@ select public._expect_fail('a decided validation is closed', $$update public.mac
 select public._expect_fail('no sign-offs after the decision', $$insert into public.machine_validation_signoffs (organization_id, validation_id, discipline) select organization_id, id, 'board' from public.machine_validations$$);
 select public._expect_fail('a decided validation cannot be deleted', $$delete from public.machine_validations$$);
 
+-- Hazard analysis of raw materials: outcome and relevance follow the method; nothing is deleted
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.product_groups (organization_id, code, name) values (:'org', 'PLUIM', 'Poultry meat');
+select public._expect_fail('product group codes are unique per organisation', format($$insert into public.product_groups (organization_id, code, name) values (%L, 'pluim', 'Other')$$, :'org'));
+insert into public.hazards (organization_id, product_group_id, name, category, likelihood, severity)
+  select :'org', id, 'Salmonella', 'microbiological', 2, 2 from public.product_groups where code='PLUIM';
+insert into public.hazards (organization_id, product_group_id, name, category, likelihood, severity)
+  select :'org', id, 'Glass', 'physical', 1, 2 from public.product_groups where code='PLUIM';
+insert into public._results select 'outcome from likelihood x severity', risk_level = 'medium' and relevant and risk_raw = '2 x 2 = 4', risk_level || ' ' || relevant from public.hazards where name='Salmonella';
+insert into public._results select 'low outcome is not secured', risk_level = 'low' and not relevant, risk_level || ' ' || relevant from public.hazards where name='Glass';
+select public._expect_fail('likelihood stays within the scale', $$update public.hazards set likelihood = 4 where name='Glass'$$);
+select public._expect_fail('an outcome set by hand needs a reason', $$update public.hazards set risk_source='manual', risk_level='high' where name='Glass'$$);
+update public.hazards set risk_source='manual', risk_level='high', risk_raw='Glass lamps above open product' where name='Glass';
+insert into public._results select 'outcome set by hand decides relevance', risk_level = 'high' and relevant, risk_level || ' ' || relevant from public.hazards where name='Glass';
+update public.hazards set relevant = false where name='Salmonella';
+insert into public._results select 'relevance cannot be set apart from the outcome', relevant, relevant::text from public.hazards where name='Salmonella';
+insert into public.hazard_methods (organization_id, scale, medium_from, high_from, secure_levels) values (:'org', 3, 5, 7, array['medium','high']);
+insert into public._results select 'a new method re-applies to the register', risk_level = 'low' and not relevant, risk_level || ' ' || relevant from public.hazards where name='Salmonella';
+insert into public._results select 'a hand-set outcome survives a method change', risk_level = 'high', risk_level from public.hazards where name='Glass';
+delete from public.hazards where name='Salmonella';
+insert into public._results select 'hazards are not deleted', count(*) = 2, count(*)::text from public.hazards;
+update public.hazards set archived_at = now() where name='Salmonella';
+insert into public._results select 'archiving records who', archived_by = 'Eva Lindqvist', coalesce(archived_by,'null') from public.hazards where name='Salmonella';
+select public._expect_fail('a hazard stays in its product group', format($$update public.hazards set product_group_id = (select id from public.product_groups where code='PLUIM') where false or name = 'nothing'; insert into public.product_groups (organization_id, code, name) values (%L, 'RUND', 'Beef'); update public.hazards set product_group_id = (select id from public.product_groups where code='RUND') where name='Glass'$$, :'org'));
+insert into public.hazard_imports (organization_id, file_name) values (:'org', 'G&R v1.xlsx'), (:'org', 'G&R v2.xlsx');
+insert into public._results select 'import versions are numbered', string_agg(version::text, ',' order by version) = '1,2', string_agg(version::text, ',' order by version) from public.hazard_imports;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+insert into public._results select 'production reads the register', count(*) = 2, count(*)::text from public.hazards;
+update public.hazards set rationale = 'changed by production' where name='Glass';
+insert into public._results select 'production cannot change the register', rationale is null, coalesce(rationale,'null') from public.hazards where name='Glass';
+select public._expect_fail('production cannot add product groups', format($$insert into public.product_groups (organization_id, code, name) values (%L, 'X', 'X')$$, :'org'));
+
 -- Another organisation sees nothing of Northfield
 select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333', false);
 select set_config('app.system','on', false);

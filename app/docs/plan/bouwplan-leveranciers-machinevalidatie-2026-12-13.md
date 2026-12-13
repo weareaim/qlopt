@@ -2,7 +2,7 @@
 
 13 december 2026. Bron: forks `weareaim/JAN_leveranciersbeheer` en `weareaim/JAN_machine-validation-hub` (apps van Jan Posthumus). Alle functies van Jan gaan over. Techniek, design en UX van Qlopt zijn leidend. Jan werkt na de integratie verder in deze repo, op een eigen branch.
 
-**Stand:** fase 1 (machinevalidatie) gebouwd, zie `docs/plan/machinevalidatie-2026-12-13.md`.
+**Stand:** fase 1 (machinevalidatie) en fase 2 (gevarenanalyse grondstoffen) gebouwd. Volgorde daarna (besloten 13 december): 3 kern leveranciers, 6 portaal (eerst uploaden), 5 formulieren, dan 4, 7, 8. Bestanden blijven voorlopig in de database op Cubli.
 
 ## 1. Uitgangspunten
 
@@ -75,7 +75,7 @@
 ## 5. Fasering
 
 1. **Machinevalidatie.** Gedaan (13 december).
-2. **Gevarenanalyse grondstoffen in HACCP.**
+2. **Gevarenanalyse grondstoffen in HACCP.** Gedaan (13 december).
 3. **Leveranciers kern.**
 4. **Sjablonen en inrichtingswizard** (ook checklist machinevalidatie per organisatie).
 5. **Formulierengine en formulieren.**
