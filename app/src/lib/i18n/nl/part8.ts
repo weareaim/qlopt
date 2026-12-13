@@ -290,4 +290,10 @@ export const NL8: Record<string, string> = {
     "{number} {title}: {days} dagen open zonder besluit",
   "A machine in use without a release decision is not demonstrably safe. Finish the checks and sign-offs, or record that it is not released.":
     "Een machine in gebruik zonder vrijgavebesluit is niet aantoonbaar veilig. Rond de controlepunten en aftekeningen af, of leg vast dat de machine niet wordt vrijgegeven.",
+
+  // Own password
+  "Current password": "Huidig wachtwoord",
+  "Enter your current password.": "Vul je huidige wachtwoord in.",
+  "Your current password is not correct.": "Je huidige wachtwoord klopt niet.",
+  "Choose a password that differs from your current one.": "Kies een ander wachtwoord dan je huidige.",
 };

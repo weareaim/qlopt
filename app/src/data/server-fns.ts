@@ -59,13 +59,24 @@ export const signOut = createServerFn({ method: "POST" }).handler(async () => {
   return { ok: true };
 });
 
+/** Changes your own password. Asks for the current one, so nobody can take over a session left open. */
 export const changeOwnPassword = createServerFn({ method: "POST" })
-  .validator((d: { password: string }) => ({ password: str(d?.password, 200) }))
+  .validator((d: { current: string; password: string }) => ({
+    current: str(d?.current, 200),
+    password: str(d?.password, 200),
+  }))
   .handler(async ({ data }) => {
     if (data.password.length < 8 || data.password.length > 72) return { error: "invalid" };
     const user = await requireUser();
     const { getCookie } = await import("@tanstack/react-start/server");
     const auth = await import("@/server/auth");
+    // Same brake as signing in: wrong current passwords count as failed sign-ins.
+    if (auth.loginBlocked(auth.normalizeEmail(user.email))) return { error: "blocked" };
+    if ((await auth.checkLogin(user.email, data.current)) !== user.id) {
+      auth.recordFailure(auth.normalizeEmail(user.email));
+      return { error: "wrong_current" };
+    }
+    if (data.current === data.password) return { error: "same" };
     await auth.setPassword(user.id, data.password, getCookie(auth.SESSION_COOKIE));
     return { error: null };
   });
