@@ -32,6 +32,7 @@ export const TABLES: readonly TableName[] = [
   "supplier_types",
   "supplier_document_types",
   "supplier_articles",
+  "supplier_contacts",
   "supplier_product_groups",
   "supplier_documents",
   "tasks",

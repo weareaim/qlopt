@@ -20,6 +20,7 @@ import { StatusDot, StatusPill } from "@/components/ui/status";
 import { formatDate, formatShortDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DELIVERY_STATUS, RISK_LABEL, scoreCategory } from "./rules";
+import { PortalContacts } from "./portal-contacts";
 import {
   DOC_STATE,
   DossierSideBlock,
@@ -343,6 +344,8 @@ export function SupplierDetailPage({ id }: { id: string }) {
             </Section>
 
             <SupplierDossier supplier={s} />
+
+            <PortalContacts supplier={s} />
 
             <Section
               title={tr("Deliveries")}

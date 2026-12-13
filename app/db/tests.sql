@@ -178,6 +178,48 @@ select public._expect_ok('production can upload a supplier document', $$insert i
 select public._expect_fail('production cannot approve a supplier document', $$update public.supplier_documents set status='approved', valid_until='2028-01-01' where version = 3$$);
 select public._expect_fail('production cannot change document types', format($$insert into public.supplier_document_types (organization_id, key, name, scope) values (%L, 'x', 'x', 'supplier')$$, :'org'));
 
+-- Supplier portal: a contact sees and adds only its own supplier's documents
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.suppliers (organization_id, name, kind, supplier_type) values (:'org', 'Other Mill', 'Raw material', 'raw_material');
+insert into public.supplier_contacts (organization_id, supplier_id, full_name, email, user_id, invited_at)
+  select :'org', id, 'Paula Hof', 'paula@hof.test', '55555555-5555-5555-5555-555555555555', now() from public.suppliers where name='Hof Poultry';
+insert into public._results select 'staff cannot set a contact login', user_id is null and invited_at is null, coalesce(user_id::text,'null') from public.supplier_contacts;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+select public._expect_fail('production cannot add supplier contacts', $$insert into public.supplier_contacts (organization_id, supplier_id, full_name, email) select organization_id, id, 'X', 'x@x.test' from public.suppliers where name='Other Mill'$$);
+insert into auth.users values ('55555555-5555-5555-5555-555555555555','paula@hof.test');
+select set_config('app.system','on', false);
+update public.supplier_contacts set user_id = '55555555-5555-5555-5555-555555555555' where email='paula@hof.test';
+insert into public.files (path, organization_id, name, size, data)
+  select :'org' || '/supplier-documents/' || id || '/other.pdf', :'org', 'other.pdf', 3, 'abc' from public.suppliers where name='Other Mill';
+select id as other_mill from public.suppliers where name='Other Mill' \gset
+select set_config('app.system','', false);
+select set_config('request.jwt.claim.sub','55555555-5555-5555-5555-555555555555', false);
+insert into public._results select 'contact sees only its own supplier', count(*) = 1 and bool_and(name = 'Hof Poultry'), string_agg(name, ',') from public.suppliers;
+insert into public._results select 'contact sees its supplier documents', count(*) = 4, count(*)::text from public.supplier_documents;
+insert into public._results select 'contact reads the document types', count(*) = 3, count(*)::text from public.supplier_document_types;
+insert into public._results select 'contact is no member: no actions', count(*) = 0, count(*)::text from public.actions;
+insert into public._results select 'contact is no member: no people', count(*) = 0, count(*)::text from public.people;
+insert into public._results select 'contact is no member: no audit history', count(*) = 0, count(*)::text from public.audit_log;
+insert into public._results select 'contact sees no other contacts', count(*) = 1, count(*)::text from public.supplier_contacts;
+insert into public._results select 'contact sees no files of another supplier', count(*) = 0, count(*)::text from public.files where name = 'other.pdf';
+select public._expect_ok('contact uploads into its own folder', format($$insert into public.files (path, organization_id, name, size, data) select %L || '/supplier-documents/' || id || '/new.pdf', %L, 'new.pdf', 3, 'abc' from public.suppliers where name='Hof Poultry'$$, :'org', :'org'));
+select public._expect_fail('contact cannot upload into another supplier''s folder', format($$insert into public.files (path, organization_id, name, size, data) values (%L || '/supplier-documents/' || %L || '/x.pdf', %L, 'x.pdf', 3, 'abc')$$, :'org', :'other_mill', :'org'));
+select public._expect_fail('contact cannot attach a file of another supplier', format($$insert into public.supplier_documents (organization_id, supplier_id, type_key, file_path, uploaded_via) select %L, id, 'supplier_specification', (select path from public.files where false union all select %L || '/supplier-documents/' || %L || '/other.pdf' limit 1), 'supplier' from public.suppliers where name='Hof Poultry'$$, :'org', :'org', :'other_mill'));
+select public._expect_fail('contact cannot add documents of another supplier', format($$insert into public.supplier_documents (organization_id, supplier_id, type_key, form_data, uploaded_via) values (%L, %L, 'supplier_specification', '{}', 'supplier')$$, :'org', :'other_mill'));
+select public._expect_fail('contact cannot upload elsewhere', format($$insert into public.files (path, organization_id, name, size, data) values (%L || '/maintenance/x/y.pdf', %L, 'y.pdf', 3, 'abc')$$, :'org', :'org'));
+select public._expect_ok('contact adds a document version', format($$insert into public.supplier_documents (organization_id, supplier_id, type_key, file_path, file_name, status, uploaded_by, uploaded_via, reviewed_by) select %L, id, 'supplier_specification', (select path from public.files where name='new.pdf'), 'new.pdf', 'approved', 'Somebody', 'supplier', 'Somebody' from public.suppliers where name='Hof Poultry'$$, :'org'));
+insert into public._results select 'a portal version waits for review in the contact''s name', status = 'submitted' and uploaded_by = 'Paula Hof' and reviewed_by is null, status || ' ' || uploaded_by from public.supplier_documents where file_name='new.pdf';
+insert into public.supplier_documents (organization_id, supplier_id, type_key, form_data, uploaded_via) select :'org', id, 'supplier_specification', '{}', 'qa' from public.suppliers where name='Hof Poultry';
+insert into public._results select 'a contact always uploads as supplier', bool_and(uploaded_via = 'supplier'), string_agg(uploaded_via, ',') from public.supplier_documents where uploaded_by = 'Paula Hof';
+update public.supplier_documents set status='approved', valid_until='2030-01-01' where file_name='new.pdf';
+insert into public._results select 'contact cannot review', status = 'submitted', status from public.supplier_documents where file_name='new.pdf';
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public._results select 'history names the contact', count(*) = 2, count(*)::text from public.audit_log where table_name='supplier_documents' and actor_name='Paula Hof (supplier)';
+select public._expect_fail('a contact keeps its login address', $$update public.supplier_contacts set email='new@hof.test'$$);
+update public.supplier_contacts set active = false;
+select set_config('request.jwt.claim.sub','55555555-5555-5555-5555-555555555555', false);
+insert into public._results select 'an inactive contact sees nothing', count(*) = 0, count(*)::text from public.supplier_documents;
+
 -- Another organisation sees nothing of Northfield
 select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333', false);
 select set_config('app.system','on', false);

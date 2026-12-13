@@ -31,6 +31,12 @@ export function startScheduler(): void {
     try {
       const results = await runAgentForAll();
       console.log("[agent] hourly run", JSON.stringify(results).slice(0, 500));
+      // Once a day, in the morning (Dutch time): reminders to suppliers that turned them on.
+      if (new Date().getUTCHours() === 7) {
+        const { sendSupplierReminders } = await import("./portal");
+        const sent = await sendSupplierReminders(new Date().toISOString().slice(0, 10));
+        if (sent) console.log("[portal] supplier reminders sent:", sent);
+      }
     } catch (e) {
       console.error("[agent] hourly run failed", e instanceof Error ? e.message : String(e));
     } finally {

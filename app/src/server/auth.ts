@@ -86,7 +86,10 @@ export const RESET_MINUTES = 60;
  * Makes a reset token for the login with this email, or returns null when there is no such login.
  * Earlier tokens of that login stop working.
  */
-export async function createResetToken(email: string): Promise<{ token: string; userId: string } | null> {
+export async function createResetToken(
+  email: string,
+  minutes = RESET_MINUTES,
+): Promise<{ token: string; userId: string } | null> {
   const [user] = await db()`select id from auth.users where email = ${normalizeEmail(email)}`;
   if (!user) return null;
   const userId = user.id as string;
@@ -94,7 +97,7 @@ export async function createResetToken(email: string): Promise<{ token: string; 
   await db().begin(async (tx) => {
     await tx`delete from auth.password_resets where user_id = ${userId} or expires_at < now()`;
     await tx`insert into auth.password_resets (token_hash, user_id, expires_at)
-      values (${sha256(token)}, ${userId}, now() + make_interval(mins => ${RESET_MINUTES}))`;
+      values (${sha256(token)}, ${userId}, now() + make_interval(mins => ${minutes}))`;
   });
   return { token, userId };
 }

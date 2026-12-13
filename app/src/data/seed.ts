@@ -19,6 +19,7 @@ import type {
   HazardMethod,
   ProductGroup,
   SupplierArticle,
+  SupplierContact,
   SupplierDocument,
   SupplierDocumentType,
   SupplierProductGroup,
@@ -708,6 +709,22 @@ export function buildSeed() {
       ? [supDoc(s.id, "supplier_specification", "approved", s.specification_valid_until)]
       : []),
   ]);
+  // A contact of Valle Verde who uses the supplier portal (open it from the demo sign-in screen).
+  const supplierContacts: SupplierContact[] = [
+    {
+      ...base("sc-1"),
+      supplier_id: "sup-valle",
+      full_name: "Lucía Romero",
+      email: "quality@valleverdetomatoes.example",
+      locale: "en",
+      active: true,
+      user_id: "demo-contact-1",
+      invited_at: dayOffset(-20) + "T09:00:00Z",
+      invited_by: "Eva Lindqvist",
+      accepted_at: dayOffset(-19) + "T10:12:00Z",
+      last_reminded_at: null,
+    },
+  ];
   const supplierArticles: SupplierArticle[] = [
     ["sa-1", "sup-valle", "10021", "Tomato paste 28-30 Brix"],
     ["sa-2", "sup-valle", "10022", "Diced tomatoes in juice"],
@@ -1543,6 +1560,7 @@ export function buildSeed() {
     supplier_types: supplierTypes,
     supplier_document_types: supplierDocumentTypes,
     supplier_articles: supplierArticles,
+    supplier_contacts: supplierContacts,
     supplier_product_groups: supplierProductGroups,
     supplier_documents: supplierDocuments,
     tasks,

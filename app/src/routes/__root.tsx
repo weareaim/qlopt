@@ -6,6 +6,7 @@ import faviconUrl from "../assets/favicon.svg?url";
 import { SessionProvider, useSession } from "@/app/session";
 import { AppShell } from "@/components/app/shell";
 import { SignIn } from "@/components/app/sign-in";
+import { SupplierPortal } from "@/modules/portal/portal";
 import { Toaster } from "@/components/ui/toaster";
 import { useScheduledAgent } from "@/app/agent-schedule";
 import { APP_NAME } from "@/app/brand";
@@ -76,6 +77,7 @@ function Gate() {
   let screen: React.ReactNode;
   if (session.status === "loading") screen = <Splash />;
   else if (session.status === "signed_out" || session.status === "needs_organization") screen = <SignIn />;
+  else if (session.status === "portal") screen = <SupplierPortal />;
   else screen = <SignedIn />;
   return <React.Fragment key={session.locale}>{screen}</React.Fragment>;
 }

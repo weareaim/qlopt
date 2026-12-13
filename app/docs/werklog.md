@@ -10,7 +10,8 @@
 - Openstaand:
   - Op staging ingelogd testen; daarna PR staging → main.
   - AI-uitlezing van leveranciersdocumenten en G&R-PDF's nog niet getest met echte bestanden (geen AI-sleutel in de testomgeving).
-  - Volgende fase: leveranciersportaal (uploaden door de leverancier zelf).
+  - Uitnodiging en herinnering op staging testen met een echt e-mailadres (afzender Cubli Mail).
+  - Volgende fase: formulierengine (online invullen van specificatie, allergenen, PPWR).
 - Credits totaal: onbekend
 
 ---

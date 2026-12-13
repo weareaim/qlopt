@@ -52,6 +52,16 @@ function DemoPicker() {
     queryFn: () => session.repo!.list("people"),
     enabled: Boolean(session.repo),
   });
+  const { data: contacts } = useQuery({
+    queryKey: ["supplier_contacts", "sign-in"],
+    queryFn: () => session.repo!.list("supplier_contacts"),
+    enabled: Boolean(session.repo),
+  });
+  const { data: suppliers } = useQuery({
+    queryKey: ["suppliers", "sign-in"],
+    queryFn: () => session.repo!.list("suppliers"),
+    enabled: Boolean(session.repo),
+  });
   const roleName = (key: string) => DEFAULT_ROLES.find((r) => r.key === key)?.name ?? key;
   return (
     <div>
@@ -83,6 +93,38 @@ function DemoPicker() {
             </li>
           ))}
       </ul>
+      {(contacts ?? []).some((c) => c.active) ? (
+        <>
+          <h2 className="mt-6 text-[15px] font-semibold">{tr("Supplier portal")}</h2>
+          <p className="mt-0.5 text-[14px] text-muted">
+            {tr("What a supplier sees: its own documents, and uploading new versions.")}
+          </p>
+          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
+            {(contacts ?? [])
+              .filter((c) => c.active)
+              .map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => void session.signInDemo(`contact:${c.id}`)}
+                    className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-primary-tint/50 focus-visible:bg-primary-tint/50 focus-visible:outline-none"
+                  >
+                    <span className="flex size-9 items-center justify-center rounded-full bg-accent/15 text-[13px] font-semibold text-foreground">
+                      {initials(c.full_name)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-medium">{c.full_name}</span>
+                      <span className="block text-[13.5px] text-muted">
+                        {suppliers?.find((s) => s.id === c.supplier_id)?.name ?? ""}
+                      </span>
+                    </span>
+                    <ChevronRight className="size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </>
+      ) : null}
       <p className="mt-4 text-[13px] text-muted">
         {tr("Changes stay in this browser. You can reset the demo from the account menu.")}
       </p>
@@ -90,33 +132,36 @@ function DemoPicker() {
   );
 }
 
-/** Reads ?reset=<token> from the mail link once, and removes it from the address bar. */
-function takeResetToken(): string | null {
+/** Reads ?reset=<token> (and ?welcome=1 of an invitation) from the mail link once, and removes it. */
+function takeResetToken(): { token: string; welcome: boolean } | null {
   try {
     const url = new URL(window.location.href);
     const token = url.searchParams.get("reset");
     if (!token) return null;
+    const welcome = url.searchParams.get("welcome") === "1";
     url.searchParams.delete("reset");
+    url.searchParams.delete("welcome");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    return token;
+    return { token, welcome };
   } catch {
     return null;
   }
 }
 
-type Mode = { kind: "sign_in" } | { kind: "forgot" } | { kind: "reset"; token: string };
+type Mode = { kind: "sign_in" } | { kind: "forgot" } | { kind: "reset"; token: string; welcome: boolean };
 
 function PasswordFlow() {
   const [mode, setMode] = React.useState<Mode>({ kind: "sign_in" });
   React.useEffect(() => {
-    const token = takeResetToken();
-    if (token) setMode({ kind: "reset", token });
+    const link = takeResetToken();
+    if (link) setMode({ kind: "reset", ...link });
   }, []);
   if (mode.kind === "forgot") return <ForgotForm onBack={() => setMode({ kind: "sign_in" })} />;
   if (mode.kind === "reset")
     return (
       <ResetForm
         token={mode.token}
+        welcome={mode.welcome}
         onRequestNew={() => setMode({ kind: "forgot" })}
         onBack={() => setMode({ kind: "sign_in" })}
       />
@@ -267,10 +312,12 @@ function ForgotForm({ onBack }: { onBack: () => void }) {
 
 function ResetForm({
   token,
+  welcome,
   onRequestNew,
   onBack,
 }: {
   token: string;
+  welcome: boolean;
   onRequestNew: () => void;
   onBack: () => void;
 }) {
@@ -305,7 +352,11 @@ function ResetForm({
         <div>
           <h1 className="font-display text-[24px]">{tr("Link no longer valid")}</h1>
           <p className="mt-1 text-[15px] text-muted">
-            {tr("This link has expired or was already used. Request a new one.")}
+            {welcome
+              ? tr(
+                  "This invitation has expired or was already used. Already chose a password? Sign in. Otherwise ask for a new invitation.",
+                )
+              : tr("This link has expired or was already used. Request a new one.")}
           </p>
         </div>
         <Button onClick={onRequestNew}>{tr("Request a new link")}</Button>
@@ -339,9 +390,13 @@ function ResetForm({
       className="flex flex-col gap-4"
     >
       <div>
-        <h1 className="font-display text-[24px]">{tr("Choose a new password")}</h1>
+        <h1 className="font-display text-[24px]">{welcome ? tr("Welcome") : tr("Choose a new password")}</h1>
         <p className="mt-1 text-[15px] text-muted">
-          {tr("At least 8 characters. You will be signed in right after.")}
+          {welcome
+            ? tr(
+                "Choose a password for your account: at least 8 characters. You will be signed in right after.",
+              )
+            : tr("At least 8 characters. You will be signed in right after.")}
         </p>
       </div>
       <Field label={tr("New password")} htmlFor="new-password">

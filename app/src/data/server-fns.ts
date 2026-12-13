@@ -3,6 +3,7 @@
 // Who you are comes from the httpOnly session cookie, never from the request body.
 import { createServerFn } from "@tanstack/react-start";
 import type { Person, TableName } from "@/domain/types";
+import type { PortalData, PortalSubmission } from "@/server/portal";
 
 async function currentUser() {
   const { getCookie } = await import("@tanstack/react-start/server");
@@ -20,14 +21,17 @@ const str = (v: unknown, max = 500) => (typeof v === "string" && v.length <= max
 
 export const getSessionInfo = createServerFn({ method: "GET" }).handler(async () => {
   const user = await currentUser();
-  if (!user) return { user: null, person: null as Person | null };
+  if (!user) return { user: null, person: null as Person | null, contact: false };
   const { asUser } = await import("@/server/db");
   const person = await asUser(user.id, async (tx) => {
     const [r] =
       await tx`select to_jsonb(p) as row from public.people p where p.user_id = ${user.id} and p.active`;
     return (r?.row as Person) ?? null;
   });
-  return { user, person };
+  if (person) return { user, person, contact: false };
+  // Not a member: perhaps a contact of a supplier, who gets the supplier portal.
+  const { contactOf } = await import("@/server/portal");
+  return { user, person: null, contact: Boolean(await contactOf(user.id)) };
 });
 
 export const signIn = createServerFn({ method: "POST" })
@@ -100,7 +104,9 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
       const { asSystem } = await import("@/server/db");
       const { sendMail, passwordResetMail } = await import("@/server/mail");
       const [person] = await asSystem(
-        (tx) => tx`select full_name, locale from public.people where user_id = ${reset.userId} limit 1`,
+        (tx) => tx`select full_name, locale from public.people where user_id = ${reset.userId}
+          union all select full_name, locale from public.supplier_contacts where user_id = ${reset.userId}
+          limit 1`,
       );
       const { getRequest } = await import("@tanstack/react-start/server");
       const base = (process.env.APP_URL || process.env.CUBLI_URL || new URL(getRequest().url).origin).replace(
@@ -161,6 +167,66 @@ export const ensureSupplierSetup = createServerFn({ method: "POST" }).handler(as
   await installSupplierStandard(String(me.organization_id));
   return { ok: true };
 });
+
+// ---------------------------------------------------------------------------
+// Supplier portal
+// ---------------------------------------------------------------------------
+
+/** The dossier of the signed-in contact's supplier, or null when the login is no (active) contact. */
+export const getPortalData = createServerFn({ method: "GET" }).handler(async () => {
+  const user = await requireUser();
+  const { portalData } = await import("@/server/portal");
+  const data: PortalData | null = await portalData(user.id);
+  return { json: JSON.stringify(data) };
+});
+
+const dateOrNull = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+const textOrNull = (v: unknown, max = 500) => {
+  const t = str(v, max).trim();
+  return t ? t : null;
+};
+
+/** Adds a version from the portal; it waits for review by the organisation. */
+export const submitPortalDocument = createServerFn({ method: "POST" })
+  .validator((d: PortalSubmission): PortalSubmission => ({
+    type_key: str(d?.type_key, 100),
+    article_id: textOrNull(d?.article_id, 64),
+    file_path: str(d?.file_path, 600),
+    file_name: str(d?.file_name, 255),
+    mime_type: textOrNull(d?.mime_type, 200),
+    size: typeof d?.size === "number" && Number.isFinite(d.size) ? Math.round(d.size) : null,
+    valid_until: dateOrNull(d?.valid_until),
+    scheme: textOrNull(d?.scheme, 200),
+    issuer: textOrNull(d?.issuer, 200),
+    note: textOrNull(d?.note, 2000),
+  }))
+  .handler(async ({ data }) => {
+    const user = await requireUser();
+    if (!data.type_key || !data.file_path) return { error: "Choose the file first.", version: null };
+    const { portalSubmit } = await import("@/server/portal");
+    try {
+      return { error: null, version: await portalSubmit(user.id, data) };
+    } catch (e) {
+      console.error("[portal] submit", e instanceof Error ? e.message : String(e));
+      return { error: "The document could not be saved. Try again.", version: null };
+    }
+  });
+
+/** Invites a contact of a supplier to the portal, or sends the invitation again. */
+export const inviteSupplierContact = createServerFn({ method: "POST" })
+  .validator((d: { contactId: string }) => ({ contactId: str(d?.contactId, 64) }))
+  .handler(async ({ data }) => {
+    const user = await requireUser();
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { inviteContact, appBaseUrl } = await import("@/server/portal");
+    const base = appBaseUrl(new URL(getRequest().url).origin)!;
+    try {
+      return await inviteContact(user.id, data.contactId, base);
+    } catch (e) {
+      console.error("[portal] invite", e instanceof Error ? e.message : String(e));
+      return { error: "failed" as const };
+    }
+  });
 
 export const setMyLocale = createServerFn({ method: "POST" })
   .validator((d: { locale: string }) => ({ locale: str(d?.locale, 5) }))

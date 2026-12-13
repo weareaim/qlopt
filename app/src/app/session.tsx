@@ -5,16 +5,19 @@ import { isDemoMode } from "@/lib/mode";
 import type { Actor, Repo } from "@/data/repo";
 import { DemoRepo, getDemoRepo } from "@/data/demo-repo";
 import { DEFAULT_ROLES } from "@/domain/permissions";
+import type { PortalApi } from "@/modules/portal/api";
 import { browserLocale, rememberLocale, setLocale, storedLocale, tr, type Locale } from "@/lib/i18n";
 
 interface SessionState {
-  status: "loading" | "signed_out" | "needs_organization" | "ready";
+  status: "loading" | "signed_out" | "needs_organization" | "ready" | "portal";
   demo: boolean;
   repo: Repo | null;
   organization: Organization | null;
   me: Person | null;
   role: Role | null;
   permissions: Permission[];
+  /** For a contact of a supplier: the supplier portal's data access. */
+  portal?: PortalApi | null;
 }
 
 interface SessionApi extends SessionState {
@@ -106,12 +109,26 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         });
         return;
       }
+      if (userId.startsWith("contact:")) {
+        const { demoPortal } = await import("@/modules/portal/api");
+        setState({
+          status: "portal",
+          demo,
+          repo: null,
+          organization: null,
+          me: null,
+          role: null,
+          permissions: [],
+          portal: demoPortal(repo, userId.slice("contact:".length)),
+        });
+        return;
+      }
       const ctx = await loadContext(repo, (p) => p.id === userId);
       setState({ status: ctx.me ? "ready" : "signed_out", demo, repo, ...ctx });
       return;
     }
     const { getSessionInfo } = await import("@/data/server-fns");
-    const { user, person } = await getSessionInfo();
+    const { user, person, contact } = await getSessionInfo();
     const uid = user?.id;
     if (!uid) {
       setState({
@@ -126,6 +143,20 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     // Membership decides the organisation; row level security limits every query to it.
+    if (!person && contact) {
+      const { serverPortal } = await import("@/modules/portal/api");
+      setState({
+        status: "portal",
+        demo,
+        repo: null,
+        organization: null,
+        me: null,
+        role: null,
+        permissions: [],
+        portal: serverPortal,
+      });
+      return;
+    }
     if (!person) {
       // Signed in, but not an active member of any organisation: no access until an administrator adds them.
       setState({

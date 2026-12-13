@@ -177,6 +177,29 @@ export function OrganisationTab() {
         </RowList>
       </Section>
 
+      <Section title={tr("Supplier portal")}>
+        <RowList>
+          <li className="flex items-center justify-between gap-4 px-4 py-3 md:px-5">
+            <label htmlFor="supplier-reminders" className="min-w-0">
+              <span className="block text-[15px] font-medium">{tr("Email reminders to suppliers")}</span>
+              <span className="block text-[13.5px] text-muted">
+                {tr(
+                  "At most once every two weeks, contacts with documents to upload get a mail with the list. Off: you request documents yourself.",
+                )}
+              </span>
+            </label>
+            <Switch
+              id="supplier-reminders"
+              disabled={!editable}
+              checked={draft.modules.supplier_reminders === true}
+              onCheckedChange={(c) =>
+                setDraft({ ...draft, modules: { ...draft.modules, supplier_reminders: c } })
+              }
+            />
+          </li>
+        </RowList>
+      </Section>
+
       {editable ? (
         <div className="mt-6 flex items-center gap-3">
           <Button onClick={save} disabled={busy || !dirty}>

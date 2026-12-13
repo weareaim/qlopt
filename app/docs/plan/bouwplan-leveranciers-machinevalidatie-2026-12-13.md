@@ -79,7 +79,7 @@
 3. **Leveranciers kern.** Gedaan (13 december).
 4. **Sjablonen en inrichtingswizard** (ook checklist machinevalidatie per organisatie).
 5. **Formulierengine en formulieren.**
-6. **Leveranciersportaal**, afsluiten met beveiligingsreview.
+6. **Leveranciersportaal**, afsluiten met beveiligingsreview. Uploaden, uitnodigen en herinneringen gedaan (13 december); snel starten volgt met de formulierengine.
 7. **Listeria, standpunten, SAP-koppeling.**
 8. **Superadmin.**
 

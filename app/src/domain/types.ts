@@ -18,7 +18,8 @@ export interface Organization extends BaseRow {
   sites: string[];
   standards: string[]; // e.g. ["IFS Food 8", "BRCGS 9"]
   language: "en" | "nl";
-  modules: Record<ModuleKey, boolean>;
+  /** Modules (on unless false) and switches such as supplier_reminders (off unless true). */
+  modules: Record<ModuleKey, boolean> & { supplier_reminders?: boolean };
   timezone: string;
 }
 
@@ -590,6 +591,21 @@ export interface SupplierDocument extends BaseRow {
   form_data: Record<string, unknown> | null;
 }
 
+/** A contact person of a supplier who signs in to the supplier portal (never a member of the organisation). */
+export interface SupplierContact extends BaseRow {
+  supplier_id: ID;
+  full_name: string;
+  email: string;
+  locale: "nl" | "en";
+  active: boolean;
+  /** Set by the server when the contact is invited. */
+  user_id?: ID | null;
+  invited_at?: ISODateTime | null;
+  invited_by?: string | null;
+  accepted_at?: ISODateTime | null;
+  last_reminded_at?: ISODateTime | null;
+}
+
 export interface SupplierArticle extends BaseRow {
   supplier_id: ID;
   article_number: string;
@@ -638,6 +654,7 @@ export interface Tables {
   supplier_types: SupplierType;
   supplier_document_types: SupplierDocumentType;
   supplier_articles: SupplierArticle;
+  supplier_contacts: SupplierContact;
   supplier_product_groups: SupplierProductGroup;
   supplier_documents: SupplierDocument;
   tasks: Task;

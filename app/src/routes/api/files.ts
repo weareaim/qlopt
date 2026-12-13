@@ -27,9 +27,15 @@ export const Route = createFileRoute("/api/files")({
         const { asUser } = await import("@/server/db");
         try {
           const path = await asUser(user.id, async (tx) => {
-            const [me] =
+            let [me] =
               await tx`select organization_id from public.people where user_id = ${user.id} and active`;
-            if (!me) throw new Error("No access");
+            if (!me) {
+              // A contact of a supplier uploads only into its own supplier's folder (also checked by RLS).
+              const [c] = await tx`select organization_id, supplier_id from public.supplier_contacts
+                where user_id = ${user.id} and active`;
+              if (!c || folder !== `supplier-documents/${c.supplier_id}`) throw new Error("No access");
+              me = c;
+            }
             const p = `${me.organization_id}/${folder}/${randomId()}/${safeFileName(file.name)}`;
             const data = Buffer.from(await file.arrayBuffer());
             await tx`insert into public.files (path, organization_id, name, mime_type, size, data)
