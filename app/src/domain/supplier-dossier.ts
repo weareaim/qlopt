@@ -1,6 +1,8 @@
 // The documents of a supplier: what is asked, what is there, what is missing, and whether the supplier may deliver.
 // Rules from Jan Posthumus' supplier app (lib/documenten.ts docState, server/documents.ts alternatives).
 // Pure functions only, so the screen, goods in and the agent use the same outcome, and they are tested.
+import { specConditions } from "./forms/standard";
+import type { FormData } from "./forms/engine";
 import type { ISODate, Supplier, SupplierArticle, SupplierDocument, SupplierDocumentType } from "./types";
 
 export type DocState = "missing" | "rejected" | "in_review" | "expired" | "expiring" | "valid";
@@ -107,6 +109,24 @@ function countTasks(slots: DocSlot[]) {
   });
 }
 
+/**
+ * Answers in the latest supplier specification filled in online that make extra documents required
+ * (required_when), for example the GFSI audit report when the supplier controls hazards through it.
+ */
+function conditionsFrom(
+  types: SupplierDocumentType[],
+  documents: SupplierDocument[],
+): Record<string, boolean> {
+  const specKeys = types.filter((t) => t.form === "supplier_specification").map((t) => t.key);
+  const spec = documents
+    .filter((d) => specKeys.includes(d.type_key) && d.form_data && d.status !== "rejected")
+    .sort((a, b) => b.version - a.version)[0];
+  return spec ? specConditions(spec.form_data as FormData) : {};
+}
+
+const requiredHere = (type: SupplierDocumentType, conditions: Record<string, boolean>) =>
+  type.required || Boolean(type.required_when && conditions[type.required_when]);
+
 export function buildDossier(
   supplier: Pick<Supplier, "id" | "supplier_type">,
   types: SupplierDocumentType[],
@@ -116,6 +136,7 @@ export function buildDossier(
 ): Dossier {
   const asked = typesFor(types, supplier.supplier_type);
   const mine = documents.filter((d) => d.supplier_id === supplier.id);
+  const conditions = conditionsFrom(asked, mine);
   const slot = (type: SupplierDocumentType, article: SupplierArticle | null): DocSlot => {
     const versions = mine
       .filter((d) => d.type_key === type.key && (d.article_id ?? null) === (article?.id ?? null))
@@ -128,8 +149,8 @@ export function buildDossier(
       state: s.state,
       latest: versions[0] ?? null,
       // An optional document only becomes a task once something was uploaded for it.
-      todo: s.todo && (type.required || versions.length > 0),
-      required: type.required,
+      todo: s.todo && (requiredHere(type, conditions) || versions.length > 0),
+      required: requiredHere(type, conditions),
       coveredBy: null,
     };
   };

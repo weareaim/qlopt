@@ -1,6 +1,7 @@
 **Werklog – Claude voor Michiel Droog – 13-12-2026**
 
 - Wat gedaan:
+  - Fase 5 formulierengine: leveranciersspecificatie, allergenenvragenlijst, PPWR-verklaring, eisen onmiddellijke verpakkingen en bedrijfsgegevens online in te vullen in het portaal. Per stap opgeslagen als concept, verder invullen later, nieuwe versie begint met vorige antwoorden, antwoorden overnemen van ander artikel. Controle bij indienen (ook op de server). QA ziet de antwoorden, wat er gewijzigd is sinds de vorige versie, en kan afdrukken. Antwoorden in de specificatie maken extra documenten verplicht (GFSI-auditrapport, dierenwelzijnscertificaat, documenten van de producent).
   - Leveranciersportaal: één login voor meerdere klanten. Na inloggen eerst een keuzescherm (klant, als welke leverancier, wat er nog aan te leveren is); wisselen via "Andere klant". Uitnodiging aan een bestaand account vraagt geen nieuw wachtwoord maar verwijst naar inloggen.
   - Gevarenanalyse grondstoffen in HACCP: productgroepen, gevaren, systematiek per organisatie met risicomatrix, inlezen van de G&R (Excel direct, PDF/Word met AI) met voorstel, archiveren.
   - Wachtwoord wijzigen vraagt huidig wachtwoord en herhaling; wachtwoord vergeten met resetlink (branch van 11 december) gemerged.
@@ -12,7 +13,8 @@
   - Op staging ingelogd testen; daarna PR staging → main.
   - AI-uitlezing van leveranciersdocumenten en G&R-PDF's nog niet getest met echte bestanden (geen AI-sleutel in de testomgeving).
   - Uitnodiging en herinnering op staging testen met een echt e-mailadres (afzender Cubli Mail).
-  - Volgende fase: formulierengine (online invullen van specificatie, allergenen, PPWR).
+  - Formulieren zijn Nederlandstalig; Engelse versie open punt. Uploadplekken binnen een formulierstap (Jan: "uploads" per stap) niet overgenomen: leverancier uploadt die bij de documenten van het artikel. Analyse-uitslag per gevaar is één bestand met datum (Jan: één uitslag koppelen aan meerdere gevaren).
+  - Volgende fase: sjablonen en inrichtingswizard (fase 4).
 - Credits totaal: onbekend
 
 ---

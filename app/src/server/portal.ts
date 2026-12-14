@@ -4,17 +4,31 @@
 // Inviting and reminding run as system, after the caller's right has been checked as the caller.
 import { asPortal, asSystem, asUser } from "./db";
 import { buildDossier } from "@/domain/supplier-dossier";
-import type { Supplier, SupplierArticle, SupplierDocument, SupplierDocumentType } from "@/domain/types";
+import type {
+  FormDraft,
+  Supplier,
+  SupplierArticle,
+  SupplierDocument,
+  SupplierDocumentType,
+} from "@/domain/types";
+import { cleanAnswers, missingFields, type FormData, type HazardRow } from "@/domain/forms/engine";
+import { COMPANY_FORM, STANDARD_FORMS } from "@/domain/forms/standard";
 import { NL } from "@/lib/i18n/nl";
 
 export interface PortalData {
   contact: { id: string; full_name: string; email: string; locale: "nl" | "en" };
   organization: { name: string };
-  supplier: Pick<Supplier, "id" | "name" | "supplier_type" | "status" | "inactive">;
+  supplier: Pick<Supplier, "id" | "name" | "supplier_type" | "status" | "inactive" | "profile">;
   supplierTypeName: string | null;
   types: SupplierDocumentType[];
   articles: SupplierArticle[];
   documents: SupplierDocument[];
+  /** The customer's product groups (options in the specification) and those linked to this supplier. */
+  productGroups: { id: string; code: string; name: string }[];
+  linkedGroups: string[];
+  /** Hazards to account for in the specification: relevant, controlled through the supplier. */
+  hazards: HazardRow[];
+  drafts: Pick<FormDraft, "type_key" | "article_id" | "data" | "step" | "updated_at" | "updated_by">[];
 }
 
 export interface PortalChoice {
@@ -58,7 +72,7 @@ export async function portalData(userId: string, contactId: string): Promise<Por
     );
   return asPortal(userId, c.id, async (tx) => {
     const [org] = await tx`select name from public.organizations where id = ${c.organization_id}`;
-    const [sup] = await tx`select id, name, supplier_type, status, inactive from public.suppliers
+    const [sup] = await tx`select id, name, supplier_type, status, inactive, profile from public.suppliers
       where id = ${c.supplier_id}`;
     if (!org || !sup) return null;
     const [st] = await tx`select name from public.supplier_types
@@ -71,7 +85,36 @@ export async function portalData(userId: string, contactId: string): Promise<Por
     const documents =
       await tx`select to_jsonb(d) - 'reviewed_by' - 'note' as row from public.supplier_documents d
       where d.supplier_id = ${c.supplier_id} order by d.created_at`;
+    const groups = await tx`select id, code, name from public.product_groups
+      where organization_id = ${c.organization_id} and archived_at is null order by code`;
+    const linked =
+      await tx`select product_group_id from public.supplier_product_groups where supplier_id = ${c.supplier_id}`;
+    const hazards =
+      await tx`select h.id, h.product_group_id, h.name, g.name as group_name from public.hazards h
+      join public.product_groups g on g.id = h.product_group_id
+      where h.organization_id = ${c.organization_id} and h.archived_at is null and g.archived_at is null
+        and h.relevant and h.control in ('supplier', 'both')
+      order by g.code, h.name`;
+    const drafts =
+      await tx`select type_key, article_id, data, step, updated_at, updated_by from public.form_drafts
+      where supplier_id = ${c.supplier_id}`;
     return {
+      productGroups: groups.map((g) => ({
+        id: g.id as string,
+        code: g.code as string,
+        name: g.name as string,
+      })),
+      linkedGroups: linked.map((l) => l.product_group_id as string),
+      hazards: hazards.map((h) => ({
+        id: h.id as string,
+        group: h.product_group_id as string,
+        groupName: h.group_name as string,
+        name: h.name as string,
+      })),
+      drafts: drafts.map((d) => ({
+        ...d,
+        updated_at: new Date(d.updated_at as string).toISOString(),
+      })) as PortalData["drafts"],
       contact: { id: c.id, full_name: c.full_name, email: c.email, locale: c.locale },
       organization: { name: org.name as string },
       supplier: sup as PortalData["supplier"],
@@ -109,6 +152,109 @@ export async function portalSubmit(userId: string, contactId: string, s: PortalS
       returning version`;
     return Number(row.version);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Online forms
+// ---------------------------------------------------------------------------
+
+export interface FormSlot {
+  type_key: string;
+  article_id: string | null;
+}
+
+/** Keeps what was filled in so far (one draft per document and article). */
+export async function portalSaveDraft(
+  userId: string,
+  contactId: string,
+  slot: FormSlot,
+  data: FormData,
+  step: number,
+): Promise<void> {
+  const c = await contactOf(userId, contactId);
+  if (!c) throw new Error("No access");
+  await asPortal(userId, c.id, async (tx) => {
+    const zero = "00000000-0000-0000-0000-000000000000";
+    const [found] = await tx`select id from public.form_drafts where supplier_id = ${c.supplier_id}
+      and type_key = ${slot.type_key} and coalesce(article_id, ${zero}::uuid) = coalesce(${slot.article_id}::uuid, ${zero}::uuid)`;
+    if (found)
+      await tx`update public.form_drafts set data = ${tx.json(data)}, step = ${step} where id = ${found.id}`;
+    else
+      await tx`insert into public.form_drafts (organization_id, supplier_id, type_key, article_id, data, step)
+        values (${c.organization_id}, ${c.supplier_id}, ${slot.type_key}, ${slot.article_id}, ${tx.json(data)}, ${step})`;
+  });
+}
+
+export type SubmitFormResult = {
+  error: string | null;
+  missing?: { step: number; label: string }[];
+  version?: number;
+};
+
+/**
+ * Submits a form: checked again on the server (the browser may be old or changed), hidden answers dropped,
+ * then added as a document version that waits for review. The draft is removed.
+ */
+export async function portalSubmitForm(
+  userId: string,
+  contactId: string,
+  slot: FormSlot,
+  answers: FormData,
+): Promise<SubmitFormResult> {
+  const data = await portalData(userId, contactId);
+  if (!data) throw new Error("No access");
+  const type = data.types.find((t) => t.key === slot.type_key);
+  const form = type?.form ? STANDARD_FORMS[type.form] : undefined;
+  if (!type || !form) return { error: "This document cannot be filled in online." };
+  if ((type.scope === "article") !== Boolean(slot.article_id))
+    return { error: "This document cannot be filled in online." };
+  if (slot.article_id && !data.articles.some((a) => a.id === slot.article_id))
+    return { error: "This document cannot be filled in online." };
+  const missing = missingFields(form, answers, data.hazards);
+  if (missing.length) return { error: "Not everything is filled in yet.", missing };
+  const clean = cleanAnswers(form, answers);
+  // Files in the answers must be the supplier's own uploads.
+  const folder = `/supplier-documents/${data.supplier.id}/`;
+  for (const v of Object.values(clean))
+    for (const x of Array.isArray(v) ? v : [v])
+      if (typeof x === "string" && x.includes("/supplier-documents/") && !x.includes(folder))
+        return { error: "This file belongs to another folder." };
+  const formData = {
+    ...clean,
+    _form: form.key,
+    _signed_by: data.contact.full_name,
+    _signed_at: new Date().toISOString(),
+  };
+  const c = await contactOf(userId, contactId);
+  return asPortal(userId, c!.id, async (tx) => {
+    const [row] = await tx`insert into public.supplier_documents
+        (organization_id, supplier_id, article_id, type_key, form_data, uploaded_via)
+      values (${c!.organization_id}, ${c!.supplier_id}, ${slot.article_id}, ${slot.type_key}, ${tx.json(formData)}, 'supplier')
+      returning version`;
+    const zero = "00000000-0000-0000-0000-000000000000";
+    await tx`delete from public.form_drafts where supplier_id = ${c!.supplier_id} and type_key = ${slot.type_key}
+      and coalesce(article_id, ${zero}::uuid) = coalesce(${slot.article_id}::uuid, ${zero}::uuid)`;
+    return { error: null, version: Number(row.version) };
+  });
+}
+
+/** Company and contact details of the supplier; only this part of the supplier changes. */
+export async function portalSaveProfile(
+  userId: string,
+  contactId: string,
+  answers: FormData,
+): Promise<SubmitFormResult> {
+  const c = await contactOf(userId, contactId);
+  if (!c) throw new Error("No access");
+  const missing = missingFields(COMPANY_FORM, answers);
+  if (missing.length) return { error: "Not everything is filled in yet.", missing };
+  const profile = cleanAnswers(COMPANY_FORM, answers);
+  await asPortal(
+    userId,
+    c.id,
+    (tx) => tx`update public.suppliers set profile = ${tx.json(profile)} where id = ${c.supplier_id}`,
+  );
+  return { error: null };
 }
 
 // ---------------------------------------------------------------------------

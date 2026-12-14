@@ -27,6 +27,8 @@ export interface DocumentTypeTemplate {
   alt_group?: string;
   /** Only required when an answer in the supplier specification says so (phase 5). */
   required_when?: string;
+  /** Can be filled in online with this form (src/domain/forms/standard.ts). */
+  form?: string;
   /** Heading on the supplier's page, for example PPWR. */
   section?: string;
   /** An approved version counts as a certificate (goods in, agent, reports). */
@@ -482,3 +484,12 @@ export function supplierTemplateTexts(): string[] {
     ]),
   ];
 }
+
+// Document types that can be filled in online (the forms are in src/domain/forms/standard.ts).
+const FORM_OF: Record<string, string> = {
+  supplier_specification: "supplier_specification",
+  allergen_declaration: "allergens",
+  packaging_requirements: "packaging_requirements",
+  ppwr_doc: "ppwr",
+};
+for (const d of DOCUMENT_TYPES) if (FORM_OF[d.key]) d.form = FORM_OF[d.key];

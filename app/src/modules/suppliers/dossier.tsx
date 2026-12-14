@@ -1,5 +1,8 @@
 // The supplier's dossier: documents per type with versions, articles and the product groups it delivers.
 // Rules from Jan Posthumus' supplier app (src/domain/supplier-dossier.ts); screens follow Qlopt.
+import { FormAnswersSheet, formOf } from "@/modules/forms/form-answers-sheet";
+import type { FormContext } from "@/modules/forms/form-fields";
+import { changedFields, type FormData } from "@/domain/forms/engine";
 import * as React from "react";
 import { ChevronDown, FileText, Plus, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -886,6 +889,8 @@ function ReviewSheet({
       <div className="flex flex-col gap-4">
         {doc.file_path ? (
           <FileView path={doc.file_path} name={doc.file_name} mime={doc.mime_type} size={doc.size} />
+        ) : doc.form_data ? (
+          <FormVersionCard doc={doc} all={all} supplierName={supplier.name} />
         ) : (
           <p className="text-[14px] text-muted">{doc.note ?? tr("Without file")}</p>
         )}
@@ -1164,4 +1169,76 @@ export function supplierTypeOptions(types: SupplierType[]) {
     .filter((t) => t.active)
     .sort((a, b) => a.sort - b.sort)
     .map((t) => ({ value: t.key, label: tr(t.name) }));
+}
+
+/** A version filled in online: who signed, what changed, and the answers. */
+function FormVersionCard({
+  doc,
+  all,
+  supplierName,
+}: {
+  doc: SupplierDocument;
+  all: { documents: SupplierDocument[] };
+  supplierName: string;
+}) {
+  const { organization } = useReadySession();
+  const [open, setOpen] = React.useState(false);
+  const groups = useRows("product_groups").data ?? [];
+  const hazards = useRows("hazards").data ?? [];
+  const previous =
+    all.documents
+      .filter(
+        (d) =>
+          d.supplier_id === doc.supplier_id &&
+          d.type_key === doc.type_key &&
+          (d.article_id ?? null) === (doc.article_id ?? null) &&
+          d.version < doc.version &&
+          d.form_data,
+      )
+      .sort((a, b) => b.version - a.version)[0] ?? null;
+  const form = formOf(doc);
+  const changed =
+    form && previous?.form_data
+      ? changedFields(form, doc.form_data as FormData, previous.form_data as FormData)
+      : null;
+  const ctx: FormContext = {
+    org: organization.name,
+    productGroups: groups.map((g) => ({ id: g.id, code: g.code, name: g.name })),
+    hazards: hazards.flatMap((h) => {
+      const g = groups.find((x) => x.id === h.product_group_id);
+      return g ? [{ id: h.id, group: g.id, groupName: g.name, name: h.name }] : [];
+    }),
+    openFile: (p) => void openStoredFile(p),
+  };
+  return (
+    <div className="rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-3">
+      <p className="text-[15px] font-medium">{tr("Filled in online")}</p>
+      <p className="mt-0.5 text-[13.5px] text-muted">
+        {changed
+          ? changed.length
+            ? tr("{n} answers changed since v{v}", { n: changed.length, v: previous!.version })
+            : tr("Nothing changed since v{n}.", { n: previous!.version })
+          : tr("First version filled in online")}
+      </p>
+      <Button className="mt-2" variant="secondary" size="sm" onClick={() => setOpen(true)}>
+        <FileText />
+        {tr("View answers")}
+      </Button>
+      <FormAnswersSheet
+        open={open}
+        onOpenChange={setOpen}
+        doc={doc}
+        previous={previous}
+        ctx={ctx}
+        subtitle={supplierName}
+      />
+    </div>
+  );
+}
+
+async function openStoredFile(path: string) {
+  if (isDemoMode()) {
+    const { getDemoRepo } = await import("@/data/demo-repo");
+    window.open(await getDemoRepo().fileUrl(path), "_blank", "noopener");
+  } else window.open(`/api/files?path=${encodeURIComponent(path)}`, "_blank", "noopener");
 }

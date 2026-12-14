@@ -224,6 +224,77 @@ export const submitPortalDocument = createServerFn({ method: "POST" })
     }
   });
 
+const MAX_FORM_JSON = 400_000;
+/** Answers as sent by the browser: an object of strings or string lists. */
+function answersOf(json: unknown): Record<string, string | string[]> {
+  const raw = typeof json === "string" && json.length <= MAX_FORM_JSON ? JSON.parse(json) : {};
+  const out: Record<string, string | string[]> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) {
+    // Keys with "_" are context the server sets itself.
+    if (k.length > 200 || k.startsWith("_")) continue;
+    if (typeof v === "string") out[k] = v.slice(0, 5000);
+    else if (Array.isArray(v))
+      out[k] = v
+        .filter((x) => typeof x === "string")
+        .map((x) => x.slice(0, 1000))
+        .slice(0, 100);
+  }
+  return out;
+}
+const slotOf = (d: { type_key?: unknown; article_id?: unknown }) => ({
+  type_key: str(d?.type_key, 100),
+  article_id:
+    typeof d?.article_id === "string" && /^[0-9a-f-]{36}$/i.test(d.article_id) ? d.article_id : null,
+});
+
+/** Keeps a form being filled in (portal). */
+export const savePortalDraft = createServerFn({ method: "POST" })
+  .validator(
+    (d: { contactId: string; type_key: string; article_id: string | null; json: string; step: number }) => ({
+      contactId: str(d?.contactId, 64),
+      slot: slotOf(d),
+      data: answersOf(d?.json),
+      step: Number.isInteger(d?.step) && d.step >= 0 && d.step < 50 ? d.step : 0,
+    }),
+  )
+  .handler(async ({ data }) => {
+    const user = await requireUser();
+    const { portalSaveDraft } = await import("@/server/portal");
+    await portalSaveDraft(user.id, data.contactId, data.slot, data.data, data.step);
+    return { ok: true };
+  });
+
+/** Submits a form filled in online (portal); checked again on the server. */
+export const submitPortalForm = createServerFn({ method: "POST" })
+  .validator((d: { contactId: string; type_key: string; article_id: string | null; json: string }) => ({
+    contactId: str(d?.contactId, 64),
+    slot: slotOf(d),
+    data: answersOf(d?.json),
+  }))
+  .handler(async ({ data }) => {
+    const user = await requireUser();
+    const { portalSubmitForm } = await import("@/server/portal");
+    try {
+      return { json: JSON.stringify(await portalSubmitForm(user.id, data.contactId, data.slot, data.data)) };
+    } catch (e) {
+      console.error("[portal] submit form", e instanceof Error ? e.message : String(e));
+      return { json: JSON.stringify({ error: "The document could not be saved. Try again." }) };
+    }
+  });
+
+/** Saves the company and contact details of the supplier (portal). */
+export const savePortalProfile = createServerFn({ method: "POST" })
+  .validator((d: { contactId: string; json: string }) => ({
+    contactId: str(d?.contactId, 64),
+    data: answersOf(d?.json),
+  }))
+  .handler(async ({ data }) => {
+    const user = await requireUser();
+    const { portalSaveProfile } = await import("@/server/portal");
+    return { json: JSON.stringify(await portalSaveProfile(user.id, data.contactId, data.data)) };
+  });
+
 /** Invites a contact of a supplier to the portal, or sends the invitation again. */
 export const inviteSupplierContact = createServerFn({ method: "POST" })
   .validator((d: { contactId: string }) => ({ contactId: str(d?.contactId, 64) }))

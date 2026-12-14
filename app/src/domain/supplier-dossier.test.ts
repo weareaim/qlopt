@@ -16,6 +16,7 @@ const types: SupplierDocumentType[] = DOCUMENT_TYPES.map((d, i) => ({
   required: d.required ?? true,
   alt_group: d.alt_group ?? null,
   required_when: d.required_when ?? null,
+  form: d.form ?? null,
   section: d.section ?? null,
   is_certificate: d.is_certificate ?? false,
   active: true,
@@ -167,5 +168,23 @@ describe("may deliver", () => {
     expect(mayDeliver({ ...supplier, status: "conditional", exception_reason: "scarcity" }, full).ok).toBe(
       true,
     );
+  });
+});
+
+describe("documents required by answers in the specification", () => {
+  it("the GFSI audit report becomes required when the specification chooses it", () => {
+    const sup = { id: "s1", supplier_type: "raw_material" };
+    const before = buildDossier(sup, types, [], [], TODAY);
+    expect(before.supplierSlots.find((x) => x.type.key === "gfsi_audit_report")?.required).toBe(false);
+    const spec = doc("supplier_specification", "submitted", null, {
+      form_data: {
+        ib64_opties:
+          "GFSI-certificaat met volledig auditrapport waaruit blijkt dat de relevante gevaren beheerst zijn",
+      },
+    });
+    const after = buildDossier(sup, types, [], [spec], TODAY);
+    const slot = after.supplierSlots.find((x) => x.type.key === "gfsi_audit_report")!;
+    expect(slot.required).toBe(true);
+    expect(slot.todo).toBe(true);
   });
 });

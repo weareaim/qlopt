@@ -240,6 +240,7 @@ insert into public.supplier_contacts (organization_id, supplier_id, full_name, e
   select :'other_org', id, 'Paula Hof', 'paula@hof.test', '55555555-5555-5555-5555-555555555555' from public.suppliers where name='Hof Poultry BV';
 select id as paula_other from public.supplier_contacts where organization_id = :'other_org' and email='paula@hof.test' \gset
 insert into auth.users values ('66666666-6666-6666-6666-666666666666','someone@else.test');
+insert into public.supplier_document_types (organization_id, key, name, scope, supplier_types, form) values (:'other_org', 'supplier_specification', 'Supplier specification', 'supplier', '{}', 'supplier_specification');
 select set_config('app.system','', false);
 select set_config('request.jwt.claim.sub','55555555-5555-5555-5555-555555555555', false);
 select set_config('app.portal_contact', '', false);
@@ -247,6 +248,17 @@ insert into public._results select 'the choice lists both customers', count(*) =
 select set_config('app.portal_contact', :'paula_other', false);
 insert into public._results select 'chosen customer: only that supplier', count(*) = 1 and bool_and(name = 'Hof Poultry BV'), string_agg(name, ',') from public.suppliers;
 insert into public._results select 'chosen customer: no documents of the other', count(*) = 0, count(*)::text from public.supplier_documents;
+-- Forms: drafts, a submitted form, company details
+insert into public.form_drafts (organization_id, supplier_id, type_key, data) select :'other_org', id, 'supplier_specification', '{"bedrijfstype":"Producent"}' from public.suppliers where name='Hof Poultry BV';
+insert into public._results select 'contact keeps a draft in its own name', updated_by = 'Paula Hof', coalesce(updated_by,'null') from public.form_drafts;
+select public._expect_fail('one draft per document and article', format($$insert into public.form_drafts (organization_id, supplier_id, type_key) select %L, id, 'supplier_specification' from public.suppliers where name='Hof Poultry BV'$$, :'other_org'));
+select public._expect_ok('contact submits a form', format($$insert into public.supplier_documents (organization_id, supplier_id, type_key, form_data, uploaded_via) select %L, id, 'supplier_specification', '{"bedrijfstype":"Producent"}', 'supplier' from public.suppliers where name='Hof Poultry BV'$$, :'other_org'));
+update public.suppliers set profile = '{"land":"Nederland"}', name = 'Renamed', status = 'approved';
+insert into public._results select 'contact changes only the company details', profile ->> 'land' = 'Nederland' and name = 'Hof Poultry BV' and status <> 'approved', name || ' ' || status from public.suppliers;
+insert into public._results select 'contact reads the customer''s product groups', count(*) = 0, count(*)::text from public.product_groups where organization_id <> :'other_org';
+select set_config('app.portal_contact', :'paula_hof', false);
+insert into public._results select 'drafts of the other customer stay hidden', count(*) = 0, count(*)::text from public.form_drafts;
+select set_config('app.portal_contact', :'paula_other', false);
 select set_config('request.jwt.claim.sub','66666666-6666-6666-6666-666666666666', false);
 insert into public._results select 'another login cannot use this contact', count(*) = 0, count(*)::text from public.suppliers;
 insert into public._results select 'another login has no choices', count(*) = 0, count(*)::text from public.portal_choices();

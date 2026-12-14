@@ -1,11 +1,13 @@
 // Data access of the supplier portal. On the server every call runs as the contact's own login and the
 // chosen customer (src/server/portal.ts, RLS in 0017/0018); the demo reads the sample company.
 // A login can be a contact for several customers: every call names the chosen contact (contactId).
-import type { PortalChoice, PortalData, PortalSubmission } from "@/server/portal";
+import type { FormSlot, PortalChoice, PortalData, PortalSubmission, SubmitFormResult } from "@/server/portal";
 import type { Repo } from "@/data/repo";
 import { MAX_FILE_BYTES } from "@/data/repo";
+import { cleanAnswers, missingFields, type FormData } from "@/domain/forms/engine";
+import { COMPANY_FORM, STANDARD_FORMS } from "@/domain/forms/standard";
 
-export type { PortalChoice, PortalData, PortalSubmission };
+export type { FormSlot, PortalChoice, PortalData, PortalSubmission, SubmitFormResult };
 
 export interface PortalApi {
   choices(): Promise<PortalChoice[]>;
@@ -13,6 +15,9 @@ export interface PortalApi {
   upload(contactId: string, supplierId: string, file: File): Promise<string>;
   submit(contactId: string, s: PortalSubmission): Promise<{ error: string | null; version: number | null }>;
   fileUrl(contactId: string, path: string): Promise<string>;
+  saveDraft(contactId: string, slot: FormSlot, data: FormData, step: number): Promise<void>;
+  submitForm(contactId: string, slot: FormSlot, data: FormData): Promise<SubmitFormResult>;
+  saveProfile(contactId: string, data: FormData): Promise<SubmitFormResult>;
 }
 
 export const serverPortal: PortalApi = {
@@ -43,6 +48,20 @@ export const serverPortal: PortalApi = {
   },
   async fileUrl(contactId, path) {
     return `/api/files?path=${encodeURIComponent(path)}&contact=${encodeURIComponent(contactId)}`;
+  },
+  async saveDraft(contactId, slot, data, step) {
+    const { savePortalDraft } = await import("@/data/server-fns");
+    await savePortalDraft({ data: { contactId, ...slot, json: JSON.stringify(data), step } });
+  },
+  async submitForm(contactId, slot, data) {
+    const { submitPortalForm } = await import("@/data/server-fns");
+    return JSON.parse(
+      (await submitPortalForm({ data: { contactId, ...slot, json: JSON.stringify(data) } })).json,
+    );
+  },
+  async saveProfile(contactId, data) {
+    const { savePortalProfile } = await import("@/data/server-fns");
+    return JSON.parse((await savePortalProfile({ data: { contactId, json: JSON.stringify(data) } })).json);
   },
 };
 
@@ -84,7 +103,23 @@ export function demoPortal(repo: Repo, userId: string): PortalApi {
         repo.list("supplier_documents"),
       ]);
       if (!supplier) return null;
+      const [groups, links, hazards, drafts] = await Promise.all([
+        repo.list("product_groups"),
+        repo.list("supplier_product_groups"),
+        repo.list("hazards"),
+        repo.list("form_drafts"),
+      ]);
+      const liveGroups = groups.filter((g) => !g.archived_at).sort((a, b) => a.code.localeCompare(b.code));
       return {
+        productGroups: liveGroups.map((g) => ({ id: g.id, code: g.code, name: g.name })),
+        linkedGroups: links.filter((l) => l.supplier_id === supplier.id).map((l) => l.product_group_id),
+        hazards: hazards
+          .filter((h) => !h.archived_at && h.relevant && h.control !== "own_process")
+          .flatMap((h) => {
+            const g = liveGroups.find((x) => x.id === h.product_group_id);
+            return g ? [{ id: h.id, group: g.id, groupName: g.name, name: h.name }] : [];
+          }),
+        drafts: drafts.filter((d) => d.supplier_id === supplier.id),
         contact: { id: c.id, full_name: c.full_name, email: c.email, locale: c.locale },
         organization: { name: orgs[0]?.name ?? "" },
         supplier: {
@@ -93,6 +128,7 @@ export function demoPortal(repo: Repo, userId: string): PortalApi {
           supplier_type: supplier.supplier_type,
           status: supplier.status,
           inactive: supplier.inactive,
+          profile: supplier.profile,
         },
         supplierTypeName: supplierTypes.find((t) => t.key === supplier.supplier_type)?.name ?? null,
         types,
@@ -130,6 +166,83 @@ export function demoPortal(repo: Repo, userId: string): PortalApi {
     },
     fileUrl(_contactId, path) {
       return repo.fileUrl(path);
+    },
+    async saveDraft(contactId, slot, data, step) {
+      const c = await contact(contactId);
+      if (!c) throw new Error("No access");
+      const found = (await repo.list("form_drafts")).find(
+        (d) =>
+          d.supplier_id === c.supplier_id &&
+          d.type_key === slot.type_key &&
+          (d.article_id ?? null) === slot.article_id,
+      );
+      const actor = { id: null, name: `${c.full_name} (supplier)`, kind: "user" as const };
+      if (found) await repo.update("form_drafts", found.id, { data, step, updated_by: c.full_name }, actor);
+      else
+        await repo.insert(
+          "form_drafts",
+          { supplier_id: c.supplier_id, ...slot, data, step, updated_by: c.full_name } as never,
+          actor,
+        );
+    },
+    async submitForm(contactId, slot, data) {
+      const c = await contact(contactId);
+      const d = c ? await this.load(contactId) : null;
+      if (!c || !d) return { error: "No access" };
+      const type = d.types.find((t) => t.key === slot.type_key);
+      const form = type?.form ? STANDARD_FORMS[type.form] : undefined;
+      if (!form) return { error: "This document cannot be filled in online." };
+      const missing = missingFields(form, data, d.hazards);
+      if (missing.length) return { error: "Not everything is filled in yet.", missing };
+      const prev = d.documents.filter(
+        (x) => x.type_key === slot.type_key && (x.article_id ?? null) === slot.article_id,
+      );
+      const version = Math.max(0, ...prev.map((x) => x.version)) + 1;
+      const actor = { id: null, name: `${c.full_name} (supplier)`, kind: "user" as const };
+      await repo.insert(
+        "supplier_documents",
+        {
+          supplier_id: c.supplier_id,
+          ...slot,
+          version,
+          status: "submitted",
+          uploaded_via: "supplier",
+          uploaded_by: c.full_name,
+          form_data: {
+            ...cleanAnswers(form, data),
+            _form: form.key,
+            _signed_by: c.full_name,
+            _signed_at: new Date().toISOString(),
+          },
+        } as never,
+        actor,
+      );
+      const draft = d.drafts.find(
+        (x) => x.type_key === slot.type_key && (x.article_id ?? null) === slot.article_id,
+      );
+      const row =
+        draft &&
+        (await repo.list("form_drafts")).find(
+          (x) =>
+            x.supplier_id === c.supplier_id &&
+            x.type_key === slot.type_key &&
+            (x.article_id ?? null) === slot.article_id,
+        );
+      if (row) await repo.remove("form_drafts", row.id, actor);
+      return { error: null, version };
+    },
+    async saveProfile(contactId, data) {
+      const c = await contact(contactId);
+      if (!c) return { error: "No access" };
+      const missing = missingFields(COMPANY_FORM, data);
+      if (missing.length) return { error: "Not everything is filled in yet.", missing };
+      await repo.update(
+        "suppliers",
+        c.supplier_id,
+        { profile: cleanAnswers(COMPANY_FORM, data) },
+        { id: null, name: `${c.full_name} (supplier)`, kind: "user" },
+      );
+      return { error: null };
     },
   };
 }

@@ -1,0 +1,317 @@
+// Form engine for online forms (supplier portal and QA). A form is data: steps with fields, and conditions
+// as data instead of functions, so an organisation can keep its own copy (wizard, superadmin) and the
+// database can store it. Filling in, checking on submit, showing to QA and printing use the same definition.
+// Based on Jan Posthumus' formulier.ts; field keys never change: answers of suppliers refer to them.
+
+/** Answers: field key → value. Matrix cells as "<matrix>.<row>.<column>". Keys starting with "_" are context. */
+export type FormData = Record<string, string | string[]>;
+
+/**
+ * A condition on the answers.
+ * field: a field key; "$row.<col>" means a column in the same matrix row; "_type" etc. are context values.
+ * is: equals one of the values; not: equals none of them; has: a ticked option list contains one of them;
+ * filled: has any answer. all / any combine conditions.
+ */
+export type Cond =
+  | { field: string; is: string | string[] }
+  | { field: string; not: string | string[] }
+  | { field: string; has: string | string[] }
+  | { field: string; filled: boolean }
+  | { all: Cond[] }
+  | { any: Cond[] };
+
+type Base = {
+  key: string;
+  label: string;
+  help?: string;
+  required?: boolean;
+  /** Only shown (and only required) when the condition holds. */
+  when?: Cond;
+};
+
+export type Field =
+  | (Base & { type: "text" | "textarea" | "email" | "tel" | "date" | "number"; unit?: string })
+  | (Base & { type: "radio" | "checks"; options: string[]; optionsFrom?: "product_groups" })
+  | (Base & { type: "check" })
+  | (Base & { type: "file"; info?: string })
+  | { type: "info"; key: string; label: string; text: string[]; when?: Cond }
+  | (Base & {
+      type: "matrix";
+      rows: { key: string; label: string; help?: string; other?: boolean }[];
+      cols: Field[];
+      /** Rows are ticked (stored as <matrix>.<row>.<rowCheck> = "Ja"); required = at least one row ticked. */
+      rowCheck?: string;
+    })
+  | (Base & {
+      type: "hazards";
+      /** Must every hazard controlled with analyses have a recent result? */
+      analysisRequired?: Cond;
+    });
+
+export type Step = { key: string; title: string; intro?: string; fields: Field[] };
+
+export interface FormDefinition {
+  key: string;
+  title: string;
+  /** Shown above the submit button. */
+  submitNote?: string;
+  steps: Step[];
+}
+
+// ---------------------------------------------------------------------------
+// Values
+// ---------------------------------------------------------------------------
+
+export const YES = "Ja";
+export const NO = "Nee";
+export const JN = [YES, NO];
+export const JNN = [YES, NO, "N.v.t."];
+
+export const val = (d: FormData, k: string) => {
+  const v = d[k];
+  return Array.isArray(v) ? v.join(", ") : (v ?? "");
+};
+export const list = (d: FormData, k: string): string[] => {
+  const v = d[k];
+  return Array.isArray(v) ? v : v ? [v] : [];
+};
+export const has = (d: FormData, k: string, option: string) => list(d, k).includes(option);
+const isEmpty = (d: FormData, k: string) => list(d, k).filter((x) => x.trim() !== "").length === 0;
+
+export function slug(s: string) {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Placeholder for the customer's name in form texts. */
+export const ORG = "{org}";
+export const orgText = (s: string, org: string) =>
+  s.startsWith(ORG)
+    ? org.charAt(0).toUpperCase() + org.slice(1) + s.slice(ORG.length).replaceAll(ORG, org)
+    : s.replaceAll(ORG, org);
+
+// ---------------------------------------------------------------------------
+// Conditions
+// ---------------------------------------------------------------------------
+
+const asList = (v: string | string[]) => (Array.isArray(v) ? v : [v]);
+
+/** Does the condition hold? row is the matrix row prefix ("<matrix>.<row>") for "$row." fields. */
+export function holds(c: Cond | undefined, d: FormData, row?: string): boolean {
+  if (!c) return true;
+  if ("all" in c) return c.all.every((x) => holds(x, d, row));
+  if ("any" in c) return c.any.some((x) => holds(x, d, row));
+  const key = c.field.startsWith("$row.") ? `${row ?? ""}.${c.field.slice(5)}` : c.field;
+  if ("is" in c) return asList(c.is).includes(val(d, key));
+  if ("not" in c) return !asList(c.not).includes(val(d, key));
+  if ("has" in c) return asList(c.has).some((o) => has(d, key, o));
+  return c.filled === !isEmpty(d, key);
+}
+
+export const visible = (f: Field, d: FormData, row?: string) => holds(f.when, d, row);
+
+/** Is this matrix row ticked? ("V.t." is an older notation.) */
+export const rowChecked = (d: FormData, matrix: string, row: string, check: string) =>
+  [YES, "V.t."].includes(val(d, `${matrix}.${row}.${check}`));
+
+// ---------------------------------------------------------------------------
+// Hazards per product group
+// ---------------------------------------------------------------------------
+
+/** A hazard the supplier must account for: from the customer's hazard analysis of raw materials. */
+export type HazardRow = { id: string; group: string; groupName: string; name: string };
+
+export const HAZARD_CONTROL = [
+  "Uitvoeren analyses",
+  "Opvragen analyses",
+  "Eliminatie door eigen proces",
+  "Anders",
+];
+export const ANALYSIS_CONTROL = ["Uitvoeren analyses", "Opvragen analyses"];
+export const HAZARD_FREQ = ["Dagelijks", "Wekelijks", "Maandelijks", "Jaarlijks", "Anders"];
+export const MAX_ANALYSIS_MONTHS = 6;
+
+export const hz = (
+  id: string,
+  part:
+    | "risico"
+    | "onderbouwing"
+    | "beheersing"
+    | "beheersing_anders"
+    | "frequentie"
+    | "frequentie_anders"
+    | "analyse"
+    | "analyse_datum"
+    | "naam",
+) => `hz.${id}.${part}`;
+
+/** Is the hazard a real risk controlled with analyses (so a frequency and a result belong to it)? */
+export const usesAnalysis = (d: FormData, id: string) =>
+  val(d, hz(id, "risico")) === YES && list(d, hz(id, "beheersing")).some((b) => ANALYSIS_CONTROL.includes(b));
+
+/** Free rows for a product group the customer does not list. */
+export const OTHER_HAZARD_ROWS = ["o1", "o2", "o3"];
+
+/** The hazards of the chosen product groups (plus free rows for "other"). */
+export function hazardsFor(d: FormData, register: HazardRow[]): HazardRow[] {
+  const groups = list(d, "productgroepen");
+  const rows = register.filter((h) => groups.includes(h.group));
+  if (val(d, "overige_groep"))
+    for (const o of OTHER_HAZARD_ROWS)
+      rows.push({ id: o, group: "overige", groupName: `Overige: ${val(d, "overige_groep")}`, name: "" });
+  return rows;
+}
+
+/** Not older than MAX_ANALYSIS_MONTHS (and not in the future). */
+export function isRecent(date: string, today: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const limit = new Date(`${today}T00:00:00Z`);
+  limit.setUTCMonth(limit.getUTCMonth() - MAX_ANALYSIS_MONTHS);
+  return date >= limit.toISOString().slice(0, 10) && date <= today;
+}
+
+// ---------------------------------------------------------------------------
+// Checking on submit
+// ---------------------------------------------------------------------------
+
+export type Missing = { step: number; label: string };
+
+export function missingFields(
+  form: Pick<FormDefinition, "steps">,
+  d: FormData,
+  register: HazardRow[] = [],
+  today = new Date().toISOString().slice(0, 10),
+): Missing[] {
+  const out: Missing[] = [];
+  form.steps.forEach((step, i) => {
+    for (const f of step.fields) {
+      if (f.type === "info" || !visible(f, d)) continue;
+      if (f.type === "hazards") {
+        for (const h of hazardsFor(d, register)) {
+          if (h.group === "overige" && !val(d, hz(h.id, "naam"))) continue; // empty free row
+          const label = `${h.groupName}: ${h.name || val(d, hz(h.id, "naam"))}`;
+          const risk = val(d, hz(h.id, "risico"));
+          if (!risk) out.push({ step: i, label: `${label} (reëel risico?)` });
+          else if (risk === NO && !val(d, hz(h.id, "onderbouwing")))
+            out.push({ step: i, label: `${label} (onderbouwing)` });
+          else if (risk === YES && isEmpty(d, hz(h.id, "beheersing")))
+            out.push({ step: i, label: `${label} (beheersing)` });
+          else if (usesAnalysis(d, h.id) && isEmpty(d, hz(h.id, "frequentie")))
+            out.push({ step: i, label: `${label} (frequentie)` });
+          if (usesAnalysis(d, h.id) && holds(f.analysisRequired, d) && f.analysisRequired) {
+            if (!val(d, hz(h.id, "analyse"))) out.push({ step: i, label: `${label} (analyse-uitslag)` });
+            else if (!isRecent(val(d, hz(h.id, "analyse_datum")), today))
+              out.push({
+                step: i,
+                label: `${label} (datum analyse ontbreekt of ouder dan ${MAX_ANALYSIS_MONTHS} maanden)`,
+              });
+          }
+        }
+        continue;
+      }
+      if (f.type === "matrix") {
+        if (f.rowCheck) {
+          const on = f.rows.filter((r) => rowChecked(d, f.key, r.key, f.rowCheck!));
+          if (f.required && on.length === 0) out.push({ step: i, label: f.label });
+          for (const r of on)
+            if (r.other && isEmpty(d, `${f.key}.${r.key}.omschrijving`))
+              out.push({ step: i, label: `${f.label}: ${r.label}, namelijk` });
+        }
+        for (const r of f.rows) {
+          if (f.rowCheck && !rowChecked(d, f.key, r.key, f.rowCheck)) continue;
+          for (const c of f.cols) {
+            if (c.type === "info" || c.type === "hazards" || c.type === "matrix") continue;
+            if (!visible(c, d, `${f.key}.${r.key}`)) continue;
+            if (c.required && isEmpty(d, `${f.key}.${r.key}.${c.key}`))
+              out.push({ step: i, label: `${f.label}: ${r.label}` });
+          }
+        }
+        continue;
+      }
+      if (f.required && isEmpty(d, f.key)) out.push({ step: i, label: f.label });
+    }
+  });
+  return out.filter((m, i) => out.findIndex((x) => x.label === m.label) === i);
+}
+
+/** Field keys of a step (to clear unticked boxes when saving a step). */
+export const stepPrefixes = (step: Step) => step.fields.filter((f) => f.type !== "info").map((f) => f.key);
+export const belongsTo = (key: string, prefixes: string[]) =>
+  prefixes.some((p) => key === p || key.startsWith(`${p}.`));
+
+/** Answered anew with every version (signature, date); they never count as a change and are not carried over. */
+export const ALWAYS_NEW = [
+  "datum",
+  "verklaring",
+  "wijzigingsprocedure",
+  "onderteken_akkoord",
+  "onderteken_naam",
+  "onderteken_functie",
+];
+
+/** A new version starts from the previous answers, without signature and context. */
+export function carryOver(prev: FormData): FormData {
+  const out: FormData = {};
+  for (const [k, v] of Object.entries(prev)) if (!k.startsWith("_") && !ALWAYS_NEW.includes(k)) out[k] = v;
+  return out;
+}
+
+/** Labels of the answers that differ from the previous version (for QA). */
+export function changedFields(form: Pick<FormDefinition, "steps">, d: FormData, prev: FormData): string[] {
+  const out: string[] = [];
+  for (const step of form.steps)
+    for (const f of step.fields) {
+      if (f.type === "info" || ALWAYS_NEW.includes(f.key)) continue;
+      if (f.type === "hazards") {
+        const keys = new Set(
+          [...Object.keys(d), ...Object.keys(prev)].filter(
+            (k) => k.startsWith("hz.") && val(d, k) !== val(prev, k),
+          ),
+        );
+        if (keys.size) out.push(f.label);
+        continue;
+      }
+      if (f.type === "matrix") {
+        for (const r of f.rows) {
+          const p = `${f.key}.${r.key}.`;
+          const keys = new Set([...Object.keys(d), ...Object.keys(prev)].filter((k) => k.startsWith(p)));
+          if ([...keys].some((k) => val(d, k) !== val(prev, k))) out.push(`${f.label}: ${r.label}`);
+        }
+        continue;
+      }
+      if (val(d, f.key) !== val(prev, f.key)) out.push(f.label);
+    }
+  return out;
+}
+
+/** Only the answers that belong to visible fields (hidden answers are dropped on submit). */
+export function cleanAnswers(form: Pick<FormDefinition, "steps">, d: FormData): FormData {
+  const out: FormData = {};
+  const keep = (k: string) => {
+    if (d[k] !== undefined) out[k] = d[k];
+  };
+  for (const step of form.steps)
+    for (const f of step.fields) {
+      if (f.type === "info" || !visible(f, d)) continue;
+      if (f.type === "matrix" || f.type === "hazards") {
+        const p = `${f.key}.`;
+        for (const k of Object.keys(d))
+          if (k.startsWith(p)) {
+            if (f.type === "matrix") {
+              const [, row, col] = k.split(".");
+              const c = f.cols.find((x) => x.key === col);
+              if (c && !visible(c, d, `${f.key}.${row}`)) continue;
+            }
+            keep(k);
+          }
+        continue;
+      }
+      keep(f.key);
+    }
+  for (const k of Object.keys(d)) if (k.startsWith("_")) keep(k);
+  return out;
+}

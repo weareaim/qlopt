@@ -75,6 +75,7 @@ const IMPORT_ORDER = [
   "supplier_document_types",
   "supplier_articles",
   "supplier_contacts",
+  "form_drafts",
   "supplier_product_groups",
   "supplier_documents",
   "counters",

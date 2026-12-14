@@ -562,9 +562,21 @@ export interface SupplierDocumentType extends BaseRow {
   required_when: string | null;
   section: string | null;
   is_certificate: boolean;
+  /** Can be filled in online with this form (a key of src/domain/forms). */
+  form?: string | null;
   active: boolean;
   description: string | null;
   sort: number;
+}
+
+/** A form being filled in: one per supplier, document type and article. */
+export interface FormDraft extends BaseRow {
+  supplier_id: ID;
+  type_key: string;
+  article_id: ID | null;
+  data: Record<string, string | string[]>;
+  step: number;
+  updated_by: string | null;
 }
 
 export type SupplierDocumentStatus = "submitted" | "approved" | "rejected";
@@ -655,6 +667,7 @@ export interface Tables {
   supplier_document_types: SupplierDocumentType;
   supplier_articles: SupplierArticle;
   supplier_contacts: SupplierContact;
+  form_drafts: FormDraft;
   supplier_product_groups: SupplierProductGroup;
   supplier_documents: SupplierDocument;
   tasks: Task;

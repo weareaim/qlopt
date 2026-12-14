@@ -3,7 +3,16 @@
 // The rules are the same as on the supplier page (src/domain/supplier-dossier.ts).
 import * as React from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftRight, ChevronDown, ChevronRight, FileText, LogOut, Upload } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Building2,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  LogOut,
+  PencilLine,
+  Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useSession } from "@/app/session";
 import { Wordmark } from "@/components/app/wordmark";
@@ -17,10 +26,15 @@ import { buildDossier, type DocSlot, type DocState } from "@/domain/supplier-dos
 import type { Supplier, SupplierArticle, SupplierDocument, SupplierDocumentType } from "@/domain/types";
 import { MAX_FILE_BYTES } from "@/data/repo";
 import { ACCEPTED_FILES, formatBytes } from "@/modules/documents/file-view";
-import { formatDate, today } from "@/lib/format";
+import { formatDate, formatDateTime, today } from "@/lib/format";
 import { storedLocale, tr, trn } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { PortalApi, PortalChoice, PortalData, PortalSubmission } from "./api";
+import { PortalForm, type FormTarget, type PortalFormApi } from "./portal-form";
+import { COMPANY_FORM, STANDARD_FORMS } from "@/domain/forms/standard";
+import { missingFields } from "@/domain/forms/engine";
+import type { FormContext } from "@/modules/forms/form-fields";
+import { FormAnswersSheet } from "@/modules/forms/form-answers-sheet";
 
 const STATE: Record<DocState, { label: () => string; tone: Tone }> = {
   missing: { label: () => tr("Missing"), tone: "bad" },
@@ -34,11 +48,9 @@ const STATE: Record<DocState, { label: () => string; tone: Tone }> = {
 type Target = { type: SupplierDocumentType; article: SupplierArticle | null };
 
 /** The portal calls for one chosen customer. */
-interface CustomerPortal {
+interface CustomerPortal extends PortalFormApi {
   load(): Promise<PortalData | null>;
-  upload(supplierId: string, file: File): Promise<string>;
   submit(s: PortalSubmission): Promise<{ error: string | null; version: number | null }>;
-  fileUrl(path: string): Promise<string>;
 }
 
 const forCustomer = (api: PortalApi, contactId: string): CustomerPortal => ({
@@ -46,7 +58,17 @@ const forCustomer = (api: PortalApi, contactId: string): CustomerPortal => ({
   upload: (supplierId, file) => api.upload(contactId, supplierId, file),
   submit: (s) => api.submit(contactId, s),
   fileUrl: (path) => api.fileUrl(contactId, path),
+  saveDraft: (slot, data, step) => api.saveDraft(contactId, slot, data, step),
+  submitForm: (slot, data) => api.submitForm(contactId, slot, data),
+  saveProfile: (data) => api.saveProfile(contactId, data),
 });
+
+/** Opening a form, and the drafts, for every row of the dossier. */
+const FillContext = React.createContext<{
+  onFill: (t: FormTarget) => void;
+  drafts: PortalData["drafts"];
+  formCtx: FormContext;
+}>({ onFill: () => {}, drafts: [], formCtx: { org: "", productGroups: [], hazards: [] } });
 
 // The chosen customer survives a reload of this tab, not a new sign-in.
 const CHOICE_KEY = "qlopt.portal.contact";
@@ -91,6 +113,8 @@ export function SupplierPortal() {
     enabled: Boolean(portal),
   });
   const [target, setTarget] = React.useState<Target | null>(null);
+  const [formTarget, setFormTarget] = React.useState<FormTarget | null>(null);
+  React.useEffect(() => setFormTarget(null), [contactId]);
 
   // Before the contact chose a language on this device: the language the organisation set for it.
   const applied = React.useRef(false);
@@ -114,7 +138,25 @@ export function SupplierPortal() {
   else if (!choices.length) body = <NoPortalAccess onSignOut={signOut} />;
   else if (!portal) body = <CustomerChoice api={api} choices={choices} onChoose={choose} />;
   else if (!data) body = <NoPortalAccess onSignOut={signOut} />;
-  else body = <PortalDossier data={data} onUpload={setTarget} api={portal} />;
+  else if (formTarget)
+    body = <PortalForm target={formTarget} data={data} api={portal} onClose={() => setFormTarget(null)} />;
+  else
+    body = (
+      <FillContext.Provider
+        value={{
+          onFill: setFormTarget,
+          drafts: data.drafts,
+          formCtx: {
+            org: data.organization.name,
+            productGroups: data.productGroups,
+            hazards: data.hazards,
+            openFile: (p) => void portal.fileUrl(p).then((u) => window.open(u, "_blank", "noopener")),
+          },
+        }}
+      >
+        <PortalDossier data={data} onUpload={setTarget} api={portal} />
+      </FillContext.Provider>
+    );
 
   return (
     <div className="min-h-dvh">
@@ -291,6 +333,7 @@ function PortalDossier({
         </p>
       ) : (
         <>
+          <CompanyDetails data={data} />
           <PortalSection title={tr("Company documents")}>
             <PortalSlots slots={dossier.supplierSlots} onUpload={onUpload} api={api} />
           </PortalSection>
@@ -383,6 +426,11 @@ function PortalSlotRow({
   api: CustomerPortal;
 }) {
   const [open, setOpen] = React.useState(false);
+  const fill = React.useContext(FillContext);
+  const form = s.type.form ? STANDARD_FORMS[s.type.form] : undefined;
+  const draft = fill.drafts.find(
+    (d) => d.type_key === s.type.key && (d.article_id ?? null) === (s.article?.id ?? null),
+  );
   const optional = !s.required && s.versions.length === 0;
   const st = s.coveredBy ? { label: () => tr("Covered"), tone: "neutral" as Tone } : STATE[s.state];
   const latest = s.latest;
@@ -413,6 +461,11 @@ function PortalSlotRow({
                     ? tr("One of: {group}", { group: tr(s.type.alt_group) })
                     : tr("Not uploaded yet")}
           </p>
+          {draft ? (
+            <p className="mt-1 text-[13px] text-primary">
+              {tr("Draft saved {time}", { time: formatDateTime(draft.updated_at) })}
+            </p>
+          ) : null}
           {latest?.status === "rejected" && latest.review_note ? (
             <p className="mt-2 rounded-[var(--radius-control)] bg-bad-tint/50 px-3 py-2 text-[13.5px]">
               <span className="font-medium">{tr("Reason for rejection")}:</span> {latest.review_note}
@@ -422,8 +475,22 @@ function PortalSlotRow({
         {!optional ? <StatusPill tone={st.tone}>{st.label()}</StatusPill> : null}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1">
+        {s.state !== "in_review" && form ? (
+          <Button
+            variant={s.todo && !s.coveredBy ? "secondary" : "quiet"}
+            size="sm"
+            onClick={() => fill.onFill({ kind: "document", type: s.type, article: s.article, form })}
+          >
+            <PencilLine />
+            {draft ? tr("Continue filling in") : latest ? tr("New version online") : tr("Fill in online")}
+          </Button>
+        ) : null}
         {s.state !== "in_review" ? (
-          <Button variant={s.todo && !s.coveredBy ? "secondary" : "quiet"} size="sm" onClick={onUpload}>
+          <Button
+            variant={s.todo && !s.coveredBy && !form ? "secondary" : "quiet"}
+            size="sm"
+            onClick={onUpload}
+          >
             <Upload />
             {latest ? tr("New version") : tr("Upload")}
           </Button>
@@ -447,6 +514,8 @@ function PortalSlotRow({
 }
 
 function PortalVersion({ v, api }: { v: SupplierDocument; api: CustomerPortal }) {
+  const [show, setShow] = React.useState(false);
+  const fill = React.useContext(FillContext);
   const open = async () => {
     if (!v.file_path) return;
     try {
@@ -469,6 +538,17 @@ function PortalVersion({ v, api }: { v: SupplierDocument; api: CustomerPortal })
           {v.file_name ?? tr("File")}
         </button>
       ) : null}
+      {v.form_data ? (
+        <button
+          type="button"
+          onClick={() => setShow(true)}
+          className="ml-2 inline-flex items-center gap-1 text-primary"
+        >
+          <FileText className="size-3.5" />
+          {tr("Filled in online")}
+        </button>
+      ) : null}
+      <FormAnswersSheet open={show} onOpenChange={setShow} doc={v} ctx={fill.formCtx} />
     </li>
   );
 }
@@ -643,5 +723,39 @@ function PortalUploadSheet({
         </Field>
       </div>
     </Sheet>
+  );
+}
+
+/** Company and contact details: once per supplier, for all documents. */
+function CompanyDetails({ data }: { data: PortalData }) {
+  const fill = React.useContext(FillContext);
+  const profile = data.supplier.profile ?? {};
+  const complete = missingFields(COMPANY_FORM, profile).length === 0;
+  const filled = Object.keys(profile).length > 0;
+  return (
+    <section className="mt-9">
+      <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-3.5 md:px-5">
+        <Building2 className="size-5 text-primary" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-medium">{tr("Company and contact details")}</p>
+          <p className="text-[13.5px] text-muted">
+            {complete
+              ? [profile.postcode_plaats, profile.qa_naam].filter(Boolean).join(" · ")
+              : tr("Address and contact persons, once for all documents.")}
+          </p>
+        </div>
+        <StatusPill tone={complete ? "good" : "warn"}>
+          {complete ? tr("Complete") : tr("To fill in")}
+        </StatusPill>
+        <Button
+          variant={complete ? "quiet" : "secondary"}
+          size="sm"
+          onClick={() => fill.onFill({ kind: "company", form: COMPANY_FORM })}
+        >
+          <PencilLine />
+          {filled ? tr("Change") : tr("Fill in")}
+        </Button>
+      </div>
+    </section>
   );
 }

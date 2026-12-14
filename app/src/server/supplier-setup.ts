@@ -17,9 +17,9 @@ export async function installSupplierStandard(organizationId?: string): Promise<
             on conflict (organization_id, key) do nothing`;
         for (const d of DOCUMENT_TYPES)
           await tx`insert into public.supplier_document_types
-              (organization_id, key, name, scope, supplier_types, validity_months, required, alt_group, required_when, section, is_certificate, description, sort)
+              (organization_id, key, name, scope, supplier_types, validity_months, required, alt_group, required_when, section, is_certificate, description, sort, form)
             values (${org}, ${d.key}, ${d.name}, ${d.scope}, ${d.supplier_types}, ${d.validity_months}, ${d.required ?? true},
-              ${d.alt_group ?? null}, ${d.required_when ?? null}, ${d.section ?? null}, ${d.is_certificate ?? false}, ${d.description ?? null}, ${d.sort})
+              ${d.alt_group ?? null}, ${d.required_when ?? null}, ${d.section ?? null}, ${d.is_certificate ?? false}, ${d.description ?? null}, ${d.sort}, ${d.form ?? null})
             on conflict (organization_id, key) do nothing`;
       }
       // Suppliers from before supplier types get one from their kind.
