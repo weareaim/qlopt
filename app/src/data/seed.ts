@@ -40,6 +40,7 @@ import type {
 import { RULES } from "@/agent/rules";
 import { STANDARD_TEMPLATE, relevantItemKeys } from "@/domain/machine-validation";
 import { DEFAULT_METHOD, withOutcome } from "@/domain/hazards";
+import { STANDARD_POSITIONS } from "@/domain/templates/positions";
 import { DOCUMENT_TYPES, SUPPLIER_TYPES, typeForKind } from "@/domain/templates/suppliers";
 
 export const DEMO_ORG_ID = "org-northfield";
@@ -1577,6 +1578,27 @@ export function buildSeed() {
     supplier_articles: supplierArticles,
     supplier_contacts: supplierContacts,
     form_drafts: [],
+    form_settings: [],
+    machine_validation_templates: [],
+    listeria_answers: [],
+    api_keys: [],
+    positions: STANDARD_POSITIONS.map((x, i) => ({
+      ...base(`pos-${x.key}`),
+      key: x.key,
+      title: x.title,
+      question: x.question,
+      status: i < 2 ? ("decided" as const) : ("open" as const),
+      value:
+        i === 0
+          ? "Supplier audit including analysis results, before the first delivery."
+          : i === 1
+            ? "3 years"
+            : null,
+      rationale: i === 0 ? "Informatieblad 64 §5.3 measure 3." : null,
+      decided_by: i < 2 ? "Eva Lindqvist" : null,
+      decided_at: i < 2 ? dayOffset(-30) + "T10:00:00Z" : null,
+      sort: x.sort,
+    })),
     supplier_product_groups: supplierProductGroups,
     supplier_documents: supplierDocuments,
     tasks,

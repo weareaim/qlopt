@@ -3,8 +3,9 @@
 // A login can be a contact for several customers: every call names the chosen contact (contactId).
 import type { FormSlot, PortalChoice, PortalData, PortalSubmission, SubmitFormResult } from "@/server/portal";
 import type { Repo } from "@/data/repo";
+import type { ListeriaQuestion } from "@/domain/types";
 import { MAX_FILE_BYTES } from "@/data/repo";
-import { cleanAnswers, missingFields, type FormData } from "@/domain/forms/engine";
+import { cleanAnswers, missingFields, withHidden, type FormData } from "@/domain/forms/engine";
 import { COMPANY_FORM, STANDARD_FORMS } from "@/domain/forms/standard";
 
 export type { FormSlot, PortalChoice, PortalData, PortalSubmission, SubmitFormResult };
@@ -18,6 +19,13 @@ export interface PortalApi {
   saveDraft(contactId: string, slot: FormSlot, data: FormData, step: number): Promise<void>;
   submitForm(contactId: string, slot: FormSlot, data: FormData): Promise<SubmitFormResult>;
   saveProfile(contactId: string, data: FormData): Promise<SubmitFormResult>;
+  /** Answers one Listeria question for an article; null removes the answer. */
+  answerListeria(
+    contactId: string,
+    articleId: string,
+    key: ListeriaQuestion,
+    value: boolean | null,
+  ): Promise<void>;
   /** AI proposals for a form from an uploaded document; nothing is saved. */
   prefill(contactId: string, typeKey: string, path: string): Promise<PrefillResult>;
 }
@@ -77,6 +85,10 @@ export const serverPortal: PortalApi = {
       .json()
       .catch(() => ({ error: "The document could not be read. Try again." }))) as PrefillResult;
   },
+  async answerListeria(contactId, articleId, key, value) {
+    const { answerPortalListeria } = await import("@/data/server-fns");
+    await answerPortalListeria({ data: { contactId, articleId, key, value } });
+  },
   async saveProfile(contactId, data) {
     const { savePortalProfile } = await import("@/data/server-fns");
     return JSON.parse((await savePortalProfile({ data: { contactId, json: JSON.stringify(data) } })).json);
@@ -121,12 +133,15 @@ export function demoPortal(repo: Repo, userId: string): PortalApi {
         repo.list("supplier_documents"),
       ]);
       if (!supplier) return null;
-      const [groups, links, hazards, drafts] = await Promise.all([
+      const [groups, links, hazards, drafts, settings, listeria] = await Promise.all([
         repo.list("product_groups"),
         repo.list("supplier_product_groups"),
         repo.list("hazards"),
         repo.list("form_drafts"),
+        repo.list("form_settings"),
+        repo.list("listeria_answers"),
       ]);
+      const own = articles.filter((a) => a.supplier_id === supplier.id).map((a) => a.id);
       const liveGroups = groups.filter((g) => !g.archived_at).sort((a, b) => a.code.localeCompare(b.code));
       return {
         productGroups: liveGroups.map((g) => ({ id: g.id, code: g.code, name: g.name })),
@@ -138,6 +153,8 @@ export function demoPortal(repo: Repo, userId: string): PortalApi {
             return g ? [{ id: h.id, group: g.id, groupName: g.name, name: h.name }] : [];
           }),
         drafts: drafts.filter((d) => d.supplier_id === supplier.id),
+        formSettings: Object.fromEntries(settings.map((x) => [x.form_key, x.hidden])),
+        listeria: listeria.filter((l) => own.includes(l.article_id)),
         contact: { id: c.id, full_name: c.full_name, email: c.email, locale: c.locale },
         organization: { name: orgs[0]?.name ?? "" },
         supplier: {
@@ -156,6 +173,26 @@ export function demoPortal(repo: Repo, userId: string): PortalApi {
     },
     upload(_contactId, supplierId, file) {
       return repo.uploadFile(`supplier-documents/${supplierId}`, file);
+    },
+    async answerListeria(contactId, articleId, key, value) {
+      const c = await contact(contactId);
+      const article = await repo.get("supplier_articles", articleId);
+      if (!c || !article || article.supplier_id !== c.supplier_id) throw new Error("No access");
+      if (article.listeria_outcome)
+        throw new Error("The customer has decided; contact them to change an answer.");
+      const row = (await repo.list("listeria_answers")).find(
+        (l) => l.article_id === articleId && l.question_key === key,
+      );
+      const actor = { id: null, name: `${c.full_name} (supplier)`, kind: "user" as const };
+      if (value === null) {
+        if (row) await repo.remove("listeria_answers", row.id, actor);
+      } else if (row) await repo.update("listeria_answers", row.id, { value, source: "supplier" }, actor);
+      else
+        await repo.insert(
+          "listeria_answers",
+          { article_id: articleId, question_key: key, value, source: "supplier" },
+          actor,
+        );
     },
     async submit(contactId, s) {
       const c = await contact(contactId);
@@ -208,8 +245,9 @@ export function demoPortal(repo: Repo, userId: string): PortalApi {
       const d = c ? await this.load(contactId) : null;
       if (!c || !d) return { error: "No access" };
       const type = d.types.find((t) => t.key === slot.type_key);
-      const form = type?.form ? STANDARD_FORMS[type.form] : undefined;
-      if (!form) return { error: "This document cannot be filled in online." };
+      const standard = type?.form ? STANDARD_FORMS[type.form] : undefined;
+      if (!standard) return { error: "This document cannot be filled in online." };
+      const form = withHidden(standard, d.formSettings[standard.key]);
       const missing = missingFields(form, data, d.hazards);
       if (missing.length) return { error: "Not everything is filled in yet.", missing };
       const prev = d.documents.filter(

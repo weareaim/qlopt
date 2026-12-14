@@ -7,6 +7,8 @@ import * as React from "react";
 import { ChevronDown, FileText, Plus, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
 import type {
+  SupplierProductGroup,
+  FormSettings,
   Supplier,
   SupplierArticle,
   SupplierDocument,
@@ -32,6 +34,8 @@ import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { StatusPill, type Tone } from "@/components/ui/status";
 import { Switch } from "@/components/ui/switch";
+import { ListeriaPanel } from "./listeria-panel";
+import { AssuranceSheet, GroupStatusLine, useGroupStatus } from "./assurance";
 import { MAX_FILE_BYTES } from "@/data/repo";
 import { ACCEPTED_FILES, FileView, formatBytes } from "@/modules/documents/file-view";
 import { formatDate, formatDateTime, today } from "@/lib/format";
@@ -105,12 +109,15 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
 
   if (!supplier.supplier_type)
     return (
-      <Section title={tr("Documents")}>
-        <EmptyState
-          title={tr("Choose the supplier type first")}
-          text={tr("The type decides which documents are asked of this supplier.")}
-        />
-      </Section>
+      <>
+        <Section title={tr("Documents")}>
+          <EmptyState
+            title={tr("Choose the supplier type first")}
+            text={tr("The type decides which documents are asked of this supplier.")}
+          />
+        </Section>
+        <ProductGroupsSection supplier={supplier} onlyLinked />
+      </>
     );
 
   const slotList = (slots: DocSlot[]) => (
@@ -182,7 +189,7 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
         />
       </Section>
 
-      {type?.uses_product_groups ? <ProductGroupsSection supplier={supplier} /> : null}
+      <ProductGroupsSection supplier={supplier} onlyLinked={!type?.uses_product_groups} />
 
       <UploadSheet
         open={upload !== null}
@@ -389,7 +396,14 @@ function DiscontinuedArticles({
   );
 }
 
-function ProductGroupsSection({ supplier }: { supplier: Supplier }) {
+/** onlyLinked: shown only when the supplier has linked groups (types without product groups, imports). */
+function ProductGroupsSection({
+  supplier,
+  onlyLinked = false,
+}: {
+  supplier: Supplier;
+  onlyLinked?: boolean;
+}) {
   const { can } = useReadySession();
   const links = useRows("supplier_product_groups", { eq: { supplier_id: supplier.id } }).data ?? [];
   const groups = (useRows("product_groups", { order: { column: "name" } }).data ?? []).filter(
@@ -400,11 +414,14 @@ function ProductGroupsSection({ supplier }: { supplier: Supplier }) {
   );
   const { insert, remove } = useTable("supplier_product_groups");
   const [adding, setAdding] = React.useState("");
+  const [assurance, setAssurance] = React.useState<SupplierProductGroup | null>(null);
+  const statusOf = useGroupStatus();
   const canEdit = can("suppliers.approve");
   const linked = links
     .map((l) => ({ link: l, group: groups.find((g) => g.id === l.product_group_id) }))
     .filter((x) => x.group);
   const free = groups.filter((g) => !links.some((l) => l.product_group_id === g.id));
+  if (onlyLinked && !links.length) return null;
   const run = async (fn: () => Promise<unknown>) => {
     try {
       await fn();
@@ -435,15 +452,21 @@ function ProductGroupsSection({ supplier }: { supplier: Supplier }) {
                         })
                       : tr("No hazards to control through the supplier")}
                   </p>
+                  <GroupStatusLine status={statusOf(link)} />
                 </div>
                 {canEdit ? (
-                  <Button
-                    variant="quiet"
-                    size="sm"
-                    onClick={() => void run(() => remove.mutateAsync(link.id))}
-                  >
-                    {tr("Remove")}
-                  </Button>
+                  <div className="flex shrink-0 gap-1">
+                    <Button variant="quiet" size="sm" onClick={() => setAssurance(link)}>
+                      {tr("Assurance")}
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      size="sm"
+                      onClick={() => void run(() => remove.mutateAsync(link.id))}
+                    >
+                      {tr("Remove")}
+                    </Button>
+                  </div>
                 ) : null}
               </li>
             );
@@ -478,6 +501,11 @@ function ProductGroupsSection({ supplier }: { supplier: Supplier }) {
           </Button>
         </div>
       ) : null}
+      <AssuranceSheet
+        link={assurance}
+        group={groups.find((g) => g.id === assurance?.product_group_id)}
+        onClose={() => setAssurance(null)}
+      />
     </Section>
   );
 }
@@ -1010,6 +1038,7 @@ function ArticleSheet({
   all: SupplierArticle[];
 }) {
   const { insert, update } = useTable("supplier_articles");
+  const { can } = useReadySession();
   const groups = (useRows("product_groups", { order: { column: "name" } }).data ?? []).filter(
     (g) => !g.archived_at,
   );
@@ -1158,6 +1187,21 @@ function ArticleSheet({
           <Switch checked={d.discontinued} onCheckedChange={(c) => setD({ ...d, discontinued: c })} />
         </label>
         {error ? <p className="text-[14px] text-bad">{error}</p> : null}
+        {article && article.category !== "packaging" && article.category !== "cleaning" ? (
+          <section className="mt-2 border-t border-line pt-4">
+            <h3 className="mb-1 text-[15px] font-semibold">{tr("Listeria assurance")}</h3>
+            <p className="mb-3 text-[13px] text-muted">
+              {tr(
+                "Decision tree of the NVWA handbook food microbiology. Saved per answer; product data from above count once saved.",
+              )}
+            </p>
+            <ListeriaPanel
+              article={article}
+              canAnswer={can("records.edit")}
+              canDecide={can("suppliers.approve")}
+            />
+          </section>
+        ) : null}
       </div>
     </Sheet>
   );
@@ -1196,6 +1240,7 @@ function FormVersionCard({
           d.form_data,
       )
       .sort((a, b) => b.version - a.version)[0] ?? null;
+  const formSettings = (useRows("form_settings").data ?? []) as FormSettings[];
   const form = formOf(doc);
   const changed =
     form && previous?.form_data
@@ -1210,6 +1255,7 @@ function FormVersionCard({
       return g ? [{ id: h.id, group: g.id, groupName: g.name, name: h.name }] : [];
     }),
     openFile: (p) => void openStoredFile(p),
+    hidden: Object.fromEntries(formSettings.map((f) => [f.form_key, f.hidden])),
   };
   return (
     <div className="rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-3">

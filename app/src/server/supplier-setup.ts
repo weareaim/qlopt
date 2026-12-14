@@ -2,6 +2,7 @@
 // the earlier certificate list of each supplier into approved documents. Runs as system, at server start
 // and when someone opens supplier management. Safe to run more than once.
 import { DOCUMENT_TYPES, SUPPLIER_TYPES, typeForKind } from "@/domain/templates/suppliers";
+import { STANDARD_POSITIONS } from "@/domain/templates/positions";
 import { asSystem } from "./db";
 
 export async function installSupplierStandard(organizationId?: string): Promise<void> {
@@ -22,6 +23,13 @@ export async function installSupplierStandard(organizationId?: string): Promise<
               ${d.alt_group ?? null}, ${d.required_when ?? null}, ${d.section ?? null}, ${d.is_certificate ?? false}, ${d.description ?? null}, ${d.sort}, ${d.form ?? null})
             on conflict (organization_id, key) do nothing`;
       }
+      // The standard positions, once: all open, QA decides them.
+      const [{ p }] =
+        await tx`select count(*)::int as p from public.positions where organization_id = ${org}`;
+      if (p === 0)
+        for (const x of STANDARD_POSITIONS)
+          await tx`insert into public.positions (organization_id, key, title, question, sort)
+            values (${org}, ${x.key}, ${x.title}, ${x.question}, ${x.sort}) on conflict (organization_id, key) do nothing`;
       // Suppliers from before supplier types get one from their kind.
       const untyped =
         await tx`select id, kind from public.suppliers where organization_id = ${org} and supplier_type is null`;

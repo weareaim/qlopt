@@ -14,6 +14,10 @@ import { DEFAULT_CATEGORIES } from "@/domain/document-categories";
 import { templateTexts } from "@/domain/machine-validation";
 import { DEFAULT_METHOD, methodProblem } from "@/domain/hazards";
 import { supplierTemplateTexts } from "@/domain/templates/suppliers";
+import { positionTexts } from "@/domain/templates/positions";
+import { listeriaTexts } from "@/domain/listeria";
+import { assuranceTexts } from "@/domain/supplier-assurance";
+import { IMPORT_ERRORS, IMPORT_TARGETS } from "@/domain/supplier-import";
 
 const SRC = path.resolve(__dirname, "../..");
 
@@ -84,6 +88,11 @@ function dynamicKeys(): Set<string> {
     ...Object.values(PERMISSION_LABELS),
     ...templateTexts(),
     ...supplierTemplateTexts(),
+    ...positionTexts(),
+    ...listeriaTexts(),
+    ...assuranceTexts(),
+    ...IMPORT_ERRORS,
+    ...IMPORT_TARGETS.map((t) => t.label),
     // Why a supplier may not deliver (src/domain/supplier-dossier.ts mayDeliver), shown through tr().
     ...[
       "Supplier is inactive",

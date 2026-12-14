@@ -569,6 +569,19 @@ export interface SupplierDocumentType extends BaseRow {
   sort: number;
 }
 
+/** Per standard form: the questions this organisation does not ask. */
+export interface FormSettings extends BaseRow {
+  form_key: string;
+  hidden: string[];
+  updated_by: string | null;
+}
+
+/** The organisation's own checklist for machine validation (new dossiers copy it). */
+export interface MachineValidationTemplateRow extends BaseRow {
+  template: MvTemplate;
+  updated_by: string | null;
+}
+
 /** A form being filled in: one per supplier, document type and article. */
 export interface FormDraft extends BaseRow {
   supplier_id: ID;
@@ -631,6 +644,23 @@ export interface SupplierArticle extends BaseRow {
   shelf_life_days: number | null;
   ph: number | null;
   aw: number | null;
+  /** Set by QA, checked by the database (listeria_evaluate); void when answers or product data change. */
+  listeria_outcome?: ListeriaOutcome | null;
+  listeria_decided_by?: string | null;
+  listeria_decided_at?: ISODateTime | null;
+}
+
+export type ListeriaOutcome =
+  "not_rte" | "footnote4" | "category_1_1" | "no_growth" | "study_ok" | "not_assured";
+export type ListeriaQuestion = "reduction" | "heat" | "infant" | "frozen" | "no_growth" | "study";
+
+export interface ListeriaAnswer extends BaseRow {
+  article_id: ID;
+  question_key: ListeriaQuestion;
+  value: boolean;
+  source: "qa" | "supplier";
+  answered_by: string | null;
+  answered_at: ISODateTime;
 }
 
 export interface SupplierProductGroup extends BaseRow {
@@ -638,6 +668,37 @@ export interface SupplierProductGroup extends BaseRow {
   product_group_id: ID;
   analysis_frequency: "monthly" | "bimonthly" | "quarterly" | "half_yearly" | "yearly" | null;
   frequency_rationale: string | null;
+  product_type?: "trade" | "private_label" | "processing" | null;
+  audit_on?: ISODate | null;
+  audit_result?: "approved" | "rejected" | null;
+  audit_includes_analyses?: boolean;
+  auditor?: string | null;
+  audit_notes?: string | null;
+  frequency_decided_by?: string | null;
+  frequency_decided_at?: ISODateTime | null;
+}
+
+/** A decision QA takes along the way, with its rationale (open ones are still to decide). */
+export interface Position extends BaseRow {
+  key: string;
+  title: string;
+  question: string | null;
+  status: "open" | "decided";
+  value: string | null;
+  rationale: string | null;
+  decided_by: string | null;
+  decided_at: ISODateTime | null;
+  sort: number;
+}
+
+/** A key for the ERP link; only the hash is stored. */
+export interface ApiKey extends BaseRow {
+  name: string;
+  prefix: string;
+  hash?: string;
+  created_by: string | null;
+  last_used_at: ISODateTime | null;
+  revoked_at: ISODateTime | null;
 }
 
 export interface Tables {
@@ -668,6 +729,11 @@ export interface Tables {
   supplier_articles: SupplierArticle;
   supplier_contacts: SupplierContact;
   form_drafts: FormDraft;
+  form_settings: FormSettings;
+  machine_validation_templates: MachineValidationTemplateRow;
+  listeria_answers: ListeriaAnswer;
+  positions: Position;
+  api_keys: ApiKey;
   supplier_product_groups: SupplierProductGroup;
   supplier_documents: SupplierDocument;
   tasks: Task;

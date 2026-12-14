@@ -33,6 +33,8 @@ import { Route as ApiExtractRouteImport } from './routes/api/extract'
 import { Route as ApiFilesRouteImport } from './routes/api/files'
 import { Route as ApiFormPrefillRouteImport } from './routes/api/form-prefill'
 import { Route as ApiHazardImportRouteImport } from './routes/api/hazard-import'
+import { Route as ApiKeysRouteImport } from './routes/api/keys'
+import { Route as ApiProcedureReadRouteImport } from './routes/api/procedure-read'
 import { Route as ComplaintsIdRouteImport } from './routes/complaints_.$id'
 import { Route as DocumentsIdRouteImport } from './routes/documents_.$id'
 import { Route as EquipmentIdRouteImport } from './routes/equipment_.$id'
@@ -46,7 +48,10 @@ import { Route as MaintenanceIdRouteImport } from './routes/maintenance_.$id'
 import { Route as QaMeetingsIdRouteImport } from './routes/qa-meetings_.$id'
 import { Route as SuppliersIdRouteImport } from './routes/suppliers_.$id'
 import { Route as ApiAgentRunRouteImport } from './routes/api/agent/run'
+import { Route as ApiExportDeliveryStatusRouteImport } from './routes/api/export/delivery-status'
 import { Route as ApiPeopleLoginRouteImport } from './routes/api/people/login'
+import { Route as ApiV1ArticlesRouteImport } from './routes/api/v1/articles'
+import { Route as ApiV1DeliveryStatusRouteImport } from './routes/api/v1/delivery-status'
 import { Route as DocumentsCategoryIdRouteImport } from './routes/documents_.category.$id'
 import { Route as HaccpRawMaterialsIdRouteImport } from './routes/haccp_.raw-materials_.$id'
 
@@ -170,6 +175,16 @@ const ApiHazardImportRoute = ApiHazardImportRouteImport.update({
   path: '/api/hazard-import',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiKeysRoute = ApiKeysRouteImport.update({
+  id: '/api/keys',
+  path: '/api/keys',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProcedureReadRoute = ApiProcedureReadRouteImport.update({
+  id: '/api/procedure-read',
+  path: '/api/procedure-read',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ComplaintsIdRoute = ComplaintsIdRouteImport.update({
   id: '/complaints_/$id',
   path: '/complaints/$id',
@@ -235,9 +250,24 @@ const ApiAgentRunRoute = ApiAgentRunRouteImport.update({
   path: '/api/agent/run',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExportDeliveryStatusRoute = ApiExportDeliveryStatusRouteImport.update({
+  id: '/api/export/delivery-status',
+  path: '/api/export/delivery-status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPeopleLoginRoute = ApiPeopleLoginRouteImport.update({
   id: '/api/people/login',
   path: '/api/people/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ArticlesRoute = ApiV1ArticlesRouteImport.update({
+  id: '/api/v1/articles',
+  path: '/api/v1/articles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1DeliveryStatusRoute = ApiV1DeliveryStatusRouteImport.update({
+  id: '/api/v1/delivery-status',
+  path: '/api/v1/delivery-status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocumentsCategoryIdRoute = DocumentsCategoryIdRouteImport.update({
@@ -276,6 +306,8 @@ export interface FileRoutesByFullPath {
   '/api/files': typeof ApiFilesRoute
   '/api/form-prefill': typeof ApiFormPrefillRoute
   '/api/hazard-import': typeof ApiHazardImportRoute
+  '/api/keys': typeof ApiKeysRoute
+  '/api/procedure-read': typeof ApiProcedureReadRoute
   '/complaints/$id': typeof ComplaintsIdRoute
   '/documents/$id': typeof DocumentsIdRoute
   '/equipment/$id': typeof EquipmentIdRoute
@@ -289,7 +321,10 @@ export interface FileRoutesByFullPath {
   '/qa-meetings/$id': typeof QaMeetingsIdRoute
   '/suppliers/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
+  '/api/export/delivery-status': typeof ApiExportDeliveryStatusRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
+  '/api/v1/articles': typeof ApiV1ArticlesRoute
+  '/api/v1/delivery-status': typeof ApiV1DeliveryStatusRoute
   '/documents/category/$id': typeof DocumentsCategoryIdRoute
   '/haccp/raw-materials/$id': typeof HaccpRawMaterialsIdRoute
 }
@@ -318,6 +353,8 @@ export interface FileRoutesByTo {
   '/api/files': typeof ApiFilesRoute
   '/api/form-prefill': typeof ApiFormPrefillRoute
   '/api/hazard-import': typeof ApiHazardImportRoute
+  '/api/keys': typeof ApiKeysRoute
+  '/api/procedure-read': typeof ApiProcedureReadRoute
   '/complaints/$id': typeof ComplaintsIdRoute
   '/documents/$id': typeof DocumentsIdRoute
   '/equipment/$id': typeof EquipmentIdRoute
@@ -331,7 +368,10 @@ export interface FileRoutesByTo {
   '/qa-meetings/$id': typeof QaMeetingsIdRoute
   '/suppliers/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
+  '/api/export/delivery-status': typeof ApiExportDeliveryStatusRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
+  '/api/v1/articles': typeof ApiV1ArticlesRoute
+  '/api/v1/delivery-status': typeof ApiV1DeliveryStatusRoute
   '/documents/category/$id': typeof DocumentsCategoryIdRoute
   '/haccp/raw-materials/$id': typeof HaccpRawMaterialsIdRoute
 }
@@ -361,6 +401,8 @@ export interface FileRoutesById {
   '/api/files': typeof ApiFilesRoute
   '/api/form-prefill': typeof ApiFormPrefillRoute
   '/api/hazard-import': typeof ApiHazardImportRoute
+  '/api/keys': typeof ApiKeysRoute
+  '/api/procedure-read': typeof ApiProcedureReadRoute
   '/complaints_/$id': typeof ComplaintsIdRoute
   '/documents_/$id': typeof DocumentsIdRoute
   '/equipment_/$id': typeof EquipmentIdRoute
@@ -374,7 +416,10 @@ export interface FileRoutesById {
   '/qa-meetings_/$id': typeof QaMeetingsIdRoute
   '/suppliers_/$id': typeof SuppliersIdRoute
   '/api/agent/run': typeof ApiAgentRunRoute
+  '/api/export/delivery-status': typeof ApiExportDeliveryStatusRoute
   '/api/people/login': typeof ApiPeopleLoginRoute
+  '/api/v1/articles': typeof ApiV1ArticlesRoute
+  '/api/v1/delivery-status': typeof ApiV1DeliveryStatusRoute
   '/documents_/category/$id': typeof DocumentsCategoryIdRoute
   '/haccp_/raw-materials_/$id': typeof HaccpRawMaterialsIdRoute
 }
@@ -405,6 +450,8 @@ export interface FileRouteTypes {
     | '/api/files'
     | '/api/form-prefill'
     | '/api/hazard-import'
+    | '/api/keys'
+    | '/api/procedure-read'
     | '/complaints/$id'
     | '/documents/$id'
     | '/equipment/$id'
@@ -418,7 +465,10 @@ export interface FileRouteTypes {
     | '/qa-meetings/$id'
     | '/suppliers/$id'
     | '/api/agent/run'
+    | '/api/export/delivery-status'
     | '/api/people/login'
+    | '/api/v1/articles'
+    | '/api/v1/delivery-status'
     | '/documents/category/$id'
     | '/haccp/raw-materials/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -447,6 +497,8 @@ export interface FileRouteTypes {
     | '/api/files'
     | '/api/form-prefill'
     | '/api/hazard-import'
+    | '/api/keys'
+    | '/api/procedure-read'
     | '/complaints/$id'
     | '/documents/$id'
     | '/equipment/$id'
@@ -460,7 +512,10 @@ export interface FileRouteTypes {
     | '/qa-meetings/$id'
     | '/suppliers/$id'
     | '/api/agent/run'
+    | '/api/export/delivery-status'
     | '/api/people/login'
+    | '/api/v1/articles'
+    | '/api/v1/delivery-status'
     | '/documents/category/$id'
     | '/haccp/raw-materials/$id'
   id:
@@ -489,6 +544,8 @@ export interface FileRouteTypes {
     | '/api/files'
     | '/api/form-prefill'
     | '/api/hazard-import'
+    | '/api/keys'
+    | '/api/procedure-read'
     | '/complaints_/$id'
     | '/documents_/$id'
     | '/equipment_/$id'
@@ -502,7 +559,10 @@ export interface FileRouteTypes {
     | '/qa-meetings_/$id'
     | '/suppliers_/$id'
     | '/api/agent/run'
+    | '/api/export/delivery-status'
     | '/api/people/login'
+    | '/api/v1/articles'
+    | '/api/v1/delivery-status'
     | '/documents_/category/$id'
     | '/haccp_/raw-materials_/$id'
   fileRoutesById: FileRoutesById
@@ -532,6 +592,8 @@ export interface RootRouteChildren {
   ApiFilesRoute: typeof ApiFilesRoute
   ApiFormPrefillRoute: typeof ApiFormPrefillRoute
   ApiHazardImportRoute: typeof ApiHazardImportRoute
+  ApiKeysRoute: typeof ApiKeysRoute
+  ApiProcedureReadRoute: typeof ApiProcedureReadRoute
   ComplaintsIdRoute: typeof ComplaintsIdRoute
   DocumentsIdRoute: typeof DocumentsIdRoute
   EquipmentIdRoute: typeof EquipmentIdRoute
@@ -545,7 +607,10 @@ export interface RootRouteChildren {
   QaMeetingsIdRoute: typeof QaMeetingsIdRoute
   SuppliersIdRoute: typeof SuppliersIdRoute
   ApiAgentRunRoute: typeof ApiAgentRunRoute
+  ApiExportDeliveryStatusRoute: typeof ApiExportDeliveryStatusRoute
   ApiPeopleLoginRoute: typeof ApiPeopleLoginRoute
+  ApiV1ArticlesRoute: typeof ApiV1ArticlesRoute
+  ApiV1DeliveryStatusRoute: typeof ApiV1DeliveryStatusRoute
   DocumentsCategoryIdRoute: typeof DocumentsCategoryIdRoute
   HaccpRawMaterialsIdRoute: typeof HaccpRawMaterialsIdRoute
 }
@@ -720,6 +785,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHazardImportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/keys': {
+      id: '/api/keys'
+      path: '/api/keys'
+      fullPath: '/api/keys'
+      preLoaderRoute: typeof ApiKeysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/procedure-read': {
+      id: '/api/procedure-read'
+      path: '/api/procedure-read'
+      fullPath: '/api/procedure-read'
+      preLoaderRoute: typeof ApiProcedureReadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/complaints_/$id': {
       id: '/complaints_/$id'
       path: '/complaints/$id'
@@ -811,11 +890,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAgentRunRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/export/delivery-status': {
+      id: '/api/export/delivery-status'
+      path: '/api/export/delivery-status'
+      fullPath: '/api/export/delivery-status'
+      preLoaderRoute: typeof ApiExportDeliveryStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/people/login': {
       id: '/api/people/login'
       path: '/api/people/login'
       fullPath: '/api/people/login'
       preLoaderRoute: typeof ApiPeopleLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/articles': {
+      id: '/api/v1/articles'
+      path: '/api/v1/articles'
+      fullPath: '/api/v1/articles'
+      preLoaderRoute: typeof ApiV1ArticlesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/delivery-status': {
+      id: '/api/v1/delivery-status'
+      path: '/api/v1/delivery-status'
+      fullPath: '/api/v1/delivery-status'
+      preLoaderRoute: typeof ApiV1DeliveryStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/documents_/category/$id': {
@@ -860,6 +960,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFilesRoute: ApiFilesRoute,
   ApiFormPrefillRoute: ApiFormPrefillRoute,
   ApiHazardImportRoute: ApiHazardImportRoute,
+  ApiKeysRoute: ApiKeysRoute,
+  ApiProcedureReadRoute: ApiProcedureReadRoute,
   ComplaintsIdRoute: ComplaintsIdRoute,
   DocumentsIdRoute: DocumentsIdRoute,
   EquipmentIdRoute: EquipmentIdRoute,
@@ -873,7 +975,10 @@ const rootRouteChildren: RootRouteChildren = {
   QaMeetingsIdRoute: QaMeetingsIdRoute,
   SuppliersIdRoute: SuppliersIdRoute,
   ApiAgentRunRoute: ApiAgentRunRoute,
+  ApiExportDeliveryStatusRoute: ApiExportDeliveryStatusRoute,
   ApiPeopleLoginRoute: ApiPeopleLoginRoute,
+  ApiV1ArticlesRoute: ApiV1ArticlesRoute,
+  ApiV1DeliveryStatusRoute: ApiV1DeliveryStatusRoute,
   DocumentsCategoryIdRoute: DocumentsCategoryIdRoute,
   HaccpRawMaterialsIdRoute: HaccpRawMaterialsIdRoute,
 }

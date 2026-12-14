@@ -15,7 +15,10 @@ import type {
   LabResult,
   LimitSet,
   MachineValidation,
+  Position,
+  ProductGroup,
   SupplierArticle,
+  SupplierProductGroup,
   SupplierDocument,
   SupplierDocumentType,
   Measurement,
@@ -31,6 +34,7 @@ import { dateLocale, num, type Locale } from "@/lib/i18n";
 import { T, agentLocale, setAgentLocale } from "./locale";
 import { classOf, progressOf } from "@/domain/machine-validation";
 import { buildDossier } from "@/domain/supplier-dossier";
+import { auditValidityYears, GROUP_STATES, groupStatus } from "@/domain/supplier-assurance";
 
 export { T, setAgentLocale };
 
@@ -48,6 +52,9 @@ export interface Snapshot {
   supplier_documents?: SupplierDocument[];
   supplier_document_types?: SupplierDocumentType[];
   supplier_articles?: SupplierArticle[];
+  supplier_product_groups?: SupplierProductGroup[];
+  product_groups?: ProductGroup[];
+  positions?: Position[];
   suppliers: Supplier[];
   deliveries: Delivery[];
   actions: Action[];
@@ -652,6 +659,86 @@ export const RULES: RuleDef[] = [
             },
           ];
         }),
+  },
+  {
+    key: "supplier_group_assurance",
+    name: "Assurance per product group",
+    description:
+      "Signals product groups a supplier may not deliver yet: no or a rejected audit, an approval that expires, a missing analysis frequency or Listeria outcome.",
+    area: "Suppliers",
+    defaultAutonomy: "signal",
+    allowed: ["signal"],
+    defaultParams: { days_ahead: 60 },
+    paramLabels: { days_ahead: "Signal an expiring approval this many days ahead" },
+    run: (s, p) => {
+      const years = auditValidityYears(s.positions ?? []);
+      return (s.supplier_product_groups ?? []).flatMap((l) => {
+        const sup = s.suppliers.find((x) => x.id === l.supplier_id);
+        if (!sup || sup.inactive || sup.status === "blocked") return [];
+        const g = (s.product_groups ?? []).find((x) => x.id === l.product_group_id);
+        const st = groupStatus(
+          l,
+          (s.supplier_articles ?? []).filter((a) => a.supplier_id === sup.id),
+          years,
+          s.today,
+        );
+        const expiring =
+          st.approvedUntil !== null && st.ok && daysBetween(s.today, st.approvedUntil) <= p.days_ahead;
+        if (st.ok && !expiring) return [];
+        const group = g ? `${g.code} ${g.name}` : T("product group");
+        return [
+          {
+            fingerprint: `supplier_group:${l.id}:${st.state}:${st.approvedUntil ?? ""}:${st.todo.length}`,
+            severity:
+              st.state === "expired" || st.state === "rejected" ? ("warning" as const) : ("info" as const),
+            title: st.ok
+              ? T("{name}, {group}: approval ends on {date}", {
+                  name: sup.name,
+                  group,
+                  date: d(st.approvedUntil),
+                })
+              : T("{name}, {group}: {state}", {
+                  name: sup.name,
+                  group,
+                  state: T(GROUP_STATES[st.state].label),
+                }),
+            detail: st.ok
+              ? T("Plan a new supplier audit including analysis results before the approval ends.")
+              : st.todo.map((t) => T(t, { n: st.listeriaOpen })).join(" "),
+            source_type: "suppliers",
+            source_id: sup.id,
+            source_label: sup.name,
+            evidence: [
+              { label: T("Product group"), value: group },
+              { label: T("Approved until"), value: st.approvedUntil ? d(st.approvedUntil) : T("never") },
+            ],
+          },
+        ];
+      });
+    },
+  },
+  {
+    key: "positions_open",
+    name: "Open positions",
+    description: "Reminds QA of supplier management positions that are still open.",
+    area: "Suppliers",
+    defaultAutonomy: "signal",
+    allowed: ["signal"],
+    defaultParams: { days: 30 },
+    paramLabels: { days: "Signal after this many days open" },
+    run: (s, p) =>
+      (s.positions ?? [])
+        .filter((x) => x.status === "open" && daysBetween(x.created_at.slice(0, 10), s.today) >= p.days)
+        .map((x) => ({
+          fingerprint: `position_open:${x.id}`,
+          severity: "info" as const,
+          title: T("Position still open: {title}", { title: T(x.title) }),
+          detail: x.question ? T(x.question) : T("Decide it in Settings, Suppliers, Positions."),
+          source_type: "positions",
+          source_id: x.id,
+          source_label: T(x.title),
+          evidence: [{ label: T("Open since"), value: d(x.created_at.slice(0, 10)) }],
+        })),
   },
   {
     key: "goods_in_supplier",

@@ -241,3 +241,15 @@ describe("pre-filling", () => {
     ).toBeNull();
   });
 });
+
+describe("per organisation", () => {
+  it("hidden questions are not asked and not required", async () => {
+    const { withHidden } = await import("./engine");
+    const form = withHidden(SPECIFICATION_FORM, ["beter_leven", "beter_leven_sterren", "eg_nummer"]);
+    const keys = form.steps.flatMap((s) => s.fields.map((f) => f.key));
+    expect(keys).not.toContain("beter_leven");
+    const step0 = { steps: [form.steps[0]] };
+    const labels = missingFields(step0, { dierlijk: "Ja", bedrijfstype: "Producent" }).map((m) => m.label);
+    expect(labels).toEqual([]);
+  });
+});

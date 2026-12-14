@@ -5,6 +5,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Check, Download, FileText, Paperclip, Plus, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import type {
+  MachineValidationTemplateRow,
   Action,
   Equipment,
   MachineValidation,
@@ -150,6 +151,8 @@ export function NewValidationSheet({
   equipmentId?: string;
 }) {
   const { insert } = useTable("machine_validations");
+  const orgTemplate = (useRows("machine_validation_templates").data ?? [])[0] as
+    MachineValidationTemplateRow | undefined;
   const eqTable = useTable("equipment");
   const equipment = useRows("equipment", { order: { column: "code" } }).data ?? [];
   const navigate = useNavigate();
@@ -242,7 +245,7 @@ export function NewValidationSheet({
           equipment_id = eq.id;
         }
         const row = await insert.mutateAsync({
-          ...newDossier(),
+          ...newDossier(orgTemplate?.template),
           title: String(v.title).trim(),
           equipment_id,
           fields: Object.fromEntries(

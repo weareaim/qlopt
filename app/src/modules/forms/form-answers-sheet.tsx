@@ -3,7 +3,7 @@
 import { Printer } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { changedFields, type FormData } from "@/domain/forms/engine";
+import { changedFields, withHidden, type FormData } from "@/domain/forms/engine";
 import { STANDARD_FORMS } from "@/domain/forms/standard";
 import type { SupplierDocument } from "@/domain/types";
 import { formatDateTime } from "@/lib/format";
@@ -32,7 +32,8 @@ export function FormAnswersSheet({
   subtitle?: string;
 }) {
   if (!doc?.form_data) return null;
-  const form = formOf(doc);
+  const standard = formOf(doc);
+  const form = standard ? withHidden(standard, ctx.hidden?.[standard.key]) : null;
   const d = doc.form_data as FormData;
   const changed = form && previous?.form_data ? changedFields(form, d, previous.form_data as FormData) : null;
   const signedBy = typeof doc.form_data._signed_by === "string" ? doc.form_data._signed_by : doc.uploaded_by;

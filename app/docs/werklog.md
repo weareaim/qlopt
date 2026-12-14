@@ -35,3 +35,16 @@
 
 ---
 
+
+**Werklog – Michiel (Claude) – 14-12-2026**
+
+- Wat gedaan:
+  - Fase 4: Instellingen → Leveranciers als wizard (standaardset of eigen inkoopprocedure via AI, leverancierstypen, documenttypen, formuliervragen uitzetten, gevarenanalyse, import Excel/CSV, standpunten). Instellingen → Machinevalidatie: eigen checklist per organisatie.
+  - Fase 7: Listeria-beslisboom per artikel (QA stelt vast, leverancier beantwoordt in het portaal), borging per leverancier × productgroep (audit, analysefrequentie, producttype), standpunten met agentregel, API-sleutels met /api/v1/articles en /api/v1/delivery-status, CSV leverstatus.
+  - Migraties 0021 en 0022, databasetests (138), unittests (79), ingelogd getest op lokale database.
+- Openstaand:
+  - AI-functies (inkoopprocedure lezen) niet getest zonder API-sleutel.
+  - Standaardformulieren met klantspecifieke inhoud nog loshalen.
+- Credits totaal: onbekend
+
+---

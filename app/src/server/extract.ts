@@ -383,3 +383,141 @@ export async function readFormAnswers(args: {
     }));
   return { documentType: String(input.document_type ?? "").slice(0, 120), answers };
 }
+
+/** What AI reads from a purchasing procedure: which kinds of suppliers, and which documents are asked of them. */
+export interface ProcedureProposal {
+  supplier_types: { name: string; kind: "goods" | "service"; description: string | null }[];
+  document_types: {
+    name: string;
+    scope: "supplier" | "article";
+    supplier_types: string[];
+    validity_months: number | null;
+    required: boolean;
+    is_certificate: boolean;
+    description: string | null;
+  }[];
+}
+
+/**
+ * Reads a purchasing procedure (supplier selection and assessment): the kinds of suppliers it names and the
+ * documents it asks of each. A proposal; QA chooses what to add to its own set.
+ */
+export async function readProcedure(args: {
+  name: string;
+  mime: string | null;
+  data: Buffer;
+}): Promise<{ documentType: string; matches: boolean; proposal: ProcedureProposal }> {
+  const key = aiKey();
+  if (!key) throw new ExtractError("Reading documents with AI is not set up on this server.", 503);
+  const doc = await documentBlock(args.name, args.mime, args.data);
+  const nullable = (type: string) => ({ type: [type, "null"] });
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: AI_MODEL,
+      max_tokens: 12000,
+      tools: [
+        {
+          name: "report_procedure",
+          description: "Report the kinds of suppliers and the documents asked of them.",
+          input_schema: {
+            type: "object",
+            properties: {
+              document_type: { type: "string" },
+              matches: {
+                type: "boolean",
+                description: "True when the document is a purchasing or supplier assessment procedure.",
+              },
+              supplier_types: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    name: { type: "string", description: "As written, e.g. 'Grondstoffen' or 'Dienst: laboratorium'." },
+                    kind: { type: "string", enum: ["goods", "service"] },
+                    description: nullable("string"),
+                  },
+                  required: ["name", "kind"],
+                },
+              },
+              document_types: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    name: { type: "string", description: "The document as written." },
+                    scope: { type: "string", enum: ["supplier", "article"], description: "Asked per supplier or per article/product." },
+                    supplier_types: { type: "array", items: { type: "string" }, description: "Names of the supplier kinds above." },
+                    validity_months: { ...nullable("integer"), description: "Only when the procedure gives a period." },
+                    required: { type: "boolean" },
+                    is_certificate: { type: "boolean", description: "A certificate with its own expiry date (BRCGS, IFS, FSSC...)." },
+                    description: nullable("string"),
+                  },
+                  required: ["name", "scope", "supplier_types", "required", "is_certificate"],
+                },
+              },
+            },
+            required: ["document_type", "matches", "supplier_types", "document_types"],
+          },
+        },
+      ],
+      tool_choice: { type: "tool", name: "report_procedure" },
+      messages: [
+        {
+          role: "user",
+          content: [
+            doc,
+            {
+              type: "text",
+              text:
+                "This should be the purchasing procedure of a food business: how suppliers are selected and assessed. " +
+                "List every kind of supplier it distinguishes, and every document it asks of suppliers, with the kinds it applies to. " +
+                "Keep the wording of the document. Do not add kinds or documents the document does not name.",
+            },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    console.error("[extract] procedure", res.status, detail.slice(0, 500));
+    throw new ExtractError(
+      res.status === 429 || res.status === 529
+        ? "The AI service is busy. Try again in a minute."
+        : "The document could not be read. Try again.",
+      502,
+    );
+  }
+  const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
+  const input = body.content?.find((c) => c.type === "tool_use")?.input;
+  if (!input) throw new ExtractError("The document could not be read. Try again.", 502);
+  const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+  const types = (Array.isArray(input.supplier_types) ? input.supplier_types : []).slice(0, 100).flatMap((t: Record<string, unknown>) => {
+    const name = str(t.name, 120);
+    return name ? [{ name, kind: t.kind === "service" ? ("service" as const) : ("goods" as const), description: str(t.description, 500) }] : [];
+  });
+  const docs = (Array.isArray(input.document_types) ? input.document_types : []).slice(0, 300).flatMap((d: Record<string, unknown>) => {
+    const name = str(d.name, 200);
+    const months = typeof d.validity_months === "number" && d.validity_months >= 1 && d.validity_months <= 120 ? Math.round(d.validity_months) : null;
+    return name
+      ? [
+          {
+            name,
+            scope: d.scope === "article" ? ("article" as const) : ("supplier" as const),
+            supplier_types: (Array.isArray(d.supplier_types) ? d.supplier_types : []).filter((x): x is string => typeof x === "string").slice(0, 50),
+            validity_months: months,
+            required: d.required !== false,
+            is_certificate: d.is_certificate === true,
+            description: str(d.description, 1000),
+          },
+        ]
+      : [];
+  });
+  return {
+    documentType: String(input.document_type ?? "").slice(0, 120),
+    matches: input.matches === true,
+    proposal: { supplier_types: types, document_types: docs },
+  };
+}

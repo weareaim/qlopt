@@ -295,6 +295,26 @@ export const savePortalProfile = createServerFn({ method: "POST" })
     return { json: JSON.stringify(await portalSaveProfile(user.id, data.contactId, data.data)) };
   });
 
+const LISTERIA_KEYS = ["reduction", "heat", "infant", "frozen", "no_growth", "study"] as const;
+
+export const answerPortalListeria = createServerFn({ method: "POST" })
+  .validator((d: { contactId: string; articleId: string; key: string; value: boolean | null }) => {
+    const key = LISTERIA_KEYS.find((k) => k === d?.key);
+    if (!key) throw new Error("Invalid question");
+    return {
+      contactId: str(d?.contactId, 64),
+      articleId: str(d?.articleId, 64),
+      key,
+      value: d?.value === true ? true : d?.value === false ? false : null,
+    };
+  })
+  .handler(async ({ data }) => {
+    const user = await requireUser();
+    const { portalAnswerListeria } = await import("@/server/portal");
+    await portalAnswerListeria(user.id, data.contactId, data.articleId, data.key, data.value);
+    return { ok: true };
+  });
+
 /** Invites a contact of a supplier to the portal, or sends the invitation again. */
 export const inviteSupplierContact = createServerFn({ method: "POST" })
   .validator((d: { contactId: string }) => ({ contactId: str(d?.contactId, 64) }))

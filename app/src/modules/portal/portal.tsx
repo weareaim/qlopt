@@ -32,7 +32,9 @@ import { cn } from "@/lib/utils";
 import type { PortalApi, PortalChoice, PortalData, PortalSubmission } from "./api";
 import { PortalForm, type FormTarget, type PortalFormApi } from "./portal-form";
 import { COMPANY_FORM, STANDARD_FORMS } from "@/domain/forms/standard";
-import { missingFields } from "@/domain/forms/engine";
+import { missingFields, withHidden } from "@/domain/forms/engine";
+import { asksListeria, PortalListeria } from "./portal-listeria";
+import type { ListeriaQuestion } from "@/domain/types";
 import type { FormContext } from "@/modules/forms/form-fields";
 import { FormAnswersSheet } from "@/modules/forms/form-answers-sheet";
 
@@ -51,6 +53,7 @@ type Target = { type: SupplierDocumentType; article: SupplierArticle | null };
 interface CustomerPortal extends PortalFormApi {
   load(): Promise<PortalData | null>;
   submit(s: PortalSubmission): Promise<{ error: string | null; version: number | null }>;
+  answerListeria(articleId: string, key: ListeriaQuestion, value: boolean | null): Promise<void>;
 }
 
 const forCustomer = (api: PortalApi, contactId: string): CustomerPortal => ({
@@ -62,14 +65,16 @@ const forCustomer = (api: PortalApi, contactId: string): CustomerPortal => ({
   submitForm: (slot, data) => api.submitForm(contactId, slot, data),
   saveProfile: (data) => api.saveProfile(contactId, data),
   prefill: (typeKey, path) => api.prefill(contactId, typeKey, path),
+  answerListeria: (articleId, key, value) => api.answerListeria(contactId, articleId, key, value),
 });
 
 /** Opening a form, and the drafts, for every row of the dossier. */
 const FillContext = React.createContext<{
   onFill: (t: FormTarget) => void;
   drafts: PortalData["drafts"];
+  formSettings: PortalData["formSettings"];
   formCtx: FormContext;
-}>({ onFill: () => {}, drafts: [], formCtx: { org: "", productGroups: [], hazards: [] } });
+}>({ onFill: () => {}, drafts: [], formSettings: {}, formCtx: { org: "", productGroups: [], hazards: [] } });
 
 // The chosen customer survives a reload of this tab, not a new sign-in.
 const CHOICE_KEY = "qlopt.portal.contact";
@@ -155,7 +160,9 @@ export function SupplierPortal() {
         value={{
           onFill: setFormTarget,
           drafts: data.drafts,
+          formSettings: data.formSettings,
           formCtx: {
+            hidden: data.formSettings,
             org: data.organization.name,
             locale: session.locale,
             productGroups: data.productGroups,
@@ -299,7 +306,9 @@ function PortalDossier({
   const dossier = buildDossier(data.supplier as Supplier, data.types, data.articles, data.documents, today());
   const tasks = dossier.tasks.length;
   const inReview = dossier.toReview.length;
-  const articles = dossier.articleSlots.filter((a) => !a.article.discontinued && a.slots.length);
+  const articles = dossier.articleSlots.filter(
+    (a) => !a.article.discontinued && (a.slots.length || asksListeria(a.article)),
+  );
 
   return (
     <>
@@ -353,7 +362,10 @@ function PortalDossier({
               title={`${article.article_number} ${article.name}`}
               aside={tr("Per product")}
             >
-              <PortalSlots slots={slots} onUpload={onUpload} api={api} />
+              {slots.length ? <PortalSlots slots={slots} onUpload={onUpload} api={api} /> : null}
+              {asksListeria(article) ? (
+                <PortalListeria article={article} data={data} answer={api.answerListeria} />
+              ) : null}
             </PortalSection>
           ))}
         </>
@@ -437,7 +449,8 @@ function PortalSlotRow({
 }) {
   const [open, setOpen] = React.useState(false);
   const fill = React.useContext(FillContext);
-  const form = s.type.form ? STANDARD_FORMS[s.type.form] : undefined;
+  const standard = s.type.form ? STANDARD_FORMS[s.type.form] : undefined;
+  const form = standard ? withHidden(standard, fill.formSettings[standard.key]) : undefined;
   const draft = fill.drafts.find(
     (d) => d.type_key === s.type.key && (d.article_id ?? null) === (s.article?.id ?? null),
   );

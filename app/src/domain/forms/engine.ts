@@ -420,3 +420,18 @@ export function fitProposal(target: PrefillTarget, value: unknown): string | str
   if (target.type === "number") return /^-?\d+([.,]\d+)?$/.test(v) ? v : null;
   return v;
 }
+
+/**
+ * The form as an organisation asks it: without the questions it switched off (form_settings.hidden).
+ * A hidden question is not shown, not required and not kept; steps left without questions disappear.
+ */
+export function withHidden<F extends Pick<FormDefinition, "steps">>(form: F, hidden: string[] | undefined): F {
+  if (!hidden?.length) return form;
+  const steps = form.steps
+    .map((s) => ({ ...s, fields: s.fields.filter((f) => !hidden.includes(f.key)) }))
+    .filter((s) => s.fields.some((f) => f.type !== "info") || s.uploads);
+  return { ...form, steps };
+}
+
+/** Questions an organisation may switch off: everything except the signature and declarations of truth. */
+export const ALWAYS_ASKED = ["verklaring", "onderteken_akkoord", "onderteken_naam", "onderteken_functie", "naam", "datum"];

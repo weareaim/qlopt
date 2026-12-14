@@ -178,6 +178,54 @@ select public._expect_ok('production can upload a supplier document', $$insert i
 select public._expect_fail('production cannot approve a supplier document', $$update public.supplier_documents set status='approved', valid_until='2028-01-01' where version = 3$$);
 select public._expect_fail('production cannot change document types', format($$insert into public.supplier_document_types (organization_id, key, name, scope) values (%L, 'x', 'x', 'supplier')$$, :'org'));
 
+-- Phase 4: settings per organisation
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+select public._expect_fail('production cannot switch off form questions', format($$insert into public.form_settings (organization_id, form_key, hidden) values (%L, 'allergens', '{naam}')$$, :'org'));
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.form_settings (organization_id, form_key, hidden) values (:'org', 'supplier_specification', '{beter_leven}');
+insert into public._results select 'form settings carry who changed them', updated_by is not null, coalesce(updated_by, 'null') from public.form_settings;
+select public._expect_ok('own machine validation checklist', format($$insert into public.machine_validation_templates (organization_id, template) values (%L, '{"groups":[],"questions":[]}')$$, :'org'));
+select public._expect_fail('a checklist needs groups and questions', format($$update public.machine_validation_templates set template = '{"x":1}' where organization_id = %L$$, :'org'));
+
+-- Phase 7: Listeria decision tree
+insert into public.supplier_articles (organization_id, supplier_id, article_number, name, shelf_life_days)
+  select :'org', id, 'L-1', 'Chicken salad', 10 from public.suppliers where name = 'Hof Poultry';
+select id as art from public.supplier_articles where article_number = 'L-1' \gset
+insert into public.listeria_answers (organization_id, article_id, question_key, value) values
+  (:'org', :'art', 'reduction', false), (:'org', :'art', 'heat', false), (:'org', :'art', 'infant', false);
+insert into public._results select 'tree: study still needed', public.listeria_evaluate(a) = 'incomplete', public.listeria_evaluate(a) from public.supplier_articles a where id = :'art';
+select public._expect_fail('cannot decide an incomplete tree', format($$update public.supplier_articles set listeria_outcome = 'not_assured' where id = %L$$, :'art'));
+insert into public.listeria_answers (organization_id, article_id, question_key, value) values (:'org', :'art', 'study', true);
+select public._expect_fail('the outcome must follow from the answers', format($$update public.supplier_articles set listeria_outcome = 'no_growth' where id = %L$$, :'art'));
+select public._expect_ok('QA decides the outcome', format($$update public.supplier_articles set listeria_outcome = 'study_ok' where id = %L$$, :'art'));
+insert into public._results select 'decision records who decided', listeria_decided_by is not null, coalesce(listeria_decided_by, 'null') from public.supplier_articles where id = :'art';
+update public.supplier_articles set ph = 4.2 where id = :'art';
+insert into public._results select 'changed product information voids the decision', listeria_outcome is null and public.listeria_evaluate(a) = 'no_growth', coalesce(listeria_outcome, 'null') || ' ' || public.listeria_evaluate(a) from public.supplier_articles a where id = :'art';
+update public.supplier_articles set listeria_outcome = 'no_growth' where id = :'art';
+update public.listeria_answers set value = true where article_id = :'art' and question_key = 'heat';
+insert into public._results select 'a changed answer voids the decision', listeria_outcome is null, coalesce(listeria_outcome, 'null') from public.supplier_articles where id = :'art';
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+select public._expect_fail('production cannot decide Listeria', format($$update public.supplier_articles set listeria_outcome = 'footnote4' where id = %L$$, :'art'));
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+
+-- Phase 7: audit and analysis frequency per product group, positions, API keys
+insert into public.product_groups (organization_id, code, name) values (:'org', 'PG-T', 'Test group');
+insert into public.supplier_product_groups (organization_id, supplier_id, product_group_id)
+  select :'org', s.id, g.id from public.suppliers s, public.product_groups g where s.name = 'Hof Poultry' and g.code = 'PG-T';
+select public._expect_fail('a frequency needs its rationale', $$update public.supplier_product_groups set analysis_frequency = 'quarterly'$$);
+update public.supplier_product_groups set analysis_frequency = 'quarterly', frequency_rationale = 'Private label';
+insert into public._results select 'frequency records who decided', frequency_decided_by is not null, coalesce(frequency_decided_by, 'null') from public.supplier_product_groups;
+select public._expect_fail('an audit result needs its date', $$update public.supplier_product_groups set audit_result = 'approved'$$);
+select public._expect_fail('a decided position needs its decision', format($$insert into public.positions (organization_id, key, title, status) values (%L, 'p1', 'Audit validity', 'decided')$$, :'org'));
+insert into public.positions (organization_id, key, title, status, value) values (:'org', 'p1', 'Audit validity', 'decided', '3 years');
+insert into public._results select 'positions record who decided', decided_by is not null, coalesce(decided_by, 'null') from public.positions where key = 'p1';
+insert into public.api_keys (organization_id, name, prefix, hash) values (:'org', 'SAP', 'qk_test1', 'h1');
+select public._expect_ok('a key can be revoked', $$update public.api_keys set revoked_at = now() where prefix = 'qk_test1'$$);
+select public._expect_fail('a revoked key stays revoked', $$update public.api_keys set revoked_at = null where prefix = 'qk_test1'$$);
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+insert into public._results select 'production sees no API keys', count(*) = 0, count(*)::text from public.api_keys;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+
 -- Supplier portal: a contact sees and adds only its own supplier's documents
 select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
 insert into public.suppliers (organization_id, name, kind, supplier_type) values (:'org', 'Other Mill', 'Raw material', 'raw_material');
@@ -199,6 +247,8 @@ insert into public._results select 'contact without a chosen customer sees nothi
 select set_config('app.portal_contact', :'paula_hof', false);
 insert into public._results select 'contact sees only its own supplier', count(*) = 1 and bool_and(name = 'Hof Poultry'), string_agg(name, ',') from public.suppliers;
 insert into public._results select 'contact sees its supplier documents', count(*) = 4, count(*)::text from public.supplier_documents;
+insert into public.listeria_answers (organization_id, article_id, question_key, value) values (:'org', :'art', 'frozen', false);
+insert into public._results select 'a supplier answer is marked as the supplier''s', source = 'supplier' and answered_by = 'Paula Hof', source || ' ' || coalesce(answered_by,'') from public.listeria_answers where question_key = 'frozen';
 insert into public._results select 'contact reads the document types', count(*) = 3, count(*)::text from public.supplier_document_types;
 insert into public._results select 'contact is no member: no actions', count(*) = 0, count(*)::text from public.actions;
 insert into public._results select 'contact is no member: no people', count(*) = 0, count(*)::text from public.people;

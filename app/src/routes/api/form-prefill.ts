@@ -27,23 +27,29 @@ export const Route = createFileRoute("/api/form-prefill")({
         const { asPortal, asSystem } = await import("@/server/db");
         const { contactOf } = await import("@/server/portal");
         const { readFormAnswers, ExtractError, AI_MODEL } = await import("@/server/extract");
-        const { prefillTargets, fitProposal } = await import("@/domain/forms/engine");
+        const { prefillTargets, fitProposal, withHidden } = await import("@/domain/forms/engine");
         const { STANDARD_FORMS } = await import("@/domain/forms/standard");
         try {
           const c = await contactOf(user.id, contact);
           if (!c) return json({ error: "No access" }, 403);
           if (!path.startsWith(`${c.organization_id}/supplier-documents/${c.supplier_id}/`))
             return json({ error: "This file belongs to another folder." }, 403);
-          const [file, type] = await asPortal(user.id, c.id, async (tx) => [
+          const [file, type, setting] = await asPortal(user.id, c.id, async (tx) => [
             (await tx`select name, mime_type, data from public.files where path = ${path}`)[0],
             (
               await tx`select form from public.supplier_document_types
               where organization_id = ${c.organization_id} and key = ${type_key}`
             )[0],
+            (
+              await tx`select hidden from public.form_settings
+              where organization_id = ${c.organization_id} and form_key = (select form from public.supplier_document_types
+                where organization_id = ${c.organization_id} and key = ${type_key})`
+            )[0],
           ]);
           if (!file) return json({ error: "File not found." }, 404);
-          const form = type?.form ? STANDARD_FORMS[type.form as string] : undefined;
-          if (!form) return json({ error: "This document cannot be filled in online." }, 400);
+          const standard = type?.form ? STANDARD_FORMS[type.form as string] : undefined;
+          if (!standard) return json({ error: "This document cannot be filled in online." }, 400);
+          const form = withHidden(standard, (setting?.hidden as string[] | undefined) ?? []);
           const targets = prefillTargets(form);
           const read = await readFormAnswers({
             name: String(file.name),

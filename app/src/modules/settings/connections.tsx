@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status";
 import { RowList, TabIntro } from "./parts";
 import { tr } from "@/lib/i18n";
+import { ApiKeysSection } from "./api-keys";
 
 const SOURCES = [
   {
@@ -70,9 +71,7 @@ export function ConnectionsTab() {
                   ? tr(
                       "Sample data lives in this browser's storage only. Nothing is shared with other devices.",
                     )
-                  : tr(
-                      "Records are stored in the Qlopt database, protected per organisation.",
-                    )}
+                  : tr("Records are stored in the Qlopt database, protected per organisation.")}
               </div>
             </div>
             <StatusPill tone={demo ? "warn" : "good"}>{demo ? tr("Demo mode") : tr("Live")}</StatusPill>
@@ -114,6 +113,8 @@ export function ConnectionsTab() {
           ))}
         </RowList>
       </Section>
+
+      <ApiKeysSection />
     </div>
   );
 }

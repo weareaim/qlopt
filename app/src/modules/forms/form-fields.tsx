@@ -45,6 +45,8 @@ export interface FormContext {
   upload?: (file: File) => Promise<string>;
   /** Opens a stored file. */
   openFile?: (path: string) => void;
+  /** Per form: the questions this organisation does not ask (form_settings). */
+  hidden?: Record<string, string[]>;
 }
 
 type Change = (key: string, value: string | string[] | null) => void;

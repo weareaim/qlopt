@@ -5,13 +5,21 @@
 import { asPortal, asSystem, asUser } from "./db";
 import { buildDossier } from "@/domain/supplier-dossier";
 import type {
+  ListeriaAnswer,
+  ListeriaQuestion,
   FormDraft,
   Supplier,
   SupplierArticle,
   SupplierDocument,
   SupplierDocumentType,
 } from "@/domain/types";
-import { cleanAnswers, missingFields, type FormData, type HazardRow } from "@/domain/forms/engine";
+import {
+  cleanAnswers,
+  missingFields,
+  withHidden,
+  type FormData,
+  type HazardRow,
+} from "@/domain/forms/engine";
 import { COMPANY_FORM, STANDARD_FORMS } from "@/domain/forms/standard";
 import { NL } from "@/lib/i18n/nl";
 
@@ -29,6 +37,10 @@ export interface PortalData {
   /** Hazards to account for in the specification: relevant, controlled through the supplier. */
   hazards: HazardRow[];
   drafts: Pick<FormDraft, "type_key" | "article_id" | "data" | "step" | "updated_at" | "updated_by">[];
+  /** Per form: the questions this customer does not ask. */
+  formSettings: Record<string, string[]>;
+  /** Answers to the Listeria decision tree for this supplier's articles. */
+  listeria: Pick<ListeriaAnswer, "article_id" | "question_key" | "value" | "source">[];
 }
 
 export interface PortalChoice {
@@ -79,8 +91,12 @@ export async function portalData(userId: string, contactId: string): Promise<Por
       where organization_id = ${c.organization_id} and key = ${sup.supplier_type ?? ""}`;
     const types = await tx`select to_jsonb(t) as row from public.supplier_document_types t
       where t.organization_id = ${c.organization_id} order by t.sort`;
-    const articles = await tx`select to_jsonb(a) - 'ph' - 'aw' as row from public.supplier_articles a
+    const articles =
+      await tx`select to_jsonb(a) - 'ph' - 'aw' - 'listeria_decided_by' as row from public.supplier_articles a
       where a.supplier_id = ${c.supplier_id} order by a.article_number`;
+    const listeria =
+      await tx`select l.article_id, l.question_key, l.value, l.source from public.listeria_answers l
+      join public.supplier_articles a on a.id = l.article_id where a.supplier_id = ${c.supplier_id}`;
     // What the supplier needs to see of its documents; internal review details stay out.
     const documents =
       await tx`select to_jsonb(d) - 'reviewed_by' - 'note' as row from public.supplier_documents d
@@ -98,7 +114,10 @@ export async function portalData(userId: string, contactId: string): Promise<Por
     const drafts =
       await tx`select type_key, article_id, data, step, updated_at, updated_by from public.form_drafts
       where supplier_id = ${c.supplier_id}`;
+    const settings =
+      await tx`select form_key, hidden from public.form_settings where organization_id = ${c.organization_id}`;
     return {
+      formSettings: Object.fromEntries(settings.map((x) => [x.form_key as string, x.hidden as string[]])),
       productGroups: groups.map((g) => ({
         id: g.id as string,
         code: g.code as string,
@@ -122,7 +141,28 @@ export async function portalData(userId: string, contactId: string): Promise<Por
       types: types.map((r) => r.row) as SupplierDocumentType[],
       articles: articles.map((r) => r.row) as SupplierArticle[],
       documents: documents.map((r) => r.row) as SupplierDocument[],
+      listeria: listeria.map((r) => ({ ...r })) as PortalData["listeria"],
     };
+  });
+}
+
+/** The supplier answers one question of the Listeria decision tree for its article; null removes the answer. */
+export async function portalAnswerListeria(
+  userId: string,
+  contactId: string,
+  articleId: string,
+  key: ListeriaQuestion,
+  value: boolean | null,
+): Promise<void> {
+  const c = await contactOf(userId, contactId);
+  if (!c) throw new Error("No access");
+  await asPortal(userId, c.id, async (tx) => {
+    if (value === null)
+      await tx`delete from public.listeria_answers where article_id = ${articleId} and question_key = ${key}`;
+    else
+      await tx`insert into public.listeria_answers (organization_id, article_id, question_key, value)
+        values (public.portal_org(), ${articleId}, ${key}, ${value})
+        on conflict (article_id, question_key) do update set value = excluded.value`;
   });
 }
 
@@ -204,8 +244,9 @@ export async function portalSubmitForm(
   const data = await portalData(userId, contactId);
   if (!data) throw new Error("No access");
   const type = data.types.find((t) => t.key === slot.type_key);
-  const form = type?.form ? STANDARD_FORMS[type.form] : undefined;
-  if (!type || !form) return { error: "This document cannot be filled in online." };
+  const standard = type?.form ? STANDARD_FORMS[type.form] : undefined;
+  if (!type || !standard) return { error: "This document cannot be filled in online." };
+  const form = withHidden(standard, data.formSettings[standard.key]);
   if ((type.scope === "article") !== Boolean(slot.article_id))
     return { error: "This document cannot be filled in online." };
   if (slot.article_id && !data.articles.some((a) => a.id === slot.article_id))

@@ -9,6 +9,8 @@ import { SpecificationsTab } from "./specifications";
 import { AgentTab } from "./agent";
 import { ConnectionsTab } from "./connections";
 import { DocumentCategoriesTab } from "./document-categories";
+import { SuppliersSetupTab } from "./suppliers-setup";
+import { MachineValidationSetupTab } from "./machine-validation-setup";
 import { tr } from "@/lib/i18n";
 
 const TABS = [
@@ -39,6 +41,20 @@ const TABS = [
       return tr("Documents");
     },
     Component: DocumentCategoriesTab,
+  },
+  {
+    value: "suppliers",
+    get label() {
+      return tr("Suppliers");
+    },
+    Component: SuppliersSetupTab,
+  },
+  {
+    value: "machine-validation",
+    get label() {
+      return tr("Machine validation");
+    },
+    Component: MachineValidationSetupTab,
   },
   {
     value: "specifications",
