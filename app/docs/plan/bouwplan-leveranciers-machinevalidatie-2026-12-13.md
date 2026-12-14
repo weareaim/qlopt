@@ -77,10 +77,10 @@
 1. **Machinevalidatie.** Gedaan (13 december).
 2. **Gevarenanalyse grondstoffen in HACCP.** Gedaan (13 december).
 3. **Leveranciers kern.** Gedaan (13 december).
-4. **Sjablonen en inrichtingswizard** (ook checklist machinevalidatie per organisatie).
-5. **Formulierengine en formulieren.**
+4. **Sjablonen en inrichtingswizard** (ook checklist machinevalidatie per organisatie). Gedaan (14 december).
+5. **Formulierengine en formulieren.** Gedaan (14 december), tweetalig.
 6. **Leveranciersportaal**, afsluiten met beveiligingsreview. Uploaden, uitnodigen en herinneringen gedaan (13 december); snel starten volgt met de formulierengine.
-7. **Listeria, standpunten, SAP-koppeling.**
+7. **Listeria, standpunten, SAP-koppeling.** Gedaan (14 december): /api/v1/articles, /api/v1/delivery-status, CSV leverstatus.
 8. **Superadmin.**
 
 ## 6. Open punten

@@ -30,9 +30,9 @@
 - Teksten tweetalig: Engels als bron, Nederlands is Jan's eigen formulering (`src/lib/i18n/nl/part8.ts`).
 - Geen import van bestaande dossiers (besloten 13 december).
 
-## Nog niet gebouwd (volgt in fase 4)
+## Checklist per organisatie (14 december)
 
-- Checklist per organisatie aanpassen via de inrichtingswizard. Nu geldt voor iedereen de standaardchecklist (`src/domain/machine-validation.ts`).
+- Instellingen → Machinevalidatie: groepen en controles toevoegen, wijzigen en verwijderen, classificatievragen herformuleren (`machine_validation_templates`, 0021). Een nieuw dossier kopieert de eigen checklist; zonder eigen checklist de standaard.
 
 ## Getest
 
