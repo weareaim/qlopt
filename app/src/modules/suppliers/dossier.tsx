@@ -36,7 +36,7 @@ import { MAX_FILE_BYTES } from "@/data/repo";
 import { ACCEPTED_FILES, FileView, formatBytes } from "@/modules/documents/file-view";
 import { formatDate, formatDateTime, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { tr, trn } from "@/lib/i18n";
+import { getLocale, tr, trn } from "@/lib/i18n";
 
 export const DOC_STATE: Record<DocState, { label: () => string; tone: Tone }> = {
   missing: { label: () => tr("Missing"), tone: "bad" },
@@ -1203,6 +1203,7 @@ function FormVersionCard({
       : null;
   const ctx: FormContext = {
     org: organization.name,
+    locale: getLocale(),
     productGroups: groups.map((g) => ({ id: g.id, code: g.code, name: g.name })),
     hazards: hazards.flatMap((h) => {
       const g = groups.find((x) => x.id === h.product_group_id);

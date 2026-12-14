@@ -18,7 +18,14 @@ export interface PortalApi {
   saveDraft(contactId: string, slot: FormSlot, data: FormData, step: number): Promise<void>;
   submitForm(contactId: string, slot: FormSlot, data: FormData): Promise<SubmitFormResult>;
   saveProfile(contactId: string, data: FormData): Promise<SubmitFormResult>;
+  /** AI proposals for a form from an uploaded document; nothing is saved. */
+  prefill(contactId: string, typeKey: string, path: string): Promise<PrefillResult>;
 }
+
+export type PrefillResult = {
+  error?: string;
+  proposals?: { key: string; value: string | string[]; quote: string | null }[];
+};
 
 export const serverPortal: PortalApi = {
   async choices() {
@@ -58,6 +65,17 @@ export const serverPortal: PortalApi = {
     return JSON.parse(
       (await submitPortalForm({ data: { contactId, ...slot, json: JSON.stringify(data) } })).json,
     );
+  },
+  async prefill(contactId, typeKey, path) {
+    const res = await fetch("/api/form-prefill", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ contact: contactId, path, type_key: typeKey }),
+    });
+    return (await res
+      .json()
+      .catch(() => ({ error: "The document could not be read. Try again." }))) as PrefillResult;
   },
   async saveProfile(contactId, data) {
     const { savePortalProfile } = await import("@/data/server-fns");
@@ -230,6 +248,9 @@ export function demoPortal(repo: Repo, userId: string): PortalApi {
         );
       if (row) await repo.remove("form_drafts", row.id, actor);
       return { error: null, version };
+    },
+    async prefill() {
+      return { error: "Reading documents with AI is not available in the demo." };
     },
     async saveProfile(contactId, data) {
       const c = await contact(contactId);

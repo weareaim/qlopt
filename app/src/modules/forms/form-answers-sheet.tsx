@@ -3,12 +3,12 @@
 import { Printer } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { changedFields, orgText, type FormData } from "@/domain/forms/engine";
+import { changedFields, type FormData } from "@/domain/forms/engine";
 import { STANDARD_FORMS } from "@/domain/forms/standard";
 import type { SupplierDocument } from "@/domain/types";
 import { formatDateTime } from "@/lib/format";
 import { tr } from "@/lib/i18n";
-import { FormAnswers, type FormContext } from "./form-fields";
+import { FormAnswers, textFor, type FormContext } from "./form-fields";
 
 export function formOf(doc: Pick<SupplierDocument, "form_data">) {
   const key = doc.form_data && typeof doc.form_data._form === "string" ? doc.form_data._form : null;
@@ -42,7 +42,7 @@ export function FormAnswersSheet({
       open={open}
       onOpenChange={onOpenChange}
       wide
-      title={form ? orgText(form.title, ctx.org) : tr("Form")}
+      title={form ? textFor(ctx)(form.title) : tr("Form")}
       description={[subtitle, `v${doc.version}`].filter(Boolean).join(" · ")}
       footer={
         <>

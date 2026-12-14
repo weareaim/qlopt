@@ -31,6 +31,7 @@ import { Route as SuppliersRouteImport } from './routes/suppliers'
 import { Route as ActionsIdRouteImport } from './routes/actions_.$id'
 import { Route as ApiExtractRouteImport } from './routes/api/extract'
 import { Route as ApiFilesRouteImport } from './routes/api/files'
+import { Route as ApiFormPrefillRouteImport } from './routes/api/form-prefill'
 import { Route as ApiHazardImportRouteImport } from './routes/api/hazard-import'
 import { Route as ComplaintsIdRouteImport } from './routes/complaints_.$id'
 import { Route as DocumentsIdRouteImport } from './routes/documents_.$id'
@@ -159,6 +160,11 @@ const ApiFilesRoute = ApiFilesRouteImport.update({
   path: '/api/files',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFormPrefillRoute = ApiFormPrefillRouteImport.update({
+  id: '/api/form-prefill',
+  path: '/api/form-prefill',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHazardImportRoute = ApiHazardImportRouteImport.update({
   id: '/api/hazard-import',
   path: '/api/hazard-import',
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/actions/$id': typeof ActionsIdRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
+  '/api/form-prefill': typeof ApiFormPrefillRoute
   '/api/hazard-import': typeof ApiHazardImportRoute
   '/complaints/$id': typeof ComplaintsIdRoute
   '/documents/$id': typeof DocumentsIdRoute
@@ -309,6 +316,7 @@ export interface FileRoutesByTo {
   '/actions/$id': typeof ActionsIdRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
+  '/api/form-prefill': typeof ApiFormPrefillRoute
   '/api/hazard-import': typeof ApiHazardImportRoute
   '/complaints/$id': typeof ComplaintsIdRoute
   '/documents/$id': typeof DocumentsIdRoute
@@ -351,6 +359,7 @@ export interface FileRoutesById {
   '/actions_/$id': typeof ActionsIdRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
+  '/api/form-prefill': typeof ApiFormPrefillRoute
   '/api/hazard-import': typeof ApiHazardImportRoute
   '/complaints_/$id': typeof ComplaintsIdRoute
   '/documents_/$id': typeof DocumentsIdRoute
@@ -394,6 +403,7 @@ export interface FileRouteTypes {
     | '/actions/$id'
     | '/api/extract'
     | '/api/files'
+    | '/api/form-prefill'
     | '/api/hazard-import'
     | '/complaints/$id'
     | '/documents/$id'
@@ -435,6 +445,7 @@ export interface FileRouteTypes {
     | '/actions/$id'
     | '/api/extract'
     | '/api/files'
+    | '/api/form-prefill'
     | '/api/hazard-import'
     | '/complaints/$id'
     | '/documents/$id'
@@ -476,6 +487,7 @@ export interface FileRouteTypes {
     | '/actions_/$id'
     | '/api/extract'
     | '/api/files'
+    | '/api/form-prefill'
     | '/api/hazard-import'
     | '/complaints_/$id'
     | '/documents_/$id'
@@ -518,6 +530,7 @@ export interface RootRouteChildren {
   ActionsIdRoute: typeof ActionsIdRoute
   ApiExtractRoute: typeof ApiExtractRoute
   ApiFilesRoute: typeof ApiFilesRoute
+  ApiFormPrefillRoute: typeof ApiFormPrefillRoute
   ApiHazardImportRoute: typeof ApiHazardImportRoute
   ComplaintsIdRoute: typeof ComplaintsIdRoute
   DocumentsIdRoute: typeof DocumentsIdRoute
@@ -693,6 +706,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFilesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/form-prefill': {
+      id: '/api/form-prefill'
+      path: '/api/form-prefill'
+      fullPath: '/api/form-prefill'
+      preLoaderRoute: typeof ApiFormPrefillRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/hazard-import': {
       id: '/api/hazard-import'
       path: '/api/hazard-import'
@@ -838,6 +858,7 @@ const rootRouteChildren: RootRouteChildren = {
   ActionsIdRoute: ActionsIdRoute,
   ApiExtractRoute: ApiExtractRoute,
   ApiFilesRoute: ApiFilesRoute,
+  ApiFormPrefillRoute: ApiFormPrefillRoute,
   ApiHazardImportRoute: ApiHazardImportRoute,
   ComplaintsIdRoute: ComplaintsIdRoute,
   DocumentsIdRoute: DocumentsIdRoute,

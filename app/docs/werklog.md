@@ -1,6 +1,7 @@
 **Werklog – Claude voor Michiel Droog – 13-12-2026**
 
 - Wat gedaan:
+  - Formulieren tweetalig (NL/EN, volgt de taal van de contactpersoon); uploadplekken binnen een formulierstap (PFAS-resultaten, ontwerptekening, risicostoffen); één analyse-uitslag koppelen aan meerdere gevaren van dezelfde productgroep; AI-voorinvullen uit een eigen document, met per antwoord bevestigen.
   - Fase 5 formulierengine: leveranciersspecificatie, allergenenvragenlijst, PPWR-verklaring, eisen onmiddellijke verpakkingen en bedrijfsgegevens online in te vullen in het portaal. Per stap opgeslagen als concept, verder invullen later, nieuwe versie begint met vorige antwoorden, antwoorden overnemen van ander artikel. Controle bij indienen (ook op de server). QA ziet de antwoorden, wat er gewijzigd is sinds de vorige versie, en kan afdrukken. Antwoorden in de specificatie maken extra documenten verplicht (GFSI-auditrapport, dierenwelzijnscertificaat, documenten van de producent).
   - Leveranciersportaal: één login voor meerdere klanten. Na inloggen eerst een keuzescherm (klant, als welke leverancier, wat er nog aan te leveren is); wisselen via "Andere klant". Uitnodiging aan een bestaand account vraagt geen nieuw wachtwoord maar verwijst naar inloggen.
   - Gevarenanalyse grondstoffen in HACCP: productgroepen, gevaren, systematiek per organisatie met risicomatrix, inlezen van de G&R (Excel direct, PDF/Word met AI) met voorstel, archiveren.

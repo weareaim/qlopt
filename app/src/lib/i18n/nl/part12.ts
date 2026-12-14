@@ -47,4 +47,16 @@ export const NL12: Record<string, string> = {
   "First version filled in online": "Eerste online ingevulde versie",
   "This form is no longer known; the answers are kept.":
     "Dit formulier bestaat niet meer; de antwoorden blijven bewaard.",
+  // Pre-filling with AI (portal, "u")
+  "Already have this information in a document? Let it be read and check the proposed answers.":
+    "Staat deze informatie al in een document? Laat het uitlezen en controleer de voorgestelde antwoorden.",
+  "Choose a document": "Kies een document",
+  "{n} answers found. Untick what is not right, then apply.":
+    "{n} antwoorden gevonden. Vink uit wat niet klopt en neem de rest over.",
+  "Apply chosen answers": "Gekozen antwoorden overnemen",
+  "Answers applied. Check every step before you submit.":
+    "Antwoorden overgenomen. Controleer elke stap voordat u indient.",
+  "No answers found in this document.": "Geen antwoorden gevonden in dit document.",
+  "Reading documents with AI is not available in the demo.":
+    "Documenten uitlezen met AI kan niet in de demo.",
 };

@@ -116,13 +116,24 @@ describe("checking on submit", () => {
     };
     labels = missingFields(step, d, register, "2026-12-14").map((m) => m.label);
     expect(labels).toContain("Vlees: Listeria (analyse-uitslag)");
-    labels = missingFields(
-      step,
-      { ...d, "hz.h1.analyse": "p", "hz.h1.analyse_datum": "2026-01-02" },
-      register,
-      "2026-12-14",
-    ).map((m) => m.label);
-    expect(labels.some((l) => l.includes("ouder dan"))).toBe(true);
+    // One result, uploaded once, for the group of this hazard; too old counts as missing.
+    const withResult: FormData = {
+      ...d,
+      "hz.analyses": ["a1"],
+      "hz.file.a1": "org/supplier-documents/s/x/uitslag.pdf",
+      "hz.groep.a1": "g1",
+      "hz.datum.a1": "2026-01-02",
+      "hz.h1.analyse": ["a1"],
+    };
+    const check = (x: FormData) => missingFields(step, x, register, "2026-12-14").map((m) => m.label);
+    expect(check(withResult).some((l) => l.includes("ouder dan"))).toBe(true);
+    expect(check({ ...withResult, "hz.datum.a1": "2026-11-20" }).some((l) => l.startsWith("Vlees"))).toBe(
+      false,
+    );
+    // A result of another product group does not count.
+    expect(check({ ...withResult, "hz.datum.a1": "2026-11-20", "hz.groep.a1": "g2" })).toContain(
+      "Vlees: Listeria (analyse-uitslag)",
+    );
     expect(isRecent("2026-10-01", "2026-12-14")).toBe(true);
   });
 });
@@ -167,5 +178,66 @@ describe("versions", () => {
       const keys = f.steps.flatMap((s) => s.fields.map((x) => x.key));
       expect(new Set(keys).size).toBe(keys.length);
     }
+  });
+});
+
+describe("languages", () => {
+  it("every text of the standard forms has an English version", async () => {
+    const { FORM_EN } = await import("./en");
+    const { COMPANY_FORM } = await import("./standard");
+    const { HAZARD_CONTROL, HAZARD_FREQ, JNN } = await import("./engine");
+    const missing: string[] = [];
+    const need = (s?: string) => {
+      if (s && s.trim() && !(s in FORM_EN)) missing.push(s);
+    };
+    const field = (f: Record<string, unknown>) => {
+      need(f.label as string);
+      need(f.help as string);
+      need(f.info as string);
+      need(f.unit as string);
+      for (const x of (f.text as string[]) ?? []) need(x);
+      for (const x of (f.options as string[]) ?? []) need(x);
+      for (const r of (f.rows as { label: string; help?: string }[]) ?? []) {
+        need(r.label);
+        need(r.help);
+      }
+      for (const c of (f.cols as Record<string, unknown>[]) ?? []) field(c);
+    };
+    for (const form of [...Object.values(STANDARD_FORMS), COMPANY_FORM]) {
+      need(form.title);
+      need(form.submitNote);
+      for (const st of form.steps) {
+        need(st.title);
+        need(st.intro);
+        need(st.uploads?.intro);
+        for (const f of st.fields) field(f as never);
+      }
+    }
+    for (const x of [...HAZARD_CONTROL, ...HAZARD_FREQ, ...JNN]) need(x);
+    expect(missing).toEqual([]);
+  });
+});
+
+describe("pre-filling", () => {
+  it("never proposes declarations, signatures or files, and checks options", async () => {
+    const { prefillTargets, fitProposal } = await import("./engine");
+    const targets = prefillTargets(SPECIFICATION_FORM);
+    const keys = targets.map((t) => t.key);
+    expect(keys).toContain("bedrijfstype");
+    expect(keys).toContain("normen.brc.door");
+    expect(keys).not.toContain("onderteken_akkoord");
+    expect(keys).not.toContain("onderteken_naam");
+    expect(keys).not.toContain("geen_ggo");
+    expect(keys).not.toContain("normen.brc.certificaat");
+    expect(keys).not.toContain("productgroepen");
+    const type = targets.find((t) => t.key === "bedrijfstype")!;
+    expect(fitProposal(type, "Handelaar")).toBe("Handelaar");
+    expect(fitProposal(type, "Groothandel")).toBeNull();
+    expect(
+      fitProposal(
+        targets.find((t) => t.key === "normen.brc.geldig_tot")!,
+        "31-12-2027",
+      ),
+    ).toBeNull();
   });
 });

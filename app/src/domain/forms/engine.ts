@@ -48,7 +48,17 @@ export type Field =
       analysisRequired?: Cond;
     });
 
-export type Step = { key: string; title: string; intro?: string; fields: Field[] };
+/**
+ * uploads: in this step, also the upload places of these document types (keys) for the same article, so the
+ * supplier adds its own documents without leaving the form. Each file is a document version of its own.
+ */
+export type Step = {
+  key: string;
+  title: string;
+  intro?: string;
+  fields: Field[];
+  uploads?: { intro: string; types: string[] };
+};
 
 export interface FormDefinition {
   key: string;
@@ -145,13 +155,29 @@ export const hz = (
     | "frequentie"
     | "frequentie_anders"
     | "analyse"
-    | "analyse_datum"
     | "naam",
 ) => `hz.${id}.${part}`;
+
+/**
+ * Analysis results: uploaded once, then ticked at every hazard the result covers.
+ * "hz.analyses" = the result ids; per id the file, the date and the product group it applies to.
+ */
+export const ANALYSES = "hz.analyses";
+export const analysisFile = (id: string) => `hz.file.${id}`;
+export const analysisDate = (id: string) => `hz.datum.${id}`;
+export const analysisGroup = (id: string) => `hz.groep.${id}`;
 
 /** Is the hazard a real risk controlled with analyses (so a frequency and a result belong to it)? */
 export const usesAnalysis = (d: FormData, id: string) =>
   val(d, hz(id, "risico")) === YES && list(d, hz(id, "beheersing")).some((b) => ANALYSIS_CONTROL.includes(b));
+
+/** The results ticked at this hazard that exist and belong to its product group. */
+export const linkedAnalyses = (d: FormData, h: HazardRow) =>
+  usesAnalysis(d, h.id)
+    ? list(d, hz(h.id, "analyse")).filter(
+        (a) => list(d, ANALYSES).includes(a) && val(d, analysisGroup(a)) === h.group,
+      )
+    : [];
 
 /** Free rows for a product group the customer does not list. */
 export const OTHER_HAZARD_ROWS = ["o1", "o2", "o3"];
@@ -162,7 +188,7 @@ export function hazardsFor(d: FormData, register: HazardRow[]): HazardRow[] {
   const rows = register.filter((h) => groups.includes(h.group));
   if (val(d, "overige_groep"))
     for (const o of OTHER_HAZARD_ROWS)
-      rows.push({ id: o, group: "overige", groupName: `Overige: ${val(d, "overige_groep")}`, name: "" });
+      rows.push({ id: o, group: "overige", groupName: val(d, "overige_groep"), name: "" });
   return rows;
 }
 
@@ -180,46 +206,54 @@ export function isRecent(date: string, today: string) {
 
 export type Missing = { step: number; label: string };
 
+/**
+ * What is still to fill in. t translates the form's texts into the reader's language (default: as written).
+ */
 export function missingFields(
   form: Pick<FormDefinition, "steps">,
   d: FormData,
   register: HazardRow[] = [],
   today = new Date().toISOString().slice(0, 10),
+  t: (s: string) => string = (s) => s,
 ): Missing[] {
   const out: Missing[] = [];
   form.steps.forEach((step, i) => {
     for (const f of step.fields) {
       if (f.type === "info" || !visible(f, d)) continue;
       if (f.type === "hazards") {
+        const required = Boolean(f.analysisRequired) && holds(f.analysisRequired, d);
         for (const h of hazardsFor(d, register)) {
           if (h.group === "overige" && !val(d, hz(h.id, "naam"))) continue; // empty free row
-          const label = `${h.groupName}: ${h.name || val(d, hz(h.id, "naam"))}`;
+          const label = hazardLabel(h, d, t);
           const risk = val(d, hz(h.id, "risico"));
-          if (!risk) out.push({ step: i, label: `${label} (reëel risico?)` });
+          if (!risk) out.push({ step: i, label: `${label} (${t("reëel risico?")})` });
           else if (risk === NO && !val(d, hz(h.id, "onderbouwing")))
-            out.push({ step: i, label: `${label} (onderbouwing)` });
+            out.push({ step: i, label: `${label} (${t("onderbouwing")})` });
           else if (risk === YES && isEmpty(d, hz(h.id, "beheersing")))
-            out.push({ step: i, label: `${label} (beheersing)` });
+            out.push({ step: i, label: `${label} (${t("beheersing")})` });
           else if (usesAnalysis(d, h.id) && isEmpty(d, hz(h.id, "frequentie")))
-            out.push({ step: i, label: `${label} (frequentie)` });
-          if (usesAnalysis(d, h.id) && holds(f.analysisRequired, d) && f.analysisRequired) {
-            if (!val(d, hz(h.id, "analyse"))) out.push({ step: i, label: `${label} (analyse-uitslag)` });
-            else if (!isRecent(val(d, hz(h.id, "analyse_datum")), today))
+            out.push({ step: i, label: `${label} (${t("frequentie")})` });
+          if (usesAnalysis(d, h.id) && h.group !== "overige") {
+            const linked = linkedAnalyses(d, h);
+            if (!linked.length && required)
+              out.push({ step: i, label: `${label} (${t("analyse-uitslag")})` });
+            else if (linked.some((a) => !isRecent(val(d, analysisDate(a)), today)))
               out.push({
                 step: i,
-                label: `${label} (datum analyse ontbreekt of ouder dan ${MAX_ANALYSIS_MONTHS} maanden)`,
+                label: `${label} (${t("datum analyse ontbreekt of ouder dan 6 maanden")})`,
               });
           }
         }
         continue;
       }
+      const fl = t(f.label);
       if (f.type === "matrix") {
         if (f.rowCheck) {
           const on = f.rows.filter((r) => rowChecked(d, f.key, r.key, f.rowCheck!));
-          if (f.required && on.length === 0) out.push({ step: i, label: f.label });
+          if (f.required && on.length === 0) out.push({ step: i, label: fl });
           for (const r of on)
             if (r.other && isEmpty(d, `${f.key}.${r.key}.omschrijving`))
-              out.push({ step: i, label: `${f.label}: ${r.label}, namelijk` });
+              out.push({ step: i, label: `${fl}: ${t(r.label)}, ${t("namelijk")}` });
         }
         for (const r of f.rows) {
           if (f.rowCheck && !rowChecked(d, f.key, r.key, f.rowCheck)) continue;
@@ -227,15 +261,22 @@ export function missingFields(
             if (c.type === "info" || c.type === "hazards" || c.type === "matrix") continue;
             if (!visible(c, d, `${f.key}.${r.key}`)) continue;
             if (c.required && isEmpty(d, `${f.key}.${r.key}.${c.key}`))
-              out.push({ step: i, label: `${f.label}: ${r.label}` });
+              out.push({ step: i, label: `${fl}: ${t(r.label)}` });
           }
         }
         continue;
       }
-      if (f.required && isEmpty(d, f.key)) out.push({ step: i, label: f.label });
+      if (f.required && isEmpty(d, f.key)) out.push({ step: i, label: fl });
     }
   });
   return out.filter((m, i) => out.findIndex((x) => x.label === m.label) === i);
+}
+
+/** "Product group: hazard", as shown to the supplier and in the missing list. */
+export function hazardLabel(h: HazardRow, d: FormData, t: (s: string) => string = (s) => s) {
+  if (h.group === "overige")
+    return `${t("Overige")}: ${val(d, "overige_groep")}: ${val(d, hz(h.id, "naam"))}`;
+  return `${h.groupName}: ${h.name}`;
 }
 
 /** Field keys of a step (to clear unticked boxes when saving a step). */
@@ -314,4 +355,68 @@ export function cleanAnswers(form: Pick<FormDefinition, "steps">, d: FormData): 
     }
   for (const k of Object.keys(d)) if (k.startsWith("_")) keep(k);
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Pre-filling from a document (AI): which answers may be proposed, and checking a proposal
+// ---------------------------------------------------------------------------
+
+export interface PrefillTarget {
+  key: string;
+  label: string;
+  type: "text" | "textarea" | "email" | "tel" | "date" | "number" | "radio" | "checks";
+  options?: string[];
+}
+
+/**
+ * The answers AI may propose: plain fields and matrix cells. Never declarations, signatures, files,
+ * hazards or the customer's product groups: those the supplier answers itself.
+ */
+export function prefillTargets(form: Pick<FormDefinition, "steps">): PrefillTarget[] {
+  const out: PrefillTarget[] = [];
+  const plain = (f: Field, key: string, label: string) => {
+    if (ALWAYS_NEW.includes(f.key)) return;
+    if (f.type === "radio") out.push({ key, label, type: "radio", options: f.options });
+    else if (f.type === "checks" && !f.optionsFrom)
+      out.push({ key, label, type: "checks", options: f.options });
+    else if (["text", "textarea", "email", "tel", "date", "number"].includes(f.type))
+      out.push({ key, label, type: f.type as PrefillTarget["type"] });
+  };
+  for (const step of form.steps)
+    for (const f of step.fields) {
+      if (f.type === "matrix") {
+        for (const r of f.rows)
+          for (const c of f.cols) {
+            if (c.key === f.rowCheck) continue;
+            plain(c, `${f.key}.${r.key}.${c.key}`, `${f.label}: ${r.label}: ${c.label}`);
+          }
+        if (f.rowCheck)
+          for (const r of f.rows)
+            out.push({
+              key: `${f.key}.${r.key}.${f.rowCheck}`,
+              label: `${f.label}: ${r.label}`,
+              type: "radio",
+              options: [YES],
+            });
+        continue;
+      }
+      plain(f, f.key, f.label);
+    }
+  return out;
+}
+
+/** A proposed value, made to fit its field; null when it does not fit. */
+export function fitProposal(target: PrefillTarget, value: unknown): string | string[] | null {
+  if (target.type === "checks") {
+    const v = (Array.isArray(value) ? value : [value]).filter(
+      (x): x is string => typeof x === "string" && target.options!.includes(x),
+    );
+    return v.length ? v : null;
+  }
+  if (typeof value !== "string" || !value.trim()) return null;
+  const v = value.trim().slice(0, 2000);
+  if (target.type === "radio") return target.options!.includes(v) ? v : null;
+  if (target.type === "date") return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  if (target.type === "number") return /^-?\d+([.,]\d+)?$/.test(v) ? v : null;
+  return v;
 }

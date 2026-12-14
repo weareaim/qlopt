@@ -283,3 +283,103 @@ export async function readHazardTable(args: {
     lines: input.matches === true ? lines : [],
   };
 }
+
+/**
+ * Reads answers for an online form from a document the supplier already has (an earlier specification,
+ * a questionnaire, a certificate). Only the given targets, only what the document states; the supplier
+ * confirms every proposal before it is used.
+ */
+export async function readFormAnswers(args: {
+  name: string;
+  mime: string | null;
+  data: Buffer;
+  formTitle: string;
+  targets: { key: string; label: string; type: string; options?: string[] }[];
+}): Promise<{ documentType: string; answers: { key: string; value: unknown; quote: string | null }[] }> {
+  const key = aiKey();
+  if (!key) throw new ExtractError("Reading documents with AI is not set up on this server.", 503);
+  const doc = await documentBlock(args.name, args.mime, args.data);
+  const fields = args.targets
+    .map(
+      (t) => `- ${t.key} (${t.type}): ${t.label}${t.options ? ` | options: ${t.options.join(" / ")}` : ""}`,
+    )
+    .join("\n");
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: AI_MODEL,
+      max_tokens: 8000,
+      tools: [
+        {
+          name: "report_answers",
+          description: "Report the form answers that the document states.",
+          input_schema: {
+            type: "object",
+            properties: {
+              document_type: { type: "string" },
+              answers: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    key: { type: "string", description: "A field key from the list." },
+                    value: {
+                      description:
+                        "For radio: exactly one of the options. For checks: an array of options. Dates as YYYY-MM-DD. Otherwise text as written.",
+                    },
+                    quote: {
+                      type: ["string", "null"],
+                      description: "The words in the document this answer rests on, short.",
+                    },
+                  },
+                  required: ["key", "value"],
+                },
+              },
+            },
+            required: ["document_type", "answers"],
+          },
+        },
+      ],
+      tool_choice: { type: "tool", name: "report_answers" },
+      messages: [
+        {
+          role: "user",
+          content: [
+            doc,
+            {
+              type: "text",
+              text:
+                `A supplier fills in the form "${args.formTitle}" for a customer in the food industry. ` +
+                "Read the attached document and report only the answers the document states clearly. " +
+                "Use the exact option texts. Never guess, never answer from general knowledge, and leave a field out when the document does not settle it. " +
+                "Fields:\n" +
+                fields,
+            },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    console.error("[extract] form answers", res.status, detail.slice(0, 500));
+    throw new ExtractError(
+      res.status === 429 || res.status === 529
+        ? "The AI service is busy. Try again in a minute."
+        : "The document could not be read. Try again.",
+      502,
+    );
+  }
+  const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
+  const input = body.content?.find((c) => c.type === "tool_use")?.input;
+  if (!input) throw new ExtractError("The document could not be read. Try again.", 502);
+  const answers = (Array.isArray(input.answers) ? input.answers : [])
+    .slice(0, 1000)
+    .map((a: Record<string, unknown>) => ({
+      key: String(a.key ?? ""),
+      value: a.value,
+      quote: typeof a.quote === "string" ? a.quote.slice(0, 300) : null,
+    }));
+  return { documentType: String(input.document_type ?? "").slice(0, 120), answers };
+}

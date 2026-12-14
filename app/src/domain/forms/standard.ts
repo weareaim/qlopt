@@ -849,7 +849,7 @@ export const PPWR_FORM: FormDefinition = {
     {
       key: "verpakking",
       title: "Verpakking",
-      intro: `Vul één verklaring in per verpakkingsartikel. Het artikelnummer van ${ORG} en de productnaam staan al vast. Een eigen EU-conformiteitsverklaring, ontwerptekening of risicostoffenlijst uploadt u bij de documenten van dit artikel.`,
+      intro: `Vul één verklaring in per verpakkingsartikel. Het artikelnummer van ${ORG} en de productnaam staan al vast. Heeft u al een eigen EU-conformiteitsverklaring? Upload die dan bij dit document in plaats van dit formulier in te vullen. Ontwerptekening en risicostoffen uploadt u bij stap 4.`,
       fields: [
         {
           type: "text",
@@ -899,6 +899,11 @@ export const PPWR_FORM: FormDefinition = {
     {
       key: "stoffen",
       title: "Stoffen in de verpakking",
+      uploads: {
+        intro:
+          "Heeft u PFAS-testresultaten? Upload ze hier voor dit artikel. Elk bestand wordt direct opgeslagen.",
+        types: ["pfas_results"],
+      },
       fields: [
         {
           type: "radio",
@@ -921,7 +926,7 @@ export const PPWR_FORM: FormDefinition = {
           type: "radio",
           key: "pfas_testresultaten",
           label: "Heeft u PFAS-testresultaten van deze verpakking beschikbaar?",
-          help: "Nog niet verplicht, maar de verwachting is dat dit verplicht wordt. Heeft u ze al, upload ze dan bij de documenten van dit artikel.",
+          help: "Nog niet verplicht, maar de verwachting is dat dit verplicht wordt. Heeft u ze al, upload ze dan hieronder; dan bewaren wij ze alvast.",
           options: JN,
           required: true,
           when: contact,
@@ -984,6 +989,11 @@ export const PPWR_FORM: FormDefinition = {
     {
       key: "documentatie",
       title: "Documentatie",
+      uploads: {
+        intro:
+          "Upload hier uw ontwerptekening en de lijst met risicostoffen voor dit artikel. Elk bestand wordt direct opgeslagen.",
+        types: ["design_drawing", "substances_of_concern"],
+      },
       fields: [
         {
           type: "radio",
@@ -991,7 +1001,7 @@ export const PPWR_FORM: FormDefinition = {
           label: "Heeft u een EU-conformiteitsverklaring volgens de PPWR opgesteld?",
           options: [YES, "Nog niet", NO],
           required: true,
-          help: "U bent niet verplicht deze zelf op te stellen. Ja: upload de verklaring bij de documenten van dit artikel. Nee: dan stellen wij de verklaring op met uw gegevens.",
+          help: "U bent niet verplicht deze zelf op te stellen. Ja: upload de verklaring bij dit document in het overzicht. Nee: dan stellen wij de verklaring op met uw gegevens.",
         },
         {
           type: "date",

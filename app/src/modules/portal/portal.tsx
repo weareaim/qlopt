@@ -61,6 +61,7 @@ const forCustomer = (api: PortalApi, contactId: string): CustomerPortal => ({
   saveDraft: (slot, data, step) => api.saveDraft(contactId, slot, data, step),
   submitForm: (slot, data) => api.submitForm(contactId, slot, data),
   saveProfile: (data) => api.saveProfile(contactId, data),
+  prefill: (typeKey, path) => api.prefill(contactId, typeKey, path),
 });
 
 /** Opening a form, and the drafts, for every row of the dossier. */
@@ -139,7 +140,15 @@ export function SupplierPortal() {
   else if (!portal) body = <CustomerChoice api={api} choices={choices} onChoose={choose} />;
   else if (!data) body = <NoPortalAccess onSignOut={signOut} />;
   else if (formTarget)
-    body = <PortalForm target={formTarget} data={data} api={portal} onClose={() => setFormTarget(null)} />;
+    body = (
+      <PortalForm
+        target={formTarget}
+        data={data}
+        api={portal}
+        onClose={() => setFormTarget(null)}
+        onUpload={setTarget}
+      />
+    );
   else
     body = (
       <FillContext.Provider
@@ -148,6 +157,7 @@ export function SupplierPortal() {
           drafts: data.drafts,
           formCtx: {
             org: data.organization.name,
+            locale: session.locale,
             productGroups: data.productGroups,
             hazards: data.hazards,
             openFile: (p) => void portal.fileUrl(p).then((u) => window.open(u, "_blank", "noopener")),
