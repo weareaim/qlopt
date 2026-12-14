@@ -2,7 +2,7 @@
 // A contact signs in with its own login; every read and write runs as that login, so the portal
 // policies in db/migrations/0017_supplier_portal.sql decide what it reaches (its own supplier only).
 // Inviting and reminding run as system, after the caller's right has been checked as the caller.
-import { asSystem, asUser } from "./db";
+import { asPortal, asSystem, asUser } from "./db";
 import { buildDossier } from "@/domain/supplier-dossier";
 import type { Supplier, SupplierArticle, SupplierDocument, SupplierDocumentType } from "@/domain/types";
 import { NL } from "@/lib/i18n/nl";
@@ -17,25 +17,46 @@ export interface PortalData {
   documents: SupplierDocument[];
 }
 
-/** The active contact behind a login, read as that login (own row only). */
-export async function contactOf(userId: string) {
+export interface PortalChoice {
+  contact_id: string;
+  organization_id: string;
+  organization_name: string;
+  supplier_id: string;
+  supplier_name: string;
+}
+
+/** The customers (and suppliers) a login works for in the portal. */
+export async function portalChoices(userId: string): Promise<PortalChoice[]> {
+  const rows = await asUser(userId, (tx) => tx`select * from public.portal_choices()`);
+  return rows.map((r) => ({
+    contact_id: r.contact_id,
+    organization_id: r.organization_id,
+    organization_name: r.organization_name,
+    supplier_id: r.supplier_id,
+    supplier_name: r.supplier_name,
+  }));
+}
+
+/** The active contact, when it belongs to this login. */
+export async function contactOf(userId: string, contactId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(contactId)) return null;
   const [c] = await asUser(
     userId,
     (tx) => tx`select id, organization_id, supplier_id, full_name, email, locale, accepted_at
-      from public.supplier_contacts where user_id = ${userId} and active`,
+      from public.supplier_contacts where id = ${contactId} and user_id = ${userId} and active`,
   );
   return c ?? null;
 }
 
-export async function portalData(userId: string): Promise<PortalData | null> {
-  const c = await contactOf(userId);
+export async function portalData(userId: string, contactId: string): Promise<PortalData | null> {
+  const c = await contactOf(userId, contactId);
   if (!c) return null;
   if (!c.accepted_at)
     await asSystem(
       (tx) =>
         tx`update public.supplier_contacts set accepted_at = now() where id = ${c.id} and accepted_at is null`,
     );
-  return asUser(userId, async (tx) => {
+  return asPortal(userId, c.id, async (tx) => {
     const [org] = await tx`select name from public.organizations where id = ${c.organization_id}`;
     const [sup] = await tx`select id, name, supplier_type, status, inactive from public.suppliers
       where id = ${c.supplier_id}`;
@@ -76,10 +97,10 @@ export interface PortalSubmission {
 }
 
 /** A new version from the portal. The database sets the contact's name and "waits for review". */
-export async function portalSubmit(userId: string, s: PortalSubmission): Promise<number> {
-  const c = await contactOf(userId);
+export async function portalSubmit(userId: string, contactId: string, s: PortalSubmission): Promise<number> {
+  const c = await contactOf(userId, contactId);
   if (!c) throw new Error("No access");
-  return asUser(userId, async (tx) => {
+  return asPortal(userId, c.id, async (tx) => {
     const [row] = await tx`insert into public.supplier_documents
         (organization_id, supplier_id, article_id, type_key, file_path, file_name, mime_type, size,
          valid_until, scheme, issuer, note, uploaded_via)
@@ -139,8 +160,10 @@ export async function inviteContact(
       if (u) {
         const [staff] = await tx`select 1 from public.people where user_id = ${u.id}`;
         if (staff) return { error: "email_is_staff" as const };
-        const [other] = await tx`select 1 from public.supplier_contacts where user_id = ${u.id}`;
-        if (other) return { error: "email_other_contact" as const };
+        // Already a contact elsewhere (another customer or supplier): the same login gets one more choice.
+        const [same] =
+          await tx`select 1 from public.supplier_contacts where user_id = ${u.id} and supplier_id = ${c.supplier_id}`;
+        if (same) return { error: "email_other_contact" as const };
         userId = u.id as string;
       } else {
         const [n] = await tx`insert into auth.users (email) values (${email}) returning id`;
@@ -149,21 +172,29 @@ export async function inviteContact(
     }
     await tx`update public.supplier_contacts set user_id = ${userId}, invited_at = now(), invited_by = ${me.full_name}
       where id = ${c.id}`;
-    return { userId };
+    const [u] =
+      await tx`select password_hash is not null as has_password from auth.users where id = ${userId}`;
+    return { userId, hasPassword: Boolean(u?.has_password) };
   });
   if ("error" in linked) return { error: linked.error ?? "forbidden" };
 
-  const auth = await import("./auth");
-  const reset = await auth.createResetToken(email, INVITE_DAYS * 24 * 60);
-  if (!reset) throw new Error("Login missing after linking");
   const { sendMail, supplierInviteMail } = await import("./mail");
+  // A login that already has a password signs in as usual and finds the new customer on the choice screen.
+  let link = `${baseUrl}/`;
+  if (!linked.hasPassword) {
+    const auth = await import("./auth");
+    const reset = await auth.createResetToken(email, INVITE_DAYS * 24 * 60);
+    if (!reset) throw new Error("Login missing after linking");
+    link = `${baseUrl}/?reset=${encodeURIComponent(reset.token)}&welcome=1`;
+  }
   await sendMail(
     supplierInviteMail({
+      existing: linked.hasPassword,
       to: email,
       name: String(c.full_name).split(" ")[0],
       organization: String(c.org_name),
       supplier: String(c.supplier_name),
-      link: `${baseUrl}/?reset=${encodeURIComponent(reset.token)}&welcome=1`,
+      link,
       days: INVITE_DAYS,
       locale: String(c.locale),
     }),

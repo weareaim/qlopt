@@ -112,6 +112,8 @@ ${
 
 /** Invitation for a contact of a supplier to the supplier portal (Dutch with "u", or English). */
 export function supplierInviteMail(opts: {
+  /** The login already has a password: sign in instead of choosing one. */
+  existing?: boolean;
   to: string;
   name: string | null;
   organization: string;
@@ -125,20 +127,30 @@ export function supplierInviteMail(opts: {
   const paragraphs = en
     ? [
         `${opts.organization} invites you to the supplier portal. There you upload the certificates, specifications and declarations that ${opts.organization} asks of ${opts.supplier}, and you see which documents are still missing or expire soon.`,
-        "Choose a password with this link to sign in:",
+        opts.existing
+          ? `You already have an account for the portal. Sign in with your email address and password, then choose ${opts.organization}.`
+          : "Choose a password with this link to sign in:",
       ]
     : [
         `${opts.organization} nodigt u uit voor het leveranciersportaal. Daar levert u de certificaten, specificaties en verklaringen aan die ${opts.organization} van ${opts.supplier} vraagt, en ziet u welke documenten nog ontbreken of bijna verlopen.`,
-        "Kies via deze link een wachtwoord om in te loggen:",
+        opts.existing
+          ? `U heeft al een account voor het portaal. Log in met uw e-mailadres en wachtwoord en kies daarna ${opts.organization}.`
+          : "Kies via deze link een wachtwoord om in te loggen:",
       ];
-  const button = { label: en ? "Choose a password" : "Wachtwoord kiezen", link: opts.link };
-  const footer = en
-    ? [
-        `The link works once and for ${opts.days} days. After that, ${opts.organization} can send a new invitation.`,
-      ]
-    : [
-        `De link werkt één keer en is ${opts.days} dagen geldig. Daarna kan ${opts.organization} een nieuwe uitnodiging sturen.`,
-      ];
+  const button = opts.existing
+    ? { label: en ? "Sign in" : "Inloggen", link: opts.link }
+    : { label: en ? "Choose a password" : "Wachtwoord kiezen", link: opts.link };
+  const footer = opts.existing
+    ? en
+      ? ["Forgot your password? Choose a new one on the sign-in page."]
+      : ["Wachtwoord vergeten? Kies een nieuw wachtwoord op de inlogpagina."]
+    : en
+      ? [
+          `The link works once and for ${opts.days} days. After that, ${opts.organization} can send a new invitation.`,
+        ]
+      : [
+          `De link werkt één keer en is ${opts.days} dagen geldig. Daarna kan ${opts.organization} een nieuwe uitnodiging sturen.`,
+        ];
   const subject = en
     ? `Invitation to the supplier portal of ${opts.organization}`
     : `Uitnodiging voor het leveranciersportaal van ${opts.organization}`;

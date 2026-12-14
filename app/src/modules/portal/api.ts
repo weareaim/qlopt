@@ -1,50 +1,80 @@
-// Data access of the supplier portal. On the server every call runs as the contact's own login
-// (src/server/portal.ts, RLS in 0017_supplier_portal.sql); the demo reads the sample company.
-import type { PortalData, PortalSubmission } from "@/server/portal";
+// Data access of the supplier portal. On the server every call runs as the contact's own login and the
+// chosen customer (src/server/portal.ts, RLS in 0017/0018); the demo reads the sample company.
+// A login can be a contact for several customers: every call names the chosen contact (contactId).
+import type { PortalChoice, PortalData, PortalSubmission } from "@/server/portal";
 import type { Repo } from "@/data/repo";
 import { MAX_FILE_BYTES } from "@/data/repo";
 
-export type { PortalData, PortalSubmission };
+export type { PortalChoice, PortalData, PortalSubmission };
 
 export interface PortalApi {
-  load(): Promise<PortalData | null>;
-  upload(supplierId: string, file: File): Promise<string>;
-  submit(s: PortalSubmission): Promise<{ error: string | null; version: number | null }>;
-  fileUrl(path: string): Promise<string>;
+  choices(): Promise<PortalChoice[]>;
+  load(contactId: string): Promise<PortalData | null>;
+  upload(contactId: string, supplierId: string, file: File): Promise<string>;
+  submit(contactId: string, s: PortalSubmission): Promise<{ error: string | null; version: number | null }>;
+  fileUrl(contactId: string, path: string): Promise<string>;
 }
 
 export const serverPortal: PortalApi = {
-  async load() {
+  async choices() {
+    const { getPortalChoices } = await import("@/data/server-fns");
+    const { json } = await getPortalChoices();
+    return JSON.parse(json) as PortalChoice[];
+  },
+  async load(contactId) {
     const { getPortalData } = await import("@/data/server-fns");
-    const { json } = await getPortalData();
+    const { json } = await getPortalData({ data: { contactId } });
     return JSON.parse(json) as PortalData | null;
   },
-  async upload(supplierId, file) {
+  async upload(contactId, supplierId, file) {
     if (file.size > MAX_FILE_BYTES) throw new Error("This file is larger than 25 MB.");
     const form = new FormData();
     form.set("folder", `supplier-documents/${supplierId}`);
+    form.set("contact", contactId);
     form.set("file", file);
     const res = await fetch("/api/files", { method: "POST", body: form, credentials: "same-origin" });
     const body = (await res.json().catch(() => ({}))) as { path?: string; error?: string };
     if (!res.ok || !body.path) throw new Error(body.error ?? "The file could not be saved. Try again.");
     return body.path;
   },
-  async submit(s) {
+  async submit(contactId, s) {
     const { submitPortalDocument } = await import("@/data/server-fns");
-    return submitPortalDocument({ data: s });
+    return submitPortalDocument({ data: { ...s, contactId } });
   },
-  async fileUrl(path) {
-    return `/api/files?path=${encodeURIComponent(path)}`;
+  async fileUrl(contactId, path) {
+    return `/api/files?path=${encodeURIComponent(path)}&contact=${encodeURIComponent(contactId)}`;
   },
 };
 
-/** The demo: a contact of a sample supplier, stored in this browser like the rest of the demo. */
-export function demoPortal(repo: Repo, contactId: string): PortalApi {
-  const contact = () => repo.get("supplier_contacts", contactId);
+/** The demo: a login of a sample supplier, stored in this browser like the rest of the demo. */
+export function demoPortal(repo: Repo, userId: string): PortalApi {
+  const contact = async (contactId: string) => {
+    const c = await repo.get("supplier_contacts", contactId);
+    return c && c.active && c.user_id === userId ? c : null;
+  };
   return {
-    async load() {
-      const c = await contact();
-      if (!c || !c.active) return null;
+    async choices() {
+      const [contacts, orgs, suppliers] = await Promise.all([
+        repo.list("supplier_contacts"),
+        repo.list("organizations"),
+        repo.list("suppliers"),
+      ]);
+      return contacts
+        .filter((c) => c.active && c.user_id === userId)
+        .map((c) => ({
+          contact_id: c.id,
+          organization_id: c.organization_id,
+          organization_name: orgs.find((o) => o.id === c.organization_id)?.name ?? orgs[0]?.name ?? "",
+          supplier_id: c.supplier_id,
+          supplier_name: suppliers.find((s) => s.id === c.supplier_id)?.name ?? "",
+        }))
+        .sort((a, b) =>
+          (a.organization_name + a.supplier_name).localeCompare(b.organization_name + b.supplier_name),
+        );
+    },
+    async load(contactId) {
+      const c = await contact(contactId);
+      if (!c) return null;
       const [orgs, supplier, supplierTypes, types, articles, documents] = await Promise.all([
         repo.list("organizations"),
         repo.get("suppliers", c.supplier_id),
@@ -70,11 +100,11 @@ export function demoPortal(repo: Repo, contactId: string): PortalApi {
         documents: documents.filter((d) => d.supplier_id === supplier.id),
       };
     },
-    upload(supplierId, file) {
+    upload(_contactId, supplierId, file) {
       return repo.uploadFile(`supplier-documents/${supplierId}`, file);
     },
-    async submit(s) {
-      const c = await contact();
+    async submit(contactId, s) {
+      const c = await contact(contactId);
       if (!c) return { error: "No access", version: null };
       const prev = (await repo.list("supplier_documents")).filter(
         (d) =>
@@ -98,7 +128,7 @@ export function demoPortal(repo: Repo, contactId: string): PortalApi {
       );
       return { error: null, version };
     },
-    fileUrl(path) {
+    fileUrl(_contactId, path) {
       return repo.fileUrl(path);
     },
   };

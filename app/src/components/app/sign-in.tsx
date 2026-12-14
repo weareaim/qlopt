@@ -100,28 +100,33 @@ function DemoPicker() {
             {tr("What a supplier sees: its own documents, and uploading new versions.")}
           </p>
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
-            {(contacts ?? [])
-              .filter((c) => c.active)
-              .map((c) => (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    onClick={() => void session.signInDemo(`contact:${c.id}`)}
-                    className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-primary-tint/50 focus-visible:bg-primary-tint/50 focus-visible:outline-none"
-                  >
-                    <span className="flex size-9 items-center justify-center rounded-full bg-accent/15 text-[13px] font-semibold text-foreground">
-                      {initials(c.full_name)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-medium">{c.full_name}</span>
-                      <span className="block text-[13.5px] text-muted">
-                        {suppliers?.find((s) => s.id === c.supplier_id)?.name ?? ""}
+            {[...new Set((contacts ?? []).filter((c) => c.active && c.user_id).map((c) => c.user_id!))].map(
+              (uid) => {
+                const mine = (contacts ?? []).filter((c) => c.active && c.user_id === uid);
+                return (
+                  <li key={uid}>
+                    <button
+                      type="button"
+                      onClick={() => void session.signInDemo(`contact:${uid}`)}
+                      className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-primary-tint/50 focus-visible:bg-primary-tint/50 focus-visible:outline-none"
+                    >
+                      <span className="flex size-9 items-center justify-center rounded-full bg-accent/15 text-[13px] font-semibold text-foreground">
+                        {initials(mine[0].full_name)}
                       </span>
-                    </span>
-                    <ChevronRight className="size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                  </button>
-                </li>
-              ))}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-medium">{mine[0].full_name}</span>
+                        <span className="block text-[13.5px] text-muted">
+                          {mine
+                            .map((c) => suppliers?.find((s) => s.id === c.supplier_id)?.name ?? "")
+                            .join(", ")}
+                        </span>
+                      </span>
+                      <ChevronRight className="size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    </button>
+                  </li>
+                );
+              },
+            )}
           </ul>
         </>
       ) : null}

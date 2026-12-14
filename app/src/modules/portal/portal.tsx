@@ -2,8 +2,8 @@
 // dossier: which documents are asked, their state, and uploading a new version for review.
 // The rules are the same as on the supplier page (src/domain/supplier-dossier.ts).
 import * as React from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, FileText, LogOut, Upload } from "lucide-react";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeftRight, ChevronDown, ChevronRight, FileText, LogOut, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useSession } from "@/app/session";
 import { Wordmark } from "@/components/app/wordmark";
@@ -20,7 +20,7 @@ import { ACCEPTED_FILES, formatBytes } from "@/modules/documents/file-view";
 import { formatDate, today } from "@/lib/format";
 import { storedLocale, tr, trn } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { PortalApi, PortalData } from "./api";
+import type { PortalApi, PortalChoice, PortalData, PortalSubmission } from "./api";
 
 const STATE: Record<DocState, { label: () => string; tone: Tone }> = {
   missing: { label: () => tr("Missing"), tone: "bad" },
@@ -33,10 +33,63 @@ const STATE: Record<DocState, { label: () => string; tone: Tone }> = {
 
 type Target = { type: SupplierDocumentType; article: SupplierArticle | null };
 
+/** The portal calls for one chosen customer. */
+interface CustomerPortal {
+  load(): Promise<PortalData | null>;
+  upload(supplierId: string, file: File): Promise<string>;
+  submit(s: PortalSubmission): Promise<{ error: string | null; version: number | null }>;
+  fileUrl(path: string): Promise<string>;
+}
+
+const forCustomer = (api: PortalApi, contactId: string): CustomerPortal => ({
+  load: () => api.load(contactId),
+  upload: (supplierId, file) => api.upload(contactId, supplierId, file),
+  submit: (s) => api.submit(contactId, s),
+  fileUrl: (path) => api.fileUrl(contactId, path),
+});
+
+// The chosen customer survives a reload of this tab, not a new sign-in.
+const CHOICE_KEY = "qlopt.portal.contact";
+const readChoice = () => {
+  try {
+    return sessionStorage.getItem(CHOICE_KEY);
+  } catch {
+    return null;
+  }
+};
+const writeChoice = (id: string | null) => {
+  try {
+    if (id) sessionStorage.setItem(CHOICE_KEY, id);
+    else sessionStorage.removeItem(CHOICE_KEY);
+  } catch {
+    // Private mode: the choice lasts until the page reloads.
+  }
+};
+
 export function SupplierPortal() {
   const session = useSession();
   const api = session.portal!;
-  const { data, isLoading, error } = useQuery({ queryKey: ["portal"], queryFn: () => api.load() });
+  const choicesQ = useQuery({ queryKey: ["portal", "choices"], queryFn: () => api.choices() });
+  const choices = choicesQ.data ?? [];
+  const [picked, setPicked] = React.useState<string | null>(() => readChoice());
+  // One customer: no choice to make. A stored choice that no longer exists is dropped.
+  const contactId =
+    choices.length === 1
+      ? choices[0].contact_id
+      : picked && choices.some((c) => c.contact_id === picked)
+        ? picked
+        : null;
+  const choose = (id: string | null) => {
+    writeChoice(id);
+    setPicked(id);
+  };
+
+  const portal = React.useMemo(() => (contactId ? forCustomer(api, contactId) : null), [api, contactId]);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["portal", "data", contactId],
+    queryFn: () => portal!.load(),
+    enabled: Boolean(portal),
+  });
   const [target, setTarget] = React.useState<Target | null>(null);
 
   // Before the contact chose a language on this device: the language the organisation set for it.
@@ -48,6 +101,21 @@ export function SupplierPortal() {
       void session.changeLocale(data.contact.locale);
   }, [data, session]);
 
+  const signOut = () => {
+    writeChoice(null);
+    void session.signOut();
+  };
+
+  let body: React.ReactNode;
+  if (choicesQ.isLoading || (portal && isLoading))
+    body = <p className="text-[15px] text-muted">{tr("Loading…")}</p>;
+  else if (choicesQ.error || error)
+    body = <p className="text-[15px] text-bad">{tr("Something went wrong. Try again.")}</p>;
+  else if (!choices.length) body = <NoPortalAccess onSignOut={signOut} />;
+  else if (!portal) body = <CustomerChoice api={api} choices={choices} onChoose={choose} />;
+  else if (!data) body = <NoPortalAccess onSignOut={signOut} />;
+  else body = <PortalDossier data={data} onUpload={setTarget} api={portal} />;
+
   return (
     <div className="min-h-dvh">
       <header className="border-b border-line bg-surface">
@@ -57,40 +125,101 @@ export function SupplierPortal() {
             <span className="hidden text-[13.5px] text-muted sm:inline">{tr("Supplier portal")}</span>
           </div>
           <div className="flex items-center gap-2">
+            {portal && choices.length > 1 ? (
+              <Button variant="quiet" size="sm" onClick={() => choose(null)}>
+                <ArrowLeftRight />
+                {tr("Other customer")}
+              </Button>
+            ) : null}
             <LanguageSwitch />
-            <Button variant="quiet" size="sm" onClick={() => void session.signOut()}>
+            <Button variant="quiet" size="sm" onClick={signOut}>
               <LogOut />
               {tr("Sign out")}
             </Button>
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-[880px] px-5 pb-16 pt-8 md:px-8">
-        {isLoading ? (
-          <p className="text-[15px] text-muted">{tr("Loading…")}</p>
-        ) : error ? (
-          <p className="text-[15px] text-bad">{tr("Something went wrong. Try again.")}</p>
-        ) : !data ? (
-          <NoPortalAccess />
-        ) : (
-          <PortalDossier data={data} onUpload={setTarget} api={api} />
-        )}
-      </main>
-      {data ? (
+      <main className="mx-auto max-w-[880px] px-5 pb-16 pt-8 md:px-8">{body}</main>
+      {data && portal ? (
         <PortalUploadSheet
           open={target !== null}
           onOpenChange={(o) => !o && setTarget(null)}
           target={target}
           data={data}
-          api={api}
+          api={portal}
         />
       ) : null}
     </div>
   );
 }
 
-function NoPortalAccess() {
+/** For a login that supplies several Qlopt customers: first choose for whom to work. */
+function CustomerChoice({
+  api,
+  choices,
+  onChoose,
+}: {
+  api: PortalApi;
+  choices: PortalChoice[];
+  onChoose: (contactId: string) => void;
+}) {
+  // What is still to do per customer, so the supplier sees where work waits.
+  const loads = useQueries({
+    queries: choices.map((c) => ({
+      queryKey: ["portal", "data", c.contact_id],
+      queryFn: () => api.load(c.contact_id),
+    })),
+  });
+  // The language the customer set for this contact, until the contact picks one on this device.
   const session = useSession();
+  const first = loads[0]?.data;
+  React.useEffect(() => {
+    if (first && !storedLocale() && first.contact.locale !== session.locale)
+      void session.changeLocale(first.contact.locale);
+  }, [first, session]);
+  return (
+    <>
+      <h1 className="font-display text-[30px] leading-tight md:text-[36px]">{tr("Choose a customer")}</h1>
+      <p className="mt-2 text-[15px] text-muted">
+        {tr(
+          "Your account is linked to several customers that use Qlopt. Choose for whom you want to upload documents.",
+        )}
+      </p>
+      <ul className="mt-6 divide-y divide-line overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
+        {choices.map((c, i) => {
+          const d = loads[i]?.data;
+          const tasks = d
+            ? buildDossier(d.supplier as Supplier, d.types, d.articles, d.documents, today()).tasks.length
+            : null;
+          return (
+            <li key={c.contact_id}>
+              <button
+                type="button"
+                onClick={() => onChoose(c.contact_id)}
+                className="group flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-primary-tint/50 focus-visible:bg-primary-tint/50 focus-visible:outline-none"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[16px] font-semibold">{c.organization_name}</span>
+                  <span className="block text-[13.5px] text-muted">
+                    {tr("As supplier: {name}", { name: c.supplier_name })}
+                  </span>
+                </span>
+                {tasks === null ? null : tasks ? (
+                  <StatusPill tone="warn">{trn(tasks, "{n} to upload", "{n} to upload")}</StatusPill>
+                ) : (
+                  <StatusPill tone="good">{tr("Complete")}</StatusPill>
+                )}
+                <ChevronRight className="size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function NoPortalAccess({ onSignOut }: { onSignOut: () => void }) {
   return (
     <div className="max-w-md">
       <h1 className="font-display text-[28px]">{tr("No access")}</h1>
@@ -99,7 +228,7 @@ function NoPortalAccess() {
           "This login no longer has access to the supplier portal. Contact your customer for a new invitation.",
         )}
       </p>
-      <Button className="mt-6" variant="secondary" onClick={() => void session.signOut()}>
+      <Button className="mt-6" variant="secondary" onClick={onSignOut}>
         {tr("Sign out")}
       </Button>
     </div>
@@ -113,7 +242,7 @@ function PortalDossier({
 }: {
   data: PortalData;
   onUpload: (t: Target) => void;
-  api: PortalApi;
+  api: CustomerPortal;
 }) {
   const dossier = buildDossier(data.supplier as Supplier, data.types, data.articles, data.documents, today());
   const tasks = dossier.tasks.length;
@@ -207,7 +336,7 @@ function PortalSlots({
 }: {
   slots: DocSlot[];
   onUpload: (t: Target) => void;
-  api: PortalApi;
+  api: CustomerPortal;
 }) {
   const [more, setMore] = React.useState(false);
   const quiet = (s: DocSlot) => Boolean(s.coveredBy) || (!s.required && s.versions.length === 0);
@@ -244,7 +373,15 @@ function PortalSlots({
   );
 }
 
-function PortalSlotRow({ slot: s, onUpload, api }: { slot: DocSlot; onUpload: () => void; api: PortalApi }) {
+function PortalSlotRow({
+  slot: s,
+  onUpload,
+  api,
+}: {
+  slot: DocSlot;
+  onUpload: () => void;
+  api: CustomerPortal;
+}) {
   const [open, setOpen] = React.useState(false);
   const optional = !s.required && s.versions.length === 0;
   const st = s.coveredBy ? { label: () => tr("Covered"), tone: "neutral" as Tone } : STATE[s.state];
@@ -309,7 +446,7 @@ function PortalSlotRow({ slot: s, onUpload, api }: { slot: DocSlot; onUpload: ()
   );
 }
 
-function PortalVersion({ v, api }: { v: SupplierDocument; api: PortalApi }) {
+function PortalVersion({ v, api }: { v: SupplierDocument; api: CustomerPortal }) {
   const open = async () => {
     if (!v.file_path) return;
     try {
@@ -353,7 +490,7 @@ function PortalUploadSheet({
   onOpenChange: (o: boolean) => void;
   target: Target | null;
   data: PortalData;
-  api: PortalApi;
+  api: CustomerPortal;
 }) {
   const queryClient = useQueryClient();
   const [file, setFile] = React.useState<{

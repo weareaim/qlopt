@@ -192,8 +192,11 @@ update public.supplier_contacts set user_id = '55555555-5555-5555-5555-555555555
 insert into public.files (path, organization_id, name, size, data)
   select :'org' || '/supplier-documents/' || id || '/other.pdf', :'org', 'other.pdf', 3, 'abc' from public.suppliers where name='Other Mill';
 select id as other_mill from public.suppliers where name='Other Mill' \gset
+select id as paula_hof from public.supplier_contacts where email='paula@hof.test' \gset
 select set_config('app.system','', false);
 select set_config('request.jwt.claim.sub','55555555-5555-5555-5555-555555555555', false);
+insert into public._results select 'contact without a chosen customer sees nothing', count(*) = 0, count(*)::text from public.suppliers;
+select set_config('app.portal_contact', :'paula_hof', false);
 insert into public._results select 'contact sees only its own supplier', count(*) = 1 and bool_and(name = 'Hof Poultry'), string_agg(name, ',') from public.suppliers;
 insert into public._results select 'contact sees its supplier documents', count(*) = 4, count(*)::text from public.supplier_documents;
 insert into public._results select 'contact reads the document types', count(*) = 3, count(*)::text from public.supplier_document_types;
@@ -227,6 +230,27 @@ select public.bootstrap_organization('Other Foods', 'Olga Other');
 select set_config('app.system','', false);
 insert into public._results select 'tenant isolation: actions', count(*) = 0, count(*)::text from public.actions;
 insert into public._results select 'tenant isolation: audit', count(*) = 0 or bool_and(table_name is not null and organization_id <> :'org'), count(*)::text from public.audit_log;
+
+-- One login, two customers: the portal works on the chosen one only
+select id as other_org from public.organizations where name = 'Other Foods' \gset
+select set_config('app.system','on', false);
+update public.supplier_contacts set active = true where email='paula@hof.test';
+insert into public.suppliers (organization_id, name, kind) values (:'other_org', 'Hof Poultry BV', 'Raw material');
+insert into public.supplier_contacts (organization_id, supplier_id, full_name, email, user_id)
+  select :'other_org', id, 'Paula Hof', 'paula@hof.test', '55555555-5555-5555-5555-555555555555' from public.suppliers where name='Hof Poultry BV';
+select id as paula_other from public.supplier_contacts where organization_id = :'other_org' and email='paula@hof.test' \gset
+insert into auth.users values ('66666666-6666-6666-6666-666666666666','someone@else.test');
+select set_config('app.system','', false);
+select set_config('request.jwt.claim.sub','55555555-5555-5555-5555-555555555555', false);
+select set_config('app.portal_contact', '', false);
+insert into public._results select 'the choice lists both customers', count(*) = 2 and count(distinct organization_id) = 2, string_agg(organization_name, ',') from public.portal_choices();
+select set_config('app.portal_contact', :'paula_other', false);
+insert into public._results select 'chosen customer: only that supplier', count(*) = 1 and bool_and(name = 'Hof Poultry BV'), string_agg(name, ',') from public.suppliers;
+insert into public._results select 'chosen customer: no documents of the other', count(*) = 0, count(*)::text from public.supplier_documents;
+select set_config('request.jwt.claim.sub','66666666-6666-6666-6666-666666666666', false);
+insert into public._results select 'another login cannot use this contact', count(*) = 0, count(*)::text from public.suppliers;
+insert into public._results select 'another login has no choices', count(*) = 0, count(*)::text from public.portal_choices();
+select set_config('app.portal_contact', '', false);
 
 -- Anonymous visitors get nothing
 select set_config('request.jwt.claim.sub','', false);

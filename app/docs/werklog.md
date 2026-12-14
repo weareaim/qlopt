@@ -1,6 +1,7 @@
 **Werklog – Claude voor Michiel Droog – 13-12-2026**
 
 - Wat gedaan:
+  - Leveranciersportaal: één login voor meerdere klanten. Na inloggen eerst een keuzescherm (klant, als welke leverancier, wat er nog aan te leveren is); wisselen via "Andere klant". Uitnodiging aan een bestaand account vraagt geen nieuw wachtwoord maar verwijst naar inloggen.
   - Gevarenanalyse grondstoffen in HACCP: productgroepen, gevaren, systematiek per organisatie met risicomatrix, inlezen van de G&R (Excel direct, PDF/Word met AI) met voorstel, archiveren.
   - Wachtwoord wijzigen vraagt huidig wachtwoord en herhaling; wachtwoord vergeten met resetlink (branch van 11 december) gemerged.
   - Leveranciers kern: leverancierstypen en documenttypen (standaardset uit Jan's app, per organisatie aanpasbaar), dossier per leverancier met versies, beoordelen (goedkeuren/afkeuren met reden), artikelen met documenten per artikel, koppeling aan productgroepen uit de gevarenanalyse, "Mag leveren", voorlopig toelaten met reden. Goederenontvangst controleert het dossier op de leverdatum. Oude certificatenlijst omgezet naar goedgekeurde documenten.

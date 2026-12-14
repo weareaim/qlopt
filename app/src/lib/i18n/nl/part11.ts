@@ -3,6 +3,12 @@ export const NL11: Record<string, string> = {
   // Portal (supplier, "u")
   "Supplier portal": "Leveranciersportaal",
   "Supplier portal of {name}": "Leveranciersportaal van {name}",
+  "Choose a customer": "Kies een klant",
+  "Your account is linked to several customers that use Qlopt. Choose for whom you want to upload documents.":
+    "Uw account is gekoppeld aan meerdere klanten die Qlopt gebruiken. Kies voor wie u documenten wilt aanleveren.",
+  "As supplier: {name}": "Als leverancier: {name}",
+  "{n} to upload": "{n} aan te leveren",
+  "Other customer": "Andere klant",
   "Being reviewed": "In beoordeling",
   "Company documents": "Bedrijfsdocumenten",
   "Per product": "Per product",

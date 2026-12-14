@@ -23,7 +23,7 @@ const INVITE_ERRORS: Record<string, () => string> = {
   inactive: () => tr("This contact no longer exists or is inactive."),
   email_is_staff: () =>
     tr("This email address belongs to an employee. Use another address for the supplier."),
-  email_other_contact: () => tr("This email address is already a contact of another supplier."),
+  email_other_contact: () => tr("This contact already exists."),
   failed: () => tr("The invitation could not be sent. Try again later."),
 };
 

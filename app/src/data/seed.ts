@@ -724,6 +724,20 @@ export function buildSeed() {
       accepted_at: dayOffset(-19) + "T10:12:00Z",
       last_reminded_at: null,
     },
+    // The same login also supplies as a second company: the portal asks first for whom to work.
+    {
+      ...base("sc-2"),
+      supplier_id: "sup-onion",
+      full_name: "Lucía Romero",
+      email: "quality@valleverdetomatoes.example",
+      locale: "en",
+      active: true,
+      user_id: "demo-contact-1",
+      invited_at: dayOffset(-6) + "T09:00:00Z",
+      invited_by: "Eva Lindqvist",
+      accepted_at: dayOffset(-5) + "T08:40:00Z",
+      last_reminded_at: null,
+    },
   ];
   const supplierArticles: SupplierArticle[] = [
     ["sa-1", "sup-valle", "10021", "Tomato paste 28-30 Brix"],
