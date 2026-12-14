@@ -14,6 +14,7 @@ import { StatusPill } from "@/components/ui/status";
 import type { ApiKey } from "@/domain/types";
 import { formatDateTime } from "@/lib/format";
 import { tr } from "@/lib/i18n";
+import { downloadCsv } from "@/lib/csv";
 import { RowList, TabIntro } from "./parts";
 
 export function ApiKeysSection() {
@@ -79,15 +80,61 @@ export function ApiKeysSection() {
           ))}
         </RowList>
       ) : null}
-      {!demo ? (
-        <p className="mt-3 text-[13.5px]">
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13.5px]">
+        {!demo ? (
           <a className="text-primary" href="/api/export/delivery-status">
             {tr("Download delivery status (CSV)")}
           </a>
-        </p>
-      ) : null}
+        ) : null}
+        <button type="button" className="text-primary" onClick={exampleCsv}>
+          {tr("Example list of articles (CSV)")}
+        </button>
+      </p>
       <NewKeySheet open={open} onClose={() => setOpen(false)} />
     </Section>
+  );
+}
+
+/** The columns the ERP sends (also readable in Settings, Suppliers, Import). From Jan Posthumus' example. */
+function exampleCsv() {
+  downloadCsv(
+    "example-articles.csv",
+    [
+      "leverancier_nummer",
+      "leverancier_naam",
+      "artikelnummer",
+      "artikelomschrijving",
+      "productgroep_code",
+      "type",
+      "tht_dagen",
+      "ph",
+      "aw",
+    ],
+    [
+      [
+        "100234",
+        "Voorbeeld Vleeswaren BV",
+        "800001",
+        "Achterham gesneden 150g",
+        "PG-001",
+        "PL",
+        "21",
+        "6,2",
+        "0,97",
+      ],
+      [
+        "100234",
+        "Voorbeeld Vleeswaren BV",
+        "800002",
+        "Salami gesneden 100g",
+        "PG-001",
+        "HANDEL",
+        "60",
+        "",
+        "",
+      ],
+      ["100500", "Voorbeeld Groente BV", "800100", "Gesneden ui 1kg", "PG-002", "BEWERKING", "4", "", ""],
+    ],
   );
 }
 

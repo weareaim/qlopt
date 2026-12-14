@@ -31,13 +31,19 @@ export async function apiCaller(request: Request): Promise<ApiCaller | null> {
   const given = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   const m = /^qk_([0-9a-f]{10})_[A-Za-z0-9_-]{20,}$/.exec(given);
   if (!m) return null;
+  const { braked, counted, HOUR } = await import("./brake");
+  // A key may be used 1000 times an hour; after 20 wrong secrets for a prefix it is refused for an hour.
+  if (counted("api-fail", m[1], HOUR) >= 20 || braked("api", m[1], 1000, HOUR)) return null;
   return asSystem(async (tx) => {
     const [k] = await tx`select id, organization_id, name, hash from public.api_keys
       where prefix = ${m[1]} and revoked_at is null`;
     if (!k) return null;
     const a = Buffer.from(String(k.hash), "hex");
     const b = Buffer.from(hashKey(given), "hex");
-    if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      braked("api-fail", m[1], Infinity, HOUR);
+      return null;
+    }
     await tx`update public.api_keys set last_used_at = now() where id = ${k.id}`;
     return { organizationId: String(k.organization_id), keyName: String(k.name) };
   });

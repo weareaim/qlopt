@@ -89,9 +89,8 @@ export const FORM_EN: Record<string, string> = {
     "Is your company certified for BRC Global Standard Agents and Brokers?",
   "Zo nee, dan vragen wij specificaties en verklaringen rechtstreeks van de producent.":
     "If not, we ask for specifications and declarations directly from the producer.",
-  "Levert u producten met het Beter Leven-keurmerk?":
-    "Do you supply products with the Beter Leven animal welfare mark?",
-  "Beter Leven: diersoort en aantal sterren": "Beter Leven: animal species and number of stars",
+  "Levert u producten met een dierenwelzijnskeurmerk?": "Do you supply products with an animal welfare mark?",
+  "Dierenwelzijnskeurmerk: naam, diersoort en niveau": "Animal welfare mark: name, animal species and level",
   Productgroepen: "Product groups",
   "Welke productgroepen levert u aan {org}? Bij Borging vragen we per productgroep hoe u de gevaren beheerst.":
     "Which product groups do you supply to {org}? Under Assurance we ask per product group how you control the hazards.",
@@ -213,8 +212,7 @@ export const FORM_EN: Record<string, string> = {
   "De NVWA verwacht dat wij de inkoop van grondstoffen borgen volgens Informatieblad 64. Kies hoe u dat doet.":
     "The Dutch food authority (NVWA) expects us to assure the purchase of raw materials according to Information sheet 64. Choose how you do that.",
   "Gekozen borging": "Chosen assurance",
-  "Deelname aan een ketengarantiesysteem (Riskplaza) voor het product":
-    "Participation in a chain assurance system (Riskplaza) for the product",
+  "Deelname aan een ketengarantiesysteem voor het product": "Participation in a chain assurance system for the product",
   "GFSI-certificaat met volledig auditrapport waaruit blijkt dat de relevante gevaren beheerst zijn":
     "GFSI certificate with the complete audit report, showing that the relevant hazards are controlled",
   "Specifiek analyseresultaat per partij (minimaal wortel van het aantal leveringen)":

@@ -96,3 +96,50 @@ describe("supplier import", () => {
     expect(plan.suppliers.filter((s) => s.isNew).map((s) => s.external_ref)).toEqual(["300", "301"]);
   });
 });
+
+describe("colour rules", async () => {
+  const { categoryFromColour, isRed } = await import("./supplier-import");
+  it("guesses a category from the fill and spots red text", () => {
+    expect(categoryFromColour("9BC2E6")).toBe("chilled");
+    expect(categoryFromColour("A9D08E")).toBe("packaging");
+    expect(categoryFromColour("F4B084")).toBe("ambient");
+    expect(categoryFromColour("FFFFFF")).toBe("cleaning");
+    expect(categoryFromColour("808080")).toBeNull();
+    expect(isRed("FF0000")).toBe(true);
+    expect(isRed("000000")).toBe(false);
+  });
+});
+
+describe("column names", async () => {
+  const { guessMapping } = await import("./supplier-import");
+  it("reads Jan's ERP names and his Excel list", () => {
+    const m = guessMapping([
+      "leverancier_nummer",
+      "leverancier_naam",
+      "artikelnummer",
+      "artikelomschrijving",
+      "productgroep_code",
+      "type",
+      "tht_dagen",
+      "ph",
+      "aw",
+    ]);
+    expect(m).toMatchObject({
+      supplier_ref: 0,
+      supplier_name: 1,
+      article_number: 2,
+      article_name: 3,
+      product_group: 4,
+      product_type: 5,
+      shelf_life_days: 6,
+      ph: 7,
+      aw: 8,
+    });
+    expect(guessMapping(["Artnr EF", "Vervallen", "PRD/LEV", "PRODUCT"])).toMatchObject({
+      article_number: 0,
+      discontinued: 1,
+      supplier_name: 2,
+      article_name: 3,
+    });
+  });
+});

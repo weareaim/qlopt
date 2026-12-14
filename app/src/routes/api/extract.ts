@@ -61,6 +61,11 @@ export const Route = createFileRoute("/api/extract")({
       POST: async ({ request }) => {
         const user = await userOf(request);
         if (!user) return json({ error: "Your session has expired. Sign in again." }, 401);
+        {
+          const { braked, AI_PER_HOUR, HOUR } = await import("@/server/brake");
+          if (braked("ai", user.id, AI_PER_HOUR, HOUR))
+            return json({ error: "Too many documents read in the last hour. Try again later." }, 429);
+        }
         const parsed = PostSchema.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return json({ error: "Invalid request." }, 400);
         const input = parsed.data;

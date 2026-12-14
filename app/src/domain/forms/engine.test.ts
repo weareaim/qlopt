@@ -253,3 +253,16 @@ describe("per organisation", () => {
     expect(labels).toEqual([]);
   });
 });
+
+describe("hidden answer options", async () => {
+  const { withHidden, optionKey } = await import("./engine");
+  const form = {
+    steps: [{ key: "s", title: "S", fields: [{ type: "radio" as const, key: "q", label: "Q", options: ["a", "b"] }] }],
+  };
+  it("leaves out options the organisation does not offer, but never all of them", () => {
+    const one = withHidden(form, [optionKey("q", "a")]);
+    expect((one.steps[0].fields[0] as { options: string[] }).options).toEqual(["b"]);
+    const all = withHidden(form, [optionKey("q", "a"), optionKey("q", "b")]);
+    expect((all.steps[0].fields[0] as { options: string[] }).options).toEqual(["a", "b"]);
+  });
+});

@@ -14,7 +14,7 @@ import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { StatusPill } from "@/components/ui/status";
 import { Switch } from "@/components/ui/switch";
-import { ALWAYS_ASKED, slug } from "@/domain/forms/engine";
+import { ALWAYS_ASKED, optionKey, slug } from "@/domain/forms/engine";
 import { STANDARD_FORMS } from "@/domain/forms/standard";
 import type { SupplierDocumentType, SupplierType } from "@/domain/types";
 import { isDemoMode } from "@/lib/mode";
@@ -975,6 +975,43 @@ function DocTypeSheet({
 // 4. Forms: which questions this organisation asks
 // ---------------------------------------------------------------------------
 
+/** The answer options of a question; an organisation can stop offering some, never the last one. */
+function OptionList({
+  options,
+  hidden,
+  field,
+  t,
+  editable,
+  onToggle,
+}: {
+  options: string[];
+  hidden: string[];
+  field: string;
+  t: (s: string | undefined) => string;
+  editable: boolean;
+  onToggle: (option: string, offered: boolean) => void;
+}) {
+  const offered = options.filter((o) => !hidden.includes(optionKey(field, o)));
+  return (
+    <ul className="mb-1 flex w-full flex-col gap-1 border-l border-line pl-4">
+      {options.map((o) => {
+        const on = offered.includes(o);
+        return (
+          <li key={o} className="flex items-start justify-between gap-4">
+            <span className={cn("text-[13.5px] text-muted", !on && "text-faint line-through")}>{t(o)}</span>
+            <Switch
+              aria-label={t(o)}
+              checked={on}
+              disabled={!editable || (on && offered.length === 1)}
+              onCheckedChange={(c) => onToggle(o, c)}
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function FormsStep({ editable }: StepProps) {
   const { organization, locale } = useReadySession();
   const settings = useRows("form_settings").data ?? [];
@@ -1022,8 +1059,19 @@ function FormsStep({ editable }: StepProps) {
                       usedBy.length
                         ? usedBy.map((d) => tr(d.name)).join(", ")
                         : tr("Not linked to a document"),
-                      hidden.length
-                        ? trn(hidden.length, "{n} question switched off", "{n} questions switched off")
+                      hidden.some((h) => !h.includes("::"))
+                        ? trn(
+                            hidden.filter((h) => !h.includes("::")).length,
+                            "{n} question switched off",
+                            "{n} questions switched off",
+                          )
+                        : null,
+                      hidden.some((h) => h.includes("::"))
+                        ? trn(
+                            hidden.filter((h) => h.includes("::")).length,
+                            "{n} answer not offered",
+                            "{n} answers not offered",
+                          )
                         : null,
                     ]
                       .filter(Boolean)
@@ -1047,7 +1095,10 @@ function FormsStep({ editable }: StepProps) {
                           .map((x) => {
                             const fixed = ALWAYS_ASKED.includes(x.key);
                             return (
-                              <li key={x.key} className="flex items-start justify-between gap-4">
+                              <li
+                                key={x.key}
+                                className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5"
+                              >
                                 <span
                                   className={cn(
                                     "text-[14px]",
@@ -1062,6 +1113,19 @@ function FormsStep({ editable }: StepProps) {
                                   disabled={!editable || fixed}
                                   onCheckedChange={(c) => void toggle(f.key, x.key, c)}
                                 />
+                                {(x.type === "radio" || x.type === "checks") &&
+                                !x.optionsFrom &&
+                                x.options.length > 2 &&
+                                !hidden.includes(x.key) ? (
+                                  <OptionList
+                                    options={x.options}
+                                    hidden={hidden}
+                                    field={x.key}
+                                    t={t}
+                                    editable={editable}
+                                    onToggle={(o, c) => void toggle(f.key, optionKey(x.key, o), c)}
+                                  />
+                                ) : null}
                               </li>
                             );
                           })}

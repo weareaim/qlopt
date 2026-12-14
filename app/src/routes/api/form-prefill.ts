@@ -15,6 +15,11 @@ export const Route = createFileRoute("/api/form-prefill")({
         const auth = await import("@/server/auth");
         const user = await auth.userForToken(auth.readCookie(request, auth.SESSION_COOKIE));
         if (!user) return json({ error: "Your session has expired. Sign in again." }, 401);
+        {
+          const { braked, AI_PER_HOUR, HOUR } = await import("@/server/brake");
+          if (braked("ai", user.id, AI_PER_HOUR, HOUR))
+            return json({ error: "Too many documents read in the last hour. Try again later." }, 429);
+        }
         const parsed = z
           .object({
             contact: z.string().uuid(),

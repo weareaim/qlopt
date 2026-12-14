@@ -264,6 +264,7 @@ function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 export function SupplierDetailPage({ id }: { id: string }) {
   const { can } = useReadySession();
+  const navigate = useNavigate();
   const q = useRow("suppliers", id);
   const deliveries = useRows("deliveries", {
     eq: { supplier_id: id },
@@ -290,6 +291,14 @@ export function SupplierDetailPage({ id }: { id: string }) {
         actions={
           <div className="flex items-center gap-2">
             <StatusPill tone={SUPPLIER_STATUS[s.status].tone}>{SUPPLIER_STATUS[s.status].label}</StatusPill>
+            {s.supplier_type ? (
+              <Button
+                variant="quiet"
+                onClick={() => void navigate({ to: "/suppliers/$id/preview", params: { id } })}
+              >
+                {tr("View as supplier")}
+              </Button>
+            ) : null}
             {can("records.edit") ? (
               <Button variant="secondary" onClick={() => setCreatingAction(true)}>
                 {tr("Create action")}

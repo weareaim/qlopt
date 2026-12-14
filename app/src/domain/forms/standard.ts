@@ -142,7 +142,7 @@ const BEDRIJFSALLERGENEN = [
 ].map((label) => ({ key: slug(label).slice(0, 30), label }));
 
 export const IB64_OPTIES = [
-  "Deelname aan een ketengarantiesysteem (Riskplaza) voor het product",
+  "Deelname aan een ketengarantiesysteem voor het product",
   "GFSI-certificaat met volledig auditrapport waaruit blijkt dat de relevante gevaren beheerst zijn",
   "Specifiek analyseresultaat per partij (minimaal wortel van het aantal leveringen)",
   `${ORG} laat steekproefsgewijs onderzoeken (voor rekening van de leverancier)`,
@@ -213,7 +213,7 @@ const SPEC_STEPS: Step[] = [
       {
         type: "radio",
         key: "beter_leven",
-        label: "Levert u producten met het Beter Leven-keurmerk?",
+        label: "Levert u producten met een dierenwelzijnskeurmerk?",
         options: JN,
         required: true,
         when: dierlijk,
@@ -221,7 +221,7 @@ const SPEC_STEPS: Step[] = [
       {
         type: "text",
         key: "beter_leven_sterren",
-        label: "Beter Leven: diersoort en aantal sterren",
+        label: "Dierenwelzijnskeurmerk: naam, diersoort en niveau",
         required: true,
         when: { all: [dierlijk, is("beter_leven", YES)] },
       },

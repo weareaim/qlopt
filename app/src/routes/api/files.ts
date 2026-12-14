@@ -16,6 +16,11 @@ export const Route = createFileRoute("/api/files")({
       POST: async ({ request }) => {
         const user = await userOf(request);
         if (!user) return json({ error: "Your session has expired. Sign in again." }, 401);
+        {
+          const { braked, UPLOADS_PER_HOUR, HOUR } = await import("@/server/brake");
+          if (braked("upload", user.id, UPLOADS_PER_HOUR, HOUR))
+            return json({ error: "Too many files uploaded in the last hour. Try again later." }, 429);
+        }
         const form = await request.formData().catch(() => null);
         const file = form?.get("file");
         const folder = String(form?.get("folder") ?? "");

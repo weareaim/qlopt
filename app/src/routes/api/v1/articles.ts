@@ -15,6 +15,8 @@ export const Route = createFileRoute("/api/v1/articles")({
         const { apiCaller, importArticles } = await import("@/server/supplier-api");
         const caller = await apiCaller(request);
         if (!caller) return json({ error: "No access. Send a valid API key as Bearer token." }, 401);
+        if (Number(request.headers.get("content-length") ?? 0) > 10 * 1024 * 1024)
+          return json({ error: "At most 10 MB per call." }, 413);
         const body = (await request.json().catch(() => null)) as {
           articles?: unknown;
           artikelen?: unknown;

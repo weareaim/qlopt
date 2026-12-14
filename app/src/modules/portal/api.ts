@@ -19,6 +19,8 @@ export interface PortalApi {
   saveDraft(contactId: string, slot: FormSlot, data: FormData, step: number): Promise<void>;
   submitForm(contactId: string, slot: FormSlot, data: FormData): Promise<SubmitFormResult>;
   saveProfile(contactId: string, data: FormData): Promise<SubmitFormResult>;
+  /** Quick start: AI proposals for the company details and the specification from documents and the website. */
+  quickStart(contactId: string, paths: string[], website: string): Promise<QuickStartResult>;
   /** Answers one Listeria question for an article; null removes the answer. */
   answerListeria(
     contactId: string,
@@ -29,6 +31,20 @@ export interface PortalApi {
   /** AI proposals for a form from an uploaded document; nothing is saved. */
   prefill(contactId: string, typeKey: string, path: string): Promise<PrefillResult>;
 }
+
+export type QuickStartResult = {
+  error?: string;
+  proposals?: {
+    form: string;
+    key: string;
+    label: string;
+    value: string | string[];
+    quote: string | null;
+    source: string | null;
+  }[];
+  specTypeKey?: string | null;
+  websitePages?: number;
+};
 
 export type PrefillResult = {
   error?: string;
@@ -85,6 +101,17 @@ export const serverPortal: PortalApi = {
       .json()
       .catch(() => ({ error: "The document could not be read. Try again." }))) as PrefillResult;
   },
+  async quickStart(contactId, paths, website) {
+    const res = await fetch("/api/portal-quickstart", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ contact: contactId, paths, website: website || undefined }),
+    });
+    return (await res
+      .json()
+      .catch(() => ({ error: "The documents could not be read. Try again." }))) as QuickStartResult;
+  },
   async answerListeria(contactId, articleId, key, value) {
     const { answerPortalListeria } = await import("@/data/server-fns");
     await answerPortalListeria({ data: { contactId, articleId, key, value } });
@@ -124,52 +151,12 @@ export function demoPortal(repo: Repo, userId: string): PortalApi {
     async load(contactId) {
       const c = await contact(contactId);
       if (!c) return null;
-      const [orgs, supplier, supplierTypes, types, articles, documents] = await Promise.all([
-        repo.list("organizations"),
-        repo.get("suppliers", c.supplier_id),
-        repo.list("supplier_types"),
-        repo.list("supplier_document_types"),
-        repo.list("supplier_articles"),
-        repo.list("supplier_documents"),
-      ]);
-      if (!supplier) return null;
-      const [groups, links, hazards, drafts, settings, listeria] = await Promise.all([
-        repo.list("product_groups"),
-        repo.list("supplier_product_groups"),
-        repo.list("hazards"),
-        repo.list("form_drafts"),
-        repo.list("form_settings"),
-        repo.list("listeria_answers"),
-      ]);
-      const own = articles.filter((a) => a.supplier_id === supplier.id).map((a) => a.id);
-      const liveGroups = groups.filter((g) => !g.archived_at).sort((a, b) => a.code.localeCompare(b.code));
-      return {
-        productGroups: liveGroups.map((g) => ({ id: g.id, code: g.code, name: g.name })),
-        linkedGroups: links.filter((l) => l.supplier_id === supplier.id).map((l) => l.product_group_id),
-        hazards: hazards
-          .filter((h) => !h.archived_at && h.relevant && h.control !== "own_process")
-          .flatMap((h) => {
-            const g = liveGroups.find((x) => x.id === h.product_group_id);
-            return g ? [{ id: h.id, group: g.id, groupName: g.name, name: h.name }] : [];
-          }),
-        drafts: drafts.filter((d) => d.supplier_id === supplier.id),
-        formSettings: Object.fromEntries(settings.map((x) => [x.form_key, x.hidden])),
-        listeria: listeria.filter((l) => own.includes(l.article_id)),
-        contact: { id: c.id, full_name: c.full_name, email: c.email, locale: c.locale },
-        organization: { name: orgs[0]?.name ?? "" },
-        supplier: {
-          id: supplier.id,
-          name: supplier.name,
-          supplier_type: supplier.supplier_type,
-          status: supplier.status,
-          inactive: supplier.inactive,
-          profile: supplier.profile,
-        },
-        supplierTypeName: supplierTypes.find((t) => t.key === supplier.supplier_type)?.name ?? null,
-        types,
-        articles: articles.filter((a) => a.supplier_id === supplier.id),
-        documents: documents.filter((d) => d.supplier_id === supplier.id),
-      };
+      return portalDataOf(repo, c.supplier_id, {
+        id: c.id,
+        full_name: c.full_name,
+        email: c.email,
+        locale: c.locale,
+      });
     },
     upload(_contactId, supplierId, file) {
       return repo.uploadFile(`supplier-documents/${supplierId}`, file);
@@ -301,7 +288,76 @@ export function demoPortal(repo: Repo, userId: string): PortalApi {
         { profile: cleanAnswers(COMPANY_FORM, data) },
         { id: null, name: `${c.full_name} (supplier)`, kind: "user" },
       );
+      const draft = (await repo.list("form_drafts")).find(
+        (d) => d.supplier_id === c.supplier_id && d.type_key === "_company",
+      );
+      if (draft) await repo.remove("form_drafts", draft.id, { id: null, name: c.full_name, kind: "user" });
       return { error: null };
     },
+    async quickStart() {
+      return { error: "Reading documents with AI is not available in the demo." };
+    },
+  };
+}
+
+/**
+ * What the portal shows for one supplier, from data the reader may see: the demo's sample login, and the preview
+ * QA opens from the supplier page (src/modules/portal/preview.tsx).
+ */
+export async function portalDataOf(
+  repo: Repo,
+  supplierId: string,
+  contact: PortalData["contact"],
+): Promise<PortalData | null> {
+  const [orgs, supplier, supplierTypes, types, articles, documents] = await Promise.all([
+    repo.list("organizations"),
+    repo.get("suppliers", supplierId),
+    repo.list("supplier_types"),
+    repo.list("supplier_document_types"),
+    repo.list("supplier_articles"),
+    repo.list("supplier_documents"),
+  ]);
+  if (!supplier) return null;
+  const [groups, links, hazards, drafts, settings, listeria] = await Promise.all([
+    repo.list("product_groups"),
+    repo.list("supplier_product_groups"),
+    repo.list("hazards"),
+    repo.list("form_drafts"),
+    repo.list("form_settings"),
+    repo.list("listeria_answers"),
+  ]);
+  const own = articles.filter((a) => a.supplier_id === supplier.id).map((a) => a.id);
+  const liveGroups = groups.filter((g) => !g.archived_at).sort((a, b) => a.code.localeCompare(b.code));
+  return {
+    productGroups: liveGroups.map((g) => ({ id: g.id, code: g.code, name: g.name })),
+    linkedGroups: links.filter((l) => l.supplier_id === supplier.id).map((l) => l.product_group_id),
+    hazards: hazards
+      .filter((h) => !h.archived_at && h.relevant && h.control !== "own_process")
+      .flatMap((h) => {
+        const g = liveGroups.find((x) => x.id === h.product_group_id);
+        return g ? [{ id: h.id, group: g.id, groupName: g.name, name: h.name }] : [];
+      }),
+    drafts: drafts.filter((d) => d.supplier_id === supplier.id),
+    formSettings: Object.fromEntries(settings.map((x) => [x.form_key, x.hidden])),
+    listeria: listeria.filter((l) => own.includes(l.article_id)),
+    contact,
+    organization: { name: orgs[0]?.name ?? "" },
+    supplier: {
+      id: supplier.id,
+      name: supplier.name,
+      supplier_type: supplier.supplier_type,
+      status: supplier.status,
+      inactive: supplier.inactive,
+      profile: supplier.profile,
+    },
+    supplierTypeName: supplierTypes.find((t) => t.key === supplier.supplier_type)?.name ?? null,
+    types,
+    // As the server sends it: without pH, aw and the reviewer's own notes.
+    articles: articles
+      .filter((a) => a.supplier_id === supplier.id)
+      .map((a) => ({ ...a, ph: null, aw: null, listeria_decided_by: null })),
+    documents: documents
+      .filter((d) => d.supplier_id === supplier.id)
+      .map((d) => ({ ...d, reviewed_by: null, note: null }) as typeof d),
   };
 }

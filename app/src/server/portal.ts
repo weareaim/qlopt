@@ -183,6 +183,9 @@ export interface PortalSubmission {
 export async function portalSubmit(userId: string, contactId: string, s: PortalSubmission): Promise<number> {
   const c = await contactOf(userId, contactId);
   if (!c) throw new Error("No access");
+  // Only a file the contact uploaded into the own supplier's folder.
+  if (!s.file_path.startsWith(`${c.organization_id}/supplier-documents/${c.supplier_id}/`))
+    throw new Error("No access");
   return asPortal(userId, c.id, async (tx) => {
     const [row] = await tx`insert into public.supplier_documents
         (organization_id, supplier_id, article_id, type_key, file_path, file_name, mime_type, size,
@@ -255,10 +258,11 @@ export async function portalSubmitForm(
   if (missing.length) return { error: "Not everything is filled in yet.", missing };
   const clean = cleanAnswers(form, answers);
   // Files in the answers must be the supplier's own uploads.
-  const folder = `/supplier-documents/${data.supplier.id}/`;
+  const c0 = await contactOf(userId, contactId);
+  const folder = `${c0?.organization_id}/supplier-documents/${data.supplier.id}/`;
   for (const v of Object.values(clean))
     for (const x of Array.isArray(v) ? v : [v])
-      if (typeof x === "string" && x.includes("/supplier-documents/") && !x.includes(folder))
+      if (typeof x === "string" && /^[0-9a-f-]{36}\//i.test(x) && !x.startsWith(folder))
         return { error: "This file belongs to another folder." };
   const formData = {
     ...clean,
@@ -290,11 +294,11 @@ export async function portalSaveProfile(
   const missing = missingFields(COMPANY_FORM, answers);
   if (missing.length) return { error: "Not everything is filled in yet.", missing };
   const profile = cleanAnswers(COMPANY_FORM, answers);
-  await asPortal(
-    userId,
-    c.id,
-    (tx) => tx`update public.suppliers set profile = ${tx.json(profile)} where id = ${c.supplier_id}`,
-  );
+  await asPortal(userId, c.id, async (tx) => {
+    await tx`update public.suppliers set profile = ${tx.json(profile)} where id = ${c.supplier_id}`;
+    // What quick start proposed is now in the details.
+    await tx`delete from public.form_drafts where supplier_id = ${c.supplier_id} and type_key = '_company'`;
+  });
   return { error: null };
 }
 

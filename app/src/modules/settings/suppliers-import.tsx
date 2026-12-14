@@ -15,9 +15,24 @@ import {
   guessMapping,
   parseCsv,
   planImport,
+  categoryFromColour,
+  isRed,
+  type ArticleCategory,
   type ImportPlan,
   type Mapping,
 } from "@/domain/supplier-import";
+
+const CATEGORY_LABELS: Record<ArticleCategory, string> = {
+  chilled: "Chilled or frozen",
+  ambient: "Ambient (dry)",
+  packaging: "Packaging",
+  cleaning: "Cleaning agent",
+};
+
+type Table = { name: string; rows: string[][]; fills: (string | null)[][]; fonts: (string | null)[][] };
+
+/** The colour of a row: the first filled cell. */
+const rowColour = (fills: (string | null)[] | undefined) => fills?.find((c) => c) ?? null;
 import { tr, trn } from "@/lib/i18n";
 import { RowList } from "./parts";
 
@@ -28,7 +43,9 @@ export function ImportStep({ editable }: { editable: boolean }) {
   const groups = useRows("product_groups").data ?? [];
   const types = useRows("supplier_types").data ?? [];
   const links = useRows("supplier_product_groups").data ?? [];
-  const [table, setTable] = React.useState<{ name: string; rows: string[][] } | null>(null);
+  const [table, setTable] = React.useState<Table | null>(null);
+  const [colours, setColours] = React.useState<Record<string, ArticleCategory | "">>({});
+  const [redIsRisk, setRedIsRisk] = React.useState(true);
   const [mapping, setMapping] = React.useState<Mapping>({});
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -38,16 +55,32 @@ export function ImportStep({ editable }: { editable: boolean }) {
     setError(null);
     try {
       let rows: string[][] = [];
+      let fills: (string | null)[][] = [];
+      let fonts: (string | null)[][] = [];
       if (/\.xlsx$/i.test(file.name)) {
         const { readXlsx } = await import("@/domain/xlsx");
         const sheets = await readXlsx(await file.arrayBuffer());
-        rows = sheets.find((s) => s.rows.length > 1)?.rows ?? [];
+        const sheet = sheets.find((s) => s.rows.length > 1);
+        rows = sheet?.rows ?? [];
+        fills = sheet?.fills ?? [];
+        fonts = sheet?.fonts ?? [];
       } else rows = parseCsv(await file.text());
       // The header is the first row with at least two filled cells.
       const start = rows.findIndex((r) => r.filter((c) => String(c ?? "").trim()).length >= 2);
       if (start < 0 || rows.length - start < 2) throw new Error("No rows found in this file.");
       const body = rows.slice(start);
-      setTable({ name: file.name, rows: body });
+      const bodyFills = fills.slice(start);
+      setTable({ name: file.name, rows: body, fills: bodyFills, fonts: fonts.slice(start) });
+      // Colour rules: each fill colour of the rows gets a first guess of the category.
+      const found = [
+        ...new Set(
+          bodyFills
+            .slice(1)
+            .map(rowColour)
+            .filter((c): c is string => !!c),
+        ),
+      ];
+      setColours(Object.fromEntries(found.slice(0, 12).map((c) => [c, categoryFromColour(c) ?? ""])));
       setMapping(guessMapping(body[0]));
     } catch (e) {
       setError(e instanceof Error ? tr(e.message) : String(e));
@@ -57,9 +90,20 @@ export function ImportStep({ editable }: { editable: boolean }) {
   const plan: ImportPlan | null = React.useMemo(
     () =>
       table && (mapping.supplier_ref !== undefined || mapping.supplier_name !== undefined)
-        ? planImport(table.rows.slice(1), mapping, { suppliers, articles, groups, types, links })
+        ? planImport(
+            table.rows.slice(1),
+            mapping,
+            { suppliers, articles, groups, types, links },
+            {
+              category: table.fills.slice(1).map((f) => {
+                const c = rowColour(f);
+                return c && colours[c] ? colours[c] : undefined;
+              }),
+              highRisk: redIsRisk ? table.fonts.slice(1).map((f) => (f ?? []).some(isRed)) : undefined,
+            },
+          )
         : null,
-    [table, mapping, suppliers, articles, groups, types, links],
+    [table, mapping, suppliers, articles, groups, types, links, colours, redIsRisk],
   );
 
   const apply = async () => {
@@ -142,6 +186,49 @@ export function ImportStep({ editable }: { editable: boolean }) {
               </label>
             ))}
           </div>
+
+          {Object.keys(colours).length || table.fonts.some((f) => (f ?? []).some(isRed)) ? (
+            <>
+              <h3 className="mb-1 mt-6 text-[15px] font-semibold">{tr("Colours in the list")}</h3>
+              <p className="mb-2 text-[13.5px] text-muted">
+                {tr("Rows with a background colour can get a category from it. Check the guess per colour.")}
+              </p>
+              <div className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+                {Object.entries(colours).map(([hex, cat]) => (
+                  <label key={hex} className="flex items-center justify-between gap-3 text-[14px]">
+                    <span className="flex items-center gap-2">
+                      <span className="size-4 rounded border border-line" style={{ background: `#${hex}` }} />
+                      <span className="num text-muted">#{hex}</span>
+                    </span>
+                    <NativeSelect
+                      className="w-48"
+                      value={cat}
+                      onChange={(e) =>
+                        setColours({ ...colours, [hex]: e.target.value as ArticleCategory | "" })
+                      }
+                    >
+                      <option value="">{tr("No category")}</option>
+                      {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {tr(v)}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </label>
+                ))}
+              </div>
+              {table.fonts.some((f) => (f ?? []).some(isRed)) ? (
+                <label className="mt-3 flex items-center gap-2 text-[14px]">
+                  <input
+                    type="checkbox"
+                    checked={redIsRisk}
+                    onChange={(e) => setRedIsRisk(e.target.checked)}
+                  />
+                  {tr("Red text marks a high-risk supplier (new suppliers only)")}
+                </label>
+              ) : null}
+            </>
+          ) : null}
 
           {plan ? (
             <>

@@ -9,12 +9,13 @@ import {
   ChevronDown,
   ChevronRight,
   FileText,
+  FolderUp,
   LogOut,
   PencilLine,
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useSession } from "@/app/session";
+import { useReadySession, useSession } from "@/app/session";
 import { Wordmark } from "@/components/app/wordmark";
 import { LanguageSwitch } from "@/components/app/language-switch";
 import { Button } from "@/components/ui/button";
@@ -22,14 +23,16 @@ import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { StatusPill, type Tone } from "@/components/ui/status";
-import { buildDossier, type DocSlot, type DocState } from "@/domain/supplier-dossier";
+import { buildDossier, typesFor, type DocSlot, type DocState } from "@/domain/supplier-dossier";
+import { DossierImportSheet } from "@/modules/suppliers/dossier-import-sheet";
 import type { Supplier, SupplierArticle, SupplierDocument, SupplierDocumentType } from "@/domain/types";
 import { MAX_FILE_BYTES } from "@/data/repo";
 import { ACCEPTED_FILES, formatBytes } from "@/modules/documents/file-view";
 import { formatDate, formatDateTime, today } from "@/lib/format";
 import { storedLocale, tr, trn } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { PortalApi, PortalChoice, PortalData, PortalSubmission } from "./api";
+import type { PortalApi, PortalChoice, PortalData, PortalSubmission, QuickStartResult } from "./api";
+import { QuickStart } from "./portal-quickstart";
 import { PortalForm, type FormTarget, type PortalFormApi } from "./portal-form";
 import { COMPANY_FORM, STANDARD_FORMS } from "@/domain/forms/standard";
 import { missingFields, withHidden } from "@/domain/forms/engine";
@@ -54,6 +57,7 @@ interface CustomerPortal extends PortalFormApi {
   load(): Promise<PortalData | null>;
   submit(s: PortalSubmission): Promise<{ error: string | null; version: number | null }>;
   answerListeria(articleId: string, key: ListeriaQuestion, value: boolean | null): Promise<void>;
+  quickStart(paths: string[], website: string): Promise<QuickStartResult>;
 }
 
 const forCustomer = (api: PortalApi, contactId: string): CustomerPortal => ({
@@ -66,6 +70,7 @@ const forCustomer = (api: PortalApi, contactId: string): CustomerPortal => ({
   saveProfile: (data) => api.saveProfile(contactId, data),
   prefill: (typeKey, path) => api.prefill(contactId, typeKey, path),
   answerListeria: (articleId, key, value) => api.answerListeria(contactId, articleId, key, value),
+  quickStart: (paths, website) => api.quickStart(contactId, paths, website),
 });
 
 /** Opening a form, and the drafts, for every row of the dossier. */
@@ -309,6 +314,9 @@ function PortalDossier({
   const articles = dossier.articleSlots.filter(
     (a) => !a.article.discontinued && (a.slots.length || asksListeria(a.article)),
   );
+  const [bulk, setBulk] = React.useState(false);
+  const queryClient = useQueryClient();
+  const session = useSession();
 
   return (
     <>
@@ -344,7 +352,29 @@ function PortalDossier({
             ? " " + trn(inReview, "{n} upload is being reviewed.", "{n} uploads are being reviewed.")
             : ""}
         </p>
+        {data.supplier.supplier_type ? (
+          <Button variant="secondary" size="sm" className="mt-3" onClick={() => setBulk(true)}>
+            <FolderUp />
+            {tr("Upload several documents at once")}
+          </Button>
+        ) : null}
       </div>
+      <DossierImportSheet
+        open={bulk}
+        onClose={() => setBulk(false)}
+        title={tr("Upload several documents at once")}
+        types={typesFor(data.types, data.supplier.supplier_type)}
+        articles={data.articles.filter((a) => !a.discontinued)}
+        otherNumbers={new Set()}
+        writer={{
+          upload: (f) => api.upload(data.supplier.id, f),
+          submit: async (v) => {
+            const r = await api.submit({ ...v, valid_until: null, scheme: null, issuer: null, note: null });
+            if (r.error) throw new Error(r.error);
+          },
+        }}
+        onDone={() => void queryClient.invalidateQueries({ queryKey: ["portal"] })}
+      />
 
       {!data.supplier.supplier_type ? (
         <p className="mt-8 text-[15px] text-muted">
@@ -352,6 +382,7 @@ function PortalDossier({
         </p>
       ) : (
         <>
+          <QuickStart data={data} api={api} locale={session.locale} />
           <CompanyDetails data={data} />
           <PortalSection title={tr("Company documents")}>
             <PortalSlots slots={dossier.supplierSlots} onUpload={onUpload} api={api} />
@@ -780,5 +811,92 @@ function CompanyDetails({ data }: { data: PortalData }) {
         </Button>
       </div>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Preview for QA: the portal as this supplier's contacts see it (from Jan Posthumus' "als leverancier")
+// ---------------------------------------------------------------------------
+
+const PREVIEW_ONLY = "This is a preview. Nothing is saved.";
+
+/** Read-only: QA looks, nothing is sent. Opening a file works. */
+const previewPortal = (
+  load: () => Promise<PortalData | null>,
+  fileUrl: (p: string) => Promise<string>,
+): CustomerPortal => {
+  const no = () => Promise.reject(new Error(PREVIEW_ONLY));
+  return {
+    load,
+    upload: no,
+    submit: no,
+    fileUrl,
+    saveDraft: () => Promise.resolve(),
+    submitForm: no,
+    saveProfile: no,
+    prefill: no,
+    answerListeria: no,
+    quickStart: no,
+  };
+};
+
+export function SupplierPortalPreview({ supplierId }: { supplierId: string }) {
+  const { repo, me, locale } = useReadySession();
+  const portal = React.useMemo(
+    () =>
+      previewPortal(
+        async () => {
+          const { portalDataOf } = await import("./api");
+          return portalDataOf(repo, supplierId, {
+            id: "preview",
+            full_name: me.full_name,
+            email: "",
+            locale: locale === "en" ? "en" : "nl",
+          });
+        },
+        (p) => repo.fileUrl(p),
+      ),
+    [repo, supplierId, me.full_name, locale],
+  );
+  const { data, isLoading } = useQuery({
+    queryKey: ["portal-preview", supplierId],
+    queryFn: () => portal.load(),
+  });
+  const [formTarget, setFormTarget] = React.useState<FormTarget | null>(null);
+  if (isLoading) return <p className="text-[15px] text-muted">{tr("Loading…")}</p>;
+  if (!data) return <p className="text-[15px] text-muted">{tr("Not found")}</p>;
+  return (
+    <div className="mx-auto max-w-[880px]">
+      <p className="mb-6 rounded-[var(--radius-control)] bg-primary/[0.06] px-3 py-2.5 text-[13.5px]">
+        {tr("Preview: this is how contacts of this supplier see the portal. Nothing you do here is saved.")}
+      </p>
+      {formTarget ? (
+        <PortalForm
+          target={formTarget}
+          data={data}
+          api={portal}
+          onClose={() => setFormTarget(null)}
+          onUpload={() => toast.info(tr(PREVIEW_ONLY))}
+        />
+      ) : (
+        <FillContext.Provider
+          value={{
+            onFill: setFormTarget,
+            drafts: data.drafts,
+            formSettings: data.formSettings,
+            formCtx: {
+              hidden: data.formSettings,
+              org: data.organization.name,
+              locale,
+              productGroups: data.productGroups,
+              hazards: data.hazards,
+              openFile: (p) => void portal.fileUrl(p).then((u) => window.open(u, "_blank", "noopener")),
+            },
+          }}
+        >
+          <PortalDossier data={data} onUpload={() => toast.info(tr(PREVIEW_ONLY))} api={portal} />
+        </FillContext.Provider>
+      )}
+    </div>
   );
 }

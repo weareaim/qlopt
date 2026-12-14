@@ -14,18 +14,28 @@ export const Route = createFileRoute("/api/procedure-read")({
         const auth = await import("@/server/auth");
         const user = await auth.userForToken(auth.readCookie(request, auth.SESSION_COOKIE));
         if (!user) return json({ error: "Your session has expired. Sign in again." }, 401);
-        const parsed = z.object({ path: z.string().min(1).max(600) }).safeParse(await request.json().catch(() => null));
-        if (!parsed.success || parsed.data.path.split("/")[1] !== "ai-inbox") return json({ error: "Invalid file." }, 400);
+        {
+          const { braked, AI_PER_HOUR, HOUR } = await import("@/server/brake");
+          if (braked("ai", user.id, AI_PER_HOUR, HOUR))
+            return json({ error: "Too many documents read in the last hour. Try again later." }, 429);
+        }
+        const parsed = z
+          .object({ path: z.string().min(1).max(600) })
+          .safeParse(await request.json().catch(() => null));
+        if (!parsed.success || parsed.data.path.split("/")[1] !== "ai-inbox")
+          return json({ error: "Invalid file." }, 400);
         const { path } = parsed.data;
         const { asUser } = await import("@/server/db");
         const { readProcedure, ExtractError, AI_MODEL } = await import("@/server/extract");
         try {
           const check = await asUser(user.id, async (tx) => {
-            const [file] = await tx`select name, mime_type, data, organization_id from public.files where path = ${path}`;
+            const [file] =
+              await tx`select name, mime_type, data, organization_id from public.files where path = ${path}`;
             if (!file) return null;
             const [me] = await tx`select full_name from public.people where user_id = ${user.id}
               and organization_id = ${file.organization_id} and active`;
-            const [{ allowed }] = await tx`select public.has_permission(${file.organization_id}, 'suppliers.approve') as allowed`;
+            const [{ allowed }] =
+              await tx`select public.has_permission(${file.organization_id}, 'suppliers.approve') as allowed`;
             return me && allowed ? { file, me } : { denied: true as const };
           });
           if (!check) return json({ error: "File not found." }, 404);

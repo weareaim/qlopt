@@ -2,7 +2,8 @@
 // Content and rules from Jan Posthumus' supplier app (risicoregister); screens follow Qlopt.
 import * as React from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { FileSpreadsheet, Plus, Upload } from "lucide-react";
+import { Download, FileSpreadsheet, Plus, Upload } from "lucide-react";
+import { downloadCsv } from "@/lib/csv";
 import { toast } from "sonner";
 import type {
   Hazard,
@@ -116,18 +117,26 @@ export function RawMaterialsPage() {
           "Per product group the hazards and their outcome. Hazards to secure are controlled through the supplier (NVWA Informatieblad 64).",
         )}
         actions={
-          editable ? (
-            <>
-              <Button variant="secondary" onClick={() => setSheet("import")}>
-                <Upload />
-                {tr("Read hazard analysis")}
+          <>
+            {hazards.length ? (
+              <Button variant="quiet" onClick={() => exportHazards(groups, hazards)}>
+                <Download />
+                {tr("Download (CSV)")}
               </Button>
-              <Button onClick={() => setSheet("group")}>
-                <Plus />
-                {tr("Add product group")}
-              </Button>
-            </>
-          ) : null
+            ) : null}
+            {editable ? (
+              <>
+                <Button variant="secondary" onClick={() => setSheet("import")}>
+                  <Upload />
+                  {tr("Read hazard analysis")}
+                </Button>
+                <Button onClick={() => setSheet("group")}>
+                  <Plus />
+                  {tr("Add product group")}
+                </Button>
+              </>
+            ) : null}
+          </>
         }
       />
       <DetailLayout
@@ -1298,5 +1307,41 @@ function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
         </div>
       ) : null}
     </Sheet>
+  );
+}
+
+/** One row per hazard with its outcome, to share or to read in again (from Jan Posthumus' export). */
+function exportHazards(groups: ProductGroup[], hazards: Hazard[]) {
+  const live = groups.filter((g) => !g.archived_at).sort((a, b) => a.code.localeCompare(b.code));
+  downloadCsv(
+    `hazard-analysis-${new Date().toISOString().slice(0, 10)}.csv`,
+    [
+      "product_group_code",
+      "product_group",
+      "hazard",
+      "category",
+      "likelihood",
+      "severity",
+      "risk_level",
+      "to_secure",
+      "control",
+      "rationale",
+    ],
+    live.flatMap((g) =>
+      hazards
+        .filter((h) => h.product_group_id === g.id && !h.archived_at)
+        .map((h) => [
+          g.code,
+          g.name,
+          h.name,
+          h.category,
+          h.likelihood,
+          h.severity,
+          h.risk_level,
+          h.relevant,
+          h.control,
+          h.rationale,
+        ]),
+    ),
   );
 }

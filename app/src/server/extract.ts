@@ -434,7 +434,10 @@ export async function readProcedure(args: {
                 items: {
                   type: "object",
                   properties: {
-                    name: { type: "string", description: "As written, e.g. 'Grondstoffen' or 'Dienst: laboratorium'." },
+                    name: {
+                      type: "string",
+                      description: "As written, e.g. 'Grondstoffen' or 'Dienst: laboratorium'.",
+                    },
                     kind: { type: "string", enum: ["goods", "service"] },
                     description: nullable("string"),
                   },
@@ -447,11 +450,25 @@ export async function readProcedure(args: {
                   type: "object",
                   properties: {
                     name: { type: "string", description: "The document as written." },
-                    scope: { type: "string", enum: ["supplier", "article"], description: "Asked per supplier or per article/product." },
-                    supplier_types: { type: "array", items: { type: "string" }, description: "Names of the supplier kinds above." },
-                    validity_months: { ...nullable("integer"), description: "Only when the procedure gives a period." },
+                    scope: {
+                      type: "string",
+                      enum: ["supplier", "article"],
+                      description: "Asked per supplier or per article/product.",
+                    },
+                    supplier_types: {
+                      type: "array",
+                      items: { type: "string" },
+                      description: "Names of the supplier kinds above.",
+                    },
+                    validity_months: {
+                      ...nullable("integer"),
+                      description: "Only when the procedure gives a period.",
+                    },
                     required: { type: "boolean" },
-                    is_certificate: { type: "boolean", description: "A certificate with its own expiry date (BRCGS, IFS, FSSC...)." },
+                    is_certificate: {
+                      type: "boolean",
+                      description: "A certificate with its own expiry date (BRCGS, IFS, FSSC...).",
+                    },
                     description: nullable("string"),
                   },
                   required: ["name", "scope", "supplier_types", "required", "is_certificate"],
@@ -493,31 +510,177 @@ export async function readProcedure(args: {
   const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
   const input = body.content?.find((c) => c.type === "tool_use")?.input;
   if (!input) throw new ExtractError("The document could not be read. Try again.", 502);
-  const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
-  const types = (Array.isArray(input.supplier_types) ? input.supplier_types : []).slice(0, 100).flatMap((t: Record<string, unknown>) => {
-    const name = str(t.name, 120);
-    return name ? [{ name, kind: t.kind === "service" ? ("service" as const) : ("goods" as const), description: str(t.description, 500) }] : [];
-  });
-  const docs = (Array.isArray(input.document_types) ? input.document_types : []).slice(0, 300).flatMap((d: Record<string, unknown>) => {
-    const name = str(d.name, 200);
-    const months = typeof d.validity_months === "number" && d.validity_months >= 1 && d.validity_months <= 120 ? Math.round(d.validity_months) : null;
-    return name
-      ? [
-          {
-            name,
-            scope: d.scope === "article" ? ("article" as const) : ("supplier" as const),
-            supplier_types: (Array.isArray(d.supplier_types) ? d.supplier_types : []).filter((x): x is string => typeof x === "string").slice(0, 50),
-            validity_months: months,
-            required: d.required !== false,
-            is_certificate: d.is_certificate === true,
-            description: str(d.description, 1000),
-          },
-        ]
-      : [];
-  });
+  const str = (v: unknown, max: number) =>
+    typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+  const types = (Array.isArray(input.supplier_types) ? input.supplier_types : [])
+    .slice(0, 100)
+    .flatMap((t: Record<string, unknown>) => {
+      const name = str(t.name, 120);
+      return name
+        ? [
+            {
+              name,
+              kind: t.kind === "service" ? ("service" as const) : ("goods" as const),
+              description: str(t.description, 500),
+            },
+          ]
+        : [];
+    });
+  const docs = (Array.isArray(input.document_types) ? input.document_types : [])
+    .slice(0, 300)
+    .flatMap((d: Record<string, unknown>) => {
+      const name = str(d.name, 200);
+      const months =
+        typeof d.validity_months === "number" && d.validity_months >= 1 && d.validity_months <= 120
+          ? Math.round(d.validity_months)
+          : null;
+      return name
+        ? [
+            {
+              name,
+              scope: d.scope === "article" ? ("article" as const) : ("supplier" as const),
+              supplier_types: (Array.isArray(d.supplier_types) ? d.supplier_types : [])
+                .filter((x): x is string => typeof x === "string")
+                .slice(0, 50),
+              validity_months: months,
+              required: d.required !== false,
+              is_certificate: d.is_certificate === true,
+              description: str(d.description, 1000),
+            },
+          ]
+        : [];
+    });
   return {
     documentType: String(input.document_type ?? "").slice(0, 120),
     matches: input.matches === true,
     proposal: { supplier_types: types, document_types: docs },
   };
+}
+
+/**
+ * Quick start in the supplier portal: what several existing documents and the website already settle for one or
+ * more forms (company details, supplier specification). Field keys are "<form>|<field>". Nothing is saved here.
+ */
+export async function readQuickStart(args: {
+  documents: { name: string; mime: string | null; data: Buffer }[];
+  websiteText: string;
+  forms: {
+    key: string;
+    title: string;
+    targets: { key: string; label: string; type: string; options?: string[] }[];
+  }[];
+}): Promise<{ form: string; key: string; value: unknown; quote: string | null; source: string | null }[]> {
+  const key = aiKey();
+  if (!key) throw new ExtractError("Reading documents with AI is not set up on this server.", 503);
+  const total = args.documents.reduce((n, d) => n + d.data.length, 0);
+  if (total > 24 * 1024 * 1024)
+    throw new ExtractError("Together the files are larger than 24 MB. Choose fewer files.", 413);
+  const blocks: Block[] = [];
+  for (const [i, d] of args.documents.entries()) {
+    blocks.push({ type: "text", text: `Document ${i + 1}: ${d.name}` });
+    blocks.push(await documentBlock(d.name, d.mime, d.data));
+  }
+  if (args.websiteText)
+    blocks.push({ type: "text", text: `Text of the company website:\n${args.websiteText}` });
+  const fields = args.forms
+    .flatMap((f) =>
+      f.targets.map(
+        (t) =>
+          `- ${f.key}|${t.key} (${t.type}): [${f.title}] ${t.label}${t.options ? ` | options: ${t.options.join(" / ")}` : ""}`,
+      ),
+    )
+    .join("\n");
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: AI_MODEL,
+      max_tokens: 12000,
+      tools: [
+        {
+          name: "report_answers",
+          description: "Report the form answers that the documents or the website state.",
+          input_schema: {
+            type: "object",
+            properties: {
+              answers: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    key: {
+                      type: "string",
+                      description: "A field key from the list, as written (form|field).",
+                    },
+                    value: {
+                      description:
+                        "For radio: exactly one of the options. For checks: an array of options. Dates as YYYY-MM-DD. Otherwise text as written.",
+                    },
+                    quote: {
+                      type: ["string", "null"],
+                      description: "The words this answer rests on, short.",
+                    },
+                    source: {
+                      type: ["string", "null"],
+                      description: "Where it was found: 'Document 2' or 'website'.",
+                    },
+                  },
+                  required: ["key", "value"],
+                },
+              },
+            },
+            required: ["answers"],
+          },
+        },
+      ],
+      tool_choice: { type: "tool", name: "report_answers" },
+      messages: [
+        {
+          role: "user",
+          content: [
+            ...blocks,
+            {
+              type: "text",
+              text:
+                "A supplier of a food company fills in its company details and supplier specification. " +
+                "Read the attached documents (certificates, statements, chamber of commerce extracts, earlier questionnaires, also for other customers) and the website text. " +
+                "Report only answers these sources state clearly. A certificate counts only when it is valid on its face (scheme, scope and expiry date shown). " +
+                "Use the exact option texts. Never guess, never answer from general knowledge, and leave a field out when the sources do not settle it. " +
+                "Fields:\n" +
+                fields,
+            },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    console.error("[extract] quick start", res.status, detail.slice(0, 500));
+    throw new ExtractError(
+      res.status === 429 || res.status === 529
+        ? "The AI service is busy. Try again in a minute."
+        : "The documents could not be read. Try again.",
+      502,
+    );
+  }
+  const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
+  const input = body.content?.find((c) => c.type === "tool_use")?.input;
+  if (!input) throw new ExtractError("The documents could not be read. Try again.", 502);
+  return (Array.isArray(input.answers) ? input.answers : [])
+    .slice(0, 1500)
+    .flatMap((a: Record<string, unknown>) => {
+      const [form, ...rest] = String(a.key ?? "").split("|");
+      const field = rest.join("|");
+      if (!form || !field) return [];
+      return [
+        {
+          form,
+          key: field,
+          value: a.value,
+          quote: typeof a.quote === "string" ? a.quote.slice(0, 300) : null,
+          source: typeof a.source === "string" ? a.source.slice(0, 60) : null,
+        },
+      ];
+    });
 }

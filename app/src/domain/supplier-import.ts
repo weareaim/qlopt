@@ -30,12 +30,13 @@ export const IMPORT_TARGETS: { key: ImportTarget; label: string; match: RegExp }
   {
     key: "supplier_name",
     label: "Supplier name",
-    match: /^(leveranciers?(naam)?|naam leverancier|crediteurnaam|supplier(\s*name)?|vendor(\s*name)?)$/i,
+    match:
+      /^(leveranciers?(\s*naam)?|naam leverancier|crediteurnaam|prd\/lev|supplier(\s*name)?|vendor(\s*name)?)$/i,
   },
   {
     key: "supplier_type",
     label: "Supplier type",
-    match: /^(soort|type)\s*(leverancier)?$|^supplier\s*type$|^leverancierstype$/i,
+    match: /^(soort|type)\s+leverancier$|^soort$|^supplier\s*type$|^leverancierstype$/i,
   },
   { key: "contact_email", label: "Email", match: /^(e-?mail(adres)?|email address|contact e-?mail)$/i },
   { key: "country", label: "Country", match: /^(land|country)$/i },
@@ -43,7 +44,7 @@ export const IMPORT_TARGETS: { key: ImportTarget; label: string; match: RegExp }
     key: "article_number",
     label: "Article number",
     match:
-      /^(artikel\s*(nr|nummer|code)|art\.?\s*nr\.?|item\s*(no|number|code)|article\s*(no|number|code)|sku)$/i,
+      /^(artikel\s*(nr|nummer|code)|art\.?\s*nr\.?(\s*ef)?|item\s*(no|number|code)|article\s*(no|number|code)|sku)$/i,
   },
   {
     key: "article_name",
@@ -83,7 +84,15 @@ export function guessMapping(headers: string[]): Mapping {
   const out: Mapping = {};
   const used = new Set<number>();
   for (const t of IMPORT_TARGETS) {
-    const i = headers.findIndex((h, idx) => !used.has(idx) && t.match.test(String(h ?? "").trim()));
+    const i = headers.findIndex(
+      (h, idx) =>
+        !used.has(idx) &&
+        t.match.test(
+          String(h ?? "")
+            .trim()
+            .replace(/_+/g, " "),
+        ),
+    );
     if (i >= 0) {
       out[t.key] = i;
       used.add(i);
@@ -149,6 +158,8 @@ export interface PlannedSupplier {
   supplier_type: string | null;
   contact_email: string | null;
   country: string | null;
+  /** High risk when a row of the list marks it (red text, see colour rules). New suppliers only. */
+  highRisk?: boolean;
   /** Fields of an existing supplier that the list fills in (only where empty). */
   fill: Partial<Pick<Supplier, "external_ref" | "supplier_type" | "contact_email" | "country">>;
 }
@@ -160,6 +171,7 @@ export interface PlannedArticle {
   name: string;
   product_group_id: string | null;
   product_type: SupplierArticle["product_type"];
+  category: SupplierArticle["category"];
   shelf_life_days: number | null;
   ph: number | null;
   aw: number | null;
@@ -187,6 +199,8 @@ export function planImport(
     types: SupplierType[];
     links: { supplier_id: string; product_group_id: string }[];
   },
+  /** Per row (same index as rows): category from the cell colour, and a high-risk mark. */
+  extras: { category?: (SupplierArticle["category"] | undefined)[]; highRisk?: boolean[] } = {},
 ): ImportPlan {
   const cell = (r: string[], k: ImportTarget) =>
     mapping[k] === undefined ? "" : String(r[mapping[k]!] ?? "").trim();
@@ -262,6 +276,7 @@ export function planImport(
           };
       planned.set(key, s);
     }
+    if (s.isNew && extras.highRisk?.[i]) s.highRisk = true;
 
     // The article, when the row has one.
     const number = cell(r, "article_number");
@@ -296,6 +311,7 @@ export function planImport(
       name: cell(r, "article_name") || article?.name || number,
       product_group_id: group?.id ?? article?.product_group_id ?? null,
       product_type: productType ?? article?.product_type ?? null,
+      category: extras.category?.[i] ?? article?.category ?? null,
       shelf_life_days: tht === null ? (article?.shelf_life_days ?? null) : Math.round(tht),
       ph: ph ?? article?.ph ?? null,
       aw: aw ?? article?.aw ?? null,
@@ -403,7 +419,7 @@ export async function applyImportPlan(
         country: s.country,
         kind: type?.kind === "service" ? "Service" : "Raw material",
         status: "conditional",
-        risk: "medium",
+        risk: s.highRisk ? "high" : "medium",
       });
       ids.set(s.ref, row.id);
     } else {
@@ -419,6 +435,7 @@ export async function applyImportPlan(
       name: a.name,
       product_group_id: a.product_group_id,
       product_type: a.product_type,
+      category: a.category,
       shelf_life_days: a.shelf_life_days,
       ph: a.ph,
       aw: a.aw,
@@ -509,3 +526,39 @@ export const IMPORT_ERRORS = [
   "Shelf life, pH or aw is not a number",
   "pH must be 0 to 14 and aw 0 to 1",
 ];
+
+export type ArticleCategory = NonNullable<SupplierArticle["category"]>;
+
+/**
+ * A first guess of the category from a cell colour, as in Jan Posthumus' import: blue chilled, green packaging,
+ * red or orange ambient, (almost) white cleaning. Grey, yellow and purple stay unknown. QA can change each colour.
+ */
+export function categoryFromColour(hex: string | null): ArticleCategory | null {
+  if (!hex || !/^[0-9A-F]{6}$/i.test(hex)) return null;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) {
+    if (max === r) h = 60 * (((g - b) / d) % 6);
+    else if (max === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
+  }
+  if (h < 0) h += 360;
+  if (l > 0.92 && s < 0.5) return "cleaning";
+  if (s < 0.15) return null;
+  if (h >= 165 && h < 265) return "chilled";
+  if (h >= 70 && h < 165) return "packaging";
+  if (h < 45 || h >= 315) return "ambient";
+  return null;
+}
+
+/** Red text (as Jan's list marks high-risk suppliers). */
+export function isRed(hex: string | null): boolean {
+  if (!hex || !/^[0-9A-F]{6}$/i.test(hex)) return false;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return r >= 180 && g <= 90 && b <= 90;
+}

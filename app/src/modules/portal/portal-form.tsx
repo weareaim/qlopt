@@ -42,13 +42,18 @@ export type FormTarget =
 const sameSlot = (a: { type_key: string; article_id: string | null }, b: FormSlot) =>
   a.type_key === b.type_key && (a.article_id ?? null) === b.article_id;
 
+/** The draft slot of the company details (quick start fills it; saving the details removes it). */
+export const COMPANY_SLOT: FormSlot = { type_key: "_company", article_id: null };
+
 /** Where a form starts: the draft, else the previous version, else the company's known details. */
-function startingPoint(
+export function startingPoint(
   target: FormTarget,
   data: PortalData,
 ): { answers: FormData; step: number; from: string | null } {
-  if (target.kind === "company")
-    return { answers: { ...(data.supplier.profile ?? {}) }, step: 0, from: null };
+  if (target.kind === "company") {
+    const draft = data.drafts.find((d) => sameSlot(d, COMPANY_SLOT));
+    return { answers: { ...(data.supplier.profile ?? {}), ...(draft?.data ?? {}) }, step: 0, from: null };
+  }
   const slot = { type_key: target.type.key, article_id: target.article?.id ?? null };
   const draft = data.drafts.find((d) => sameSlot(d, slot));
   if (draft) return { answers: { ...draft.data }, step: draft.step, from: null };

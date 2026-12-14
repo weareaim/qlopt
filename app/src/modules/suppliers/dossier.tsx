@@ -4,6 +4,7 @@ import { FormAnswersSheet, formOf } from "@/modules/forms/form-answers-sheet";
 import type { FormContext } from "@/modules/forms/form-fields";
 import { changedFields, type FormData } from "@/domain/forms/engine";
 import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, FileText, Plus, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
 import type {
@@ -18,6 +19,7 @@ import type {
 import {
   buildDossier,
   mayDeliver,
+  typesFor,
   summaryFrom,
   type DocSlot,
   type DocState,
@@ -35,6 +37,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { StatusPill, type Tone } from "@/components/ui/status";
 import { Switch } from "@/components/ui/switch";
 import { ListeriaPanel } from "./listeria-panel";
+import { DossierImportSheet } from "./dossier-import-sheet";
 import { AssuranceSheet, GroupStatusLine, useGroupStatus } from "./assurance";
 import { MAX_FILE_BYTES } from "@/data/repo";
 import { ACCEPTED_FILES, FileView, formatBytes } from "@/modules/documents/file-view";
@@ -105,6 +108,9 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
   } | null>(null);
   const [review, setReview] = React.useState<SupplierDocument | null>(null);
   const [article, setArticle] = React.useState<SupplierArticle | "new" | null>(null);
+  const [bulk, setBulk] = React.useState(false);
+  const { repo, me, actor } = useReadySession();
+  const queryClient = useQueryClient();
   const editable = can("records.edit");
 
   if (!supplier.supplier_type)
@@ -129,11 +135,18 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
       <Section
         title={tr("Documents")}
         aside={
-          dossier.tasks.length
-            ? trn(dossier.tasks.length, "{n} to do", "{n} to do")
-            : dossier.toReview.length
-              ? trn(dossier.toReview.length, "{n} to review", "{n} to review")
-              : tr("Complete")
+          <span className="flex items-center gap-3">
+            {dossier.tasks.length
+              ? trn(dossier.tasks.length, "{n} to do", "{n} to do")
+              : dossier.toReview.length
+                ? trn(dossier.toReview.length, "{n} to review", "{n} to review")
+                : tr("Complete")}
+            {editable ? (
+              <Button variant="ghost" size="sm" onClick={() => setBulk(true)}>
+                {tr("Read dossier")}
+              </Button>
+            ) : null}
+          </span>
         }
       >
         {dossier.supplierSlots.length ? (
@@ -191,6 +204,49 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
 
       <ProductGroupsSection supplier={supplier} onlyLinked={!type?.uses_product_groups} />
 
+      <DossierImportSheet
+        open={bulk}
+        onClose={() => setBulk(false)}
+        title={tr("Read dossier of {name}", { name: supplier.name })}
+        types={typesFor(data.types, supplier.supplier_type)}
+        articles={data.articles.filter((a) => a.supplier_id === supplier.id && !a.discontinued)}
+        otherNumbers={
+          new Set(data.articles.filter((a) => a.supplier_id !== supplier.id).map((a) => a.article_number))
+        }
+        writer={{
+          upload: (f) => repo.uploadFile(`supplier-documents/${supplier.id}`, f),
+          submit: async (v) => {
+            const prev = data.documents.filter(
+              (d) =>
+                d.supplier_id === supplier.id &&
+                d.type_key === v.type_key &&
+                (d.article_id ?? null) === v.article_id,
+            );
+            await repo.insert(
+              "supplier_documents",
+              {
+                ...v,
+                supplier_id: supplier.id,
+                status: "submitted",
+                uploaded_via: "qa",
+                // The database numbers versions and records who uploaded; demo mode has no database.
+                version: Math.max(0, ...prev.map((d) => d.version)) + 1,
+                uploaded_by: me.full_name,
+              },
+              actor,
+            );
+          },
+          addArticle: async (number, name) =>
+            (
+              await repo.insert(
+                "supplier_articles",
+                { supplier_id: supplier.id, article_number: number, name },
+                actor,
+              )
+            ).id,
+        }}
+        onDone={() => void queryClient.invalidateQueries()}
+      />
       <UploadSheet
         open={upload !== null}
         onOpenChange={(o) => !o && setUpload(null)}
@@ -1017,6 +1073,11 @@ const PRODUCT_TYPES = {
   private_label: () => tr("Private label"),
   processing: () => tr("For further processing"),
 } as const;
+const PACKAGING_LEVELS = {
+  primary: () => tr("Primary (touches the product)"),
+  secondary: () => tr("Secondary"),
+  tertiary: () => tr("Tertiary (transport)"),
+} as const;
 const CATEGORIES = {
   chilled: () => tr("Chilled or frozen"),
   ambient: () => tr("Ambient (dry)"),
@@ -1048,6 +1109,7 @@ function ArticleSheet({
     product_group_id: string;
     product_type: string;
     category: string;
+    packaging_level: string;
     ean: string;
     shelf_life_days: string;
     ph: string;
@@ -1060,6 +1122,7 @@ function ArticleSheet({
     product_group_id: a?.product_group_id ?? "",
     product_type: a?.product_type ?? "",
     category: a?.category ?? "",
+    packaging_level: a?.packaging_level ?? "",
     ean: a?.ean ?? "",
     shelf_life_days: a?.shelf_life_days?.toString() ?? "",
     ph: a?.ph?.toString() ?? "",
@@ -1095,6 +1158,7 @@ function ArticleSheet({
         product_group_id: d.product_group_id || null,
         product_type: (d.product_type || null) as SupplierArticle["product_type"],
         category: (d.category || null) as SupplierArticle["category"],
+        packaging_level: (d.packaging_level || null) as SupplierArticle["packaging_level"],
         ean: d.ean.trim() || null,
         shelf_life_days: numOrNull(d.shelf_life_days),
         ph: numOrNull(d.ph),
@@ -1181,7 +1245,14 @@ function ArticleSheet({
           {txt("ph", "pH", { inputMode: "decimal" })}
           {txt("aw", "aw", { inputMode: "decimal" })}
         </div>
-        {txt("ean", "EAN")}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {txt("ean", "EAN")}
+          {sel(
+            "packaging_level",
+            tr("Packaging level"),
+            Object.entries(PACKAGING_LEVELS).map(([k, f]) => [k, f()]),
+          )}
+        </div>
         <label className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line px-4 py-3">
           <span className="text-[14px]">{tr("No longer delivered")}</span>
           <Switch checked={d.discontinued} onCheckedChange={(c) => setD({ ...d, discontinued: c })} />

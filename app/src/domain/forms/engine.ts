@@ -428,10 +428,23 @@ export function fitProposal(target: PrefillTarget, value: unknown): string | str
 export function withHidden<F extends Pick<FormDefinition, "steps">>(form: F, hidden: string[] | undefined): F {
   if (!hidden?.length) return form;
   const steps = form.steps
-    .map((s) => ({ ...s, fields: s.fields.filter((f) => !hidden.includes(f.key)) }))
+    .map((s) => ({
+      ...s,
+      fields: s.fields
+        .filter((f) => !hidden.includes(f.key))
+        .map((f) => {
+          if ((f.type !== "radio" && f.type !== "checks") || f.optionsFrom) return f;
+          const options = f.options.filter((o) => !hidden.includes(optionKey(f.key, o)));
+          // Never leave a question without answers to choose from.
+          return options.length && options.length < f.options.length ? { ...f, options } : f;
+        }),
+    }))
     .filter((s) => s.fields.some((f) => f.type !== "info") || s.uploads);
   return { ...form, steps };
 }
+
+/** An answer option an organisation does not offer is kept in form_settings.hidden as "<question>::<option>". */
+export const optionKey = (field: string, option: string) => `${field}::${option}`;
 
 /** Questions an organisation may switch off: everything except the signature and declarations of truth. */
 export const ALWAYS_ASKED = ["verklaring", "onderteken_akkoord", "onderteken_naam", "onderteken_functie", "naam", "datum"];
