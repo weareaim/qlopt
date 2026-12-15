@@ -1,0 +1,240 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/sora";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Qlopt design tokens (huisstijl november 2026).
+   Petrol carries the brand. Amber only in the dot of the wordmark.
+   Status colours carry meaning only. Every text colour meets WCAG AA on mint and white. */
+:root {
+  --mint: #f4f8f7;
+  --paper: #ffffff;
+  --ink: #14292b;
+  --ink-muted: #4a5a5e;
+  --ink-faint: #647477;
+  --line: #d5e2e0;
+  --line-strong: #bfd1ce;
+  --petrol: #0e5a61;
+  --petrol-strong: #0a454b;
+  --petrol-soft: #e3efee;
+  --amber: #e98a3c;
+  --amber-on-dark: #f0a35f;
+  --success: #27704a;
+  --success-soft: #e5f1ea;
+  --warning: #9a5212;
+  --warning-soft: #fbefe2;
+  --danger: #b3261e;
+  --danger-soft: #fbe9e7;
+
+  --radius-control: 10px;
+  --radius-panel: 16px;
+  --tabbar-h: 64px;
+  --ring: 0 0 0 3px rgb(14 90 97 / 0.18);
+  /* Text on a petrol or status fill. */
+  --on-accent: #ffffff;
+  /* Fixed petrol brand panel (sign-in, app icon), the same in both themes. */
+  --brand: #0e5a61;
+  --skeleton-shine: #eef5f4;
+  color-scheme: light;
+}
+
+/* Dark theme: same roles, dark petrol neutrals, lighter accents for contrast on dark surfaces. */
+.dark {
+  --mint: #0d1a1b;
+  --paper: #142426;
+  --ink: #e5eeed;
+  --ink-muted: #a2b3b3;
+  --ink-faint: #809293;
+  --line: #233537;
+  --line-strong: #324a4c;
+  --petrol: #57b6bc;
+  --petrol-strong: #74c6cb;
+  --petrol-soft: #173639;
+  --success: #5cc48d;
+  --success-soft: #132a20;
+  --warning: #e4a45c;
+  --warning-soft: #2e2316;
+  --danger: #f07b71;
+  --danger-soft: #3a1d1a;
+  --ring: 0 0 0 3px rgb(87 182 188 / 0.25);
+  --on-accent: #08262a;
+  --skeleton-shine: #1d3335;
+  color-scheme: dark;
+}
+
+/* Documents keep a light page, also in the dark theme. */
+.dark .paper {
+  --paper: #ffffff;
+  --ink: #14292b;
+  --ink-muted: #4a5a5e;
+  --line: #d5e2e0;
+  --petrol: #0e5a61;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", Inter, "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Sora Variable", Sora, "Segoe UI", system-ui, sans-serif;
+
+  --color-background: var(--mint);
+  --color-surface: var(--paper);
+  --color-foreground: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--petrol);
+  --color-primary-hover: var(--petrol-strong);
+  --color-primary-tint: var(--petrol-soft);
+  --color-accent: var(--amber);
+  --color-good: var(--success);
+  --color-good-tint: var(--success-soft);
+  --color-warn: var(--warning);
+  --color-warn-tint: var(--warning-soft);
+  --color-bad: var(--danger);
+  --color-bad-tint: var(--danger-soft);
+  --color-on-accent: var(--on-accent);
+  --color-brand: var(--brand);
+
+  --radius-control: var(--radius-control);
+  --radius-panel: var(--radius-panel);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--mint);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--petrol-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--petrol);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Sora for page titles and big numbers only. */
+  .font-display {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  /* Sora SemiBold for section headings. */
+  .font-heading {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  /* Codes and references: Inter with tabular figures, no monospace (huisstijl). */
+  .font-mono {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* Edge fade for sideways scrolling rows, so cut-off chips read as "more to the right". */
+  .scroll-fade-x {
+    mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
+  }
+  @media (min-width: 768px) {
+    .scroll-fade-x {
+      mask-image: none;
+    }
+  }
+  /* Fade at the bottom of a scrolling column, so hidden items read as "scroll for more". */
+  .scroll-fade-y {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent 100%);
+  }
+  .skeleton {
+    background: linear-gradient(90deg, var(--petrol-soft) 0%, var(--skeleton-shine) 50%, var(--petrol-soft) 100%);
+    background-size: 200% 100%;
+    animation: skeleton 1.4s ease-in-out infinite;
+    border-radius: 6px;
+  }
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-page {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  /* Printing an open sheet with .print-area (form answers): only that part, full width. */
+  body:has(.print-area) * {
+    visibility: hidden;
+  }
+  body:has(.print-area) .print-area,
+  body:has(.print-area) .print-area * {
+    visibility: visible;
+  }
+  body:has(.print-area) .print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+}
+

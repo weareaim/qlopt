@@ -11,8 +11,8 @@
 
 ## Structuur
 
-- `site/`: website. `app/`: kwaliteitssoftware. Twee losse projecten met eigen `package.json` en database.
-- `app/` importeert niets uit `site/` en omgekeerd: de software moet los te leveren zijn.
+- `site/`: website. `app/`: kwaliteitssoftware. `intern/`: interne CRM voor MD, MV en JP. Losse projecten met eigen `package.json` en database.
+- `app/`, `site/` en `intern/` importeren niets uit elkaar: de software moet los te leveren zijn.
 - Lees `docs/MIGRATIE.md` voor de stand van de migratie weg van Lovable en Supabase.
 
 ## Voor je pusht

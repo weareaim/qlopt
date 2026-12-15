@@ -1,0 +1,5 @@
+node_modules
+dist
+.output
+src/routeTree.gen.ts
+bun.lock
