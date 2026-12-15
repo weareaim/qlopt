@@ -34,7 +34,11 @@ export interface ButtonProps
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
-    return <Comp ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+    // A button only submits a form when it says so (type="submit"); others never send a form by accident.
+    const type = asChild ? props.type : (props.type ?? "button");
+    return (
+      <Comp ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} type={type} />
+    );
   },
 );
 Button.displayName = "Button";

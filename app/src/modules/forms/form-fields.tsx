@@ -16,6 +16,7 @@ import {
   hazardsFor,
   hz,
   list,
+  invalidValue,
   orgText,
   rowChecked,
   usesAnalysis,
@@ -28,6 +29,10 @@ import {
 } from "@/domain/forms/engine";
 import { formText } from "@/domain/forms/en";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { CountrySelect } from "@/components/ui/country-select";
+import { EmailSuggestion } from "@/components/app/form";
+import { countryLabel } from "@/domain/countries";
+import { normalizeEmail } from "@/domain/email";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { tr } from "@/lib/i18n";
@@ -321,6 +326,16 @@ function Input_({
       ) : (
         <Textarea rows={3} value={v} aria-label={t(f.label)} onChange={(e) => set(k, e.target.value)} />
       );
+    case "country":
+      if (readOnly) return <ReadValue v={countryLabel(v, ctx.locale ?? "nl")} />;
+      return (
+        <CountrySelect
+          value={v}
+          locale={ctx.locale ?? "nl"}
+          aria-label={t(f.label)}
+          onValue={(x) => set(k, x)}
+        />
+      );
     case "text":
     case "email":
     case "tel":
@@ -330,22 +345,76 @@ function Input_({
         return (
           <ReadValue v={f.type === "date" && v ? formatDate(v) : v} unit={f.unit ? t(f.unit) : undefined} />
         );
-      return (
-        <div className="flex items-center gap-2">
-          <Input
-            type={f.type === "number" ? "text" : f.type}
-            inputMode={f.type === "number" ? "decimal" : undefined}
-            value={v}
-            aria-label={t(f.label)}
-            onChange={(e) => set(k, e.target.value)}
-            className={f.type === "date" || f.type === "number" ? "max-w-48" : undefined}
-          />
-          {f.unit ? <span className="text-[13.5px] text-muted">{t(f.unit)}</span> : null}
-        </div>
-      );
+      return <TextInput f={f} k={k} v={v} set={set} ctx={ctx} />;
     default:
       return null;
   }
+}
+
+/**
+ * A typed answer. Says right away, when leaving the field, if an email address, date or number cannot be
+ * accepted, instead of only at submitting. Email addresses are stored trimmed and in lower case.
+ */
+function TextInput({
+  f,
+  k,
+  v,
+  set,
+  ctx,
+}: {
+  f: Extract<Field, { unit?: string }>;
+  k: string;
+  v: string;
+  set: Change;
+  ctx: FormContext;
+}) {
+  const t = textFor(ctx);
+  const [touched, setTouched] = React.useState(false);
+  const problem = touched ? invalidValue(f, v) : null;
+  const id = `ff-${k}`;
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <Input
+          id={id}
+          type={f.type === "number" ? "text" : f.type}
+          inputMode={
+            f.type === "number"
+              ? "decimal"
+              : f.type === "email"
+                ? "email"
+                : f.type === "tel"
+                  ? "tel"
+                  : undefined
+          }
+          autoComplete={f.type === "email" ? "email" : f.type === "tel" ? "tel" : undefined}
+          spellCheck={f.type === "email" ? false : undefined}
+          autoCapitalize={f.type === "email" ? "none" : undefined}
+          placeholder={
+            f.placeholder ? t(f.placeholder) : f.type === "email" ? t("naam@bedrijf.nl") : undefined
+          }
+          value={v}
+          aria-label={t(f.label)}
+          aria-invalid={problem ? true : undefined}
+          aria-describedby={problem ? `${id}-err` : undefined}
+          onChange={(e) => set(k, e.target.value)}
+          onBlur={() => {
+            setTouched(true);
+            if (f.type === "email" && v && v !== normalizeEmail(v)) set(k, normalizeEmail(v));
+          }}
+          className={f.type === "date" || f.type === "number" ? "max-w-48" : undefined}
+        />
+        {f.unit ? <span className="text-[13.5px] text-muted">{t(f.unit)}</span> : null}
+      </div>
+      {problem ? (
+        <p id={`${id}-err`} role="alert" className="text-[13px] text-bad">
+          {f.type === "email" ? t("Vul een e-mailadres in zoals naam@bedrijf.nl") : t(problem)}
+        </p>
+      ) : f.type === "email" ? (
+        <EmailSuggestion value={v} onAccept={(x) => set(k, x)} />
+      ) : null}
+    </div>
+  );
 }
 
 function Matrix({
@@ -749,7 +818,9 @@ export function StepFields({
               </ul>
             </div>
           );
-        const bad = [...missing].some((m) => m === t(f.label) || m.startsWith(`${t(f.label)}:`));
+        const bad = [...missing].some(
+          (m) => m === t(f.label) || m.startsWith(`${t(f.label)}:`) || m.startsWith(`${t(f.label)} (`),
+        );
         return (
           <div key={f.key} id={`field-${f.key}`}>
             {f.type === "check" ? (

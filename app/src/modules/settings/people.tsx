@@ -161,7 +161,14 @@ function PersonSheet({
   const self = !isNew && person?.id === selfId;
   const fields: FieldDef[] = [
     { name: "full_name", label: tr("Full name"), type: "text", required: true },
-    { name: "email", label: tr("Email"), type: "email", required: true },
+    {
+      name: "email",
+      label: tr("Email"),
+      type: "email",
+      required: true,
+      placeholder: tr("name@company.com"),
+      hint: tr("They sign in with this address."),
+    },
     {
       name: "role_key",
       label: tr("Role"),

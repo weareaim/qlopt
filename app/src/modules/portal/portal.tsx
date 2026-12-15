@@ -648,7 +648,8 @@ function PortalUploadSheet({
 
   const choose = async (f: File | undefined) => {
     if (!f) return;
-    if (f.size > MAX_FILE_BYTES) return setError(tr("The file is larger than 25 MB."));
+    if (f.size > MAX_FILE_BYTES)
+      return setError(tr("This file is larger than 25 MB. Choose a smaller file or a compressed PDF."));
     setError(null);
     setBusy("upload");
     try {
@@ -662,9 +663,11 @@ function PortalUploadSheet({
   };
 
   const save = async () => {
-    if (!file) return setError(tr("Choose the file first."));
-    if (t.is_certificate && !v.valid_until)
+    if (!file) return setError(tr("Choose a file first."));
+    if (t.is_certificate && !v.valid_until) {
+      document.getElementById("portal-until")?.focus();
       return setError(tr("Fill in the expiry date of the certificate."));
+    }
     setBusy("save");
     try {
       const r = await api.submit({
@@ -715,17 +718,30 @@ function PortalUploadSheet({
       <div className="flex flex-col gap-4">
         {t.description ? <p className="text-[14px] text-muted">{tr(t.description)}</p> : null}
         {file ? (
-          <p className="flex items-center gap-2 text-[14px]">
+          <div className="flex flex-wrap items-center gap-2 text-[14px]">
             <FileText className="size-4 text-primary" />
-            {file.name} <span className="text-muted">{formatBytes(file.size)}</span>
-          </p>
+            <span>{file.name}</span>
+            <span className="text-muted">{formatBytes(file.size)}</span>
+            <label className="ml-auto cursor-pointer text-[13.5px] font-medium text-primary hover:underline">
+              {tr("Choose another file")}
+              <input
+                type="file"
+                accept={ACCEPTED_FILES}
+                className="hidden"
+                onChange={(e) => {
+                  setFile(null);
+                  void choose(e.target.files?.[0]);
+                }}
+              />
+            </label>
+          </div>
         ) : (
           <label className="flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-panel)] border border-dashed border-line-strong px-6 py-8 text-center hover:border-primary/50">
             <Upload className="size-5 text-primary" />
             <span className="text-[15px] font-medium">
-              {busy === "upload" ? tr("Saving…") : tr("Choose the document")}
+              {busy === "upload" ? tr("Uploading…") : tr("Choose a file")}
             </span>
-            <span className="text-[13px] text-muted">{tr("PDF, Word or a photo; at most 25 MB")}</span>
+            <span className="text-[13px] text-muted">{tr("PDF, Word or a photo, up to 25 MB")}</span>
             <input
               type="file"
               accept={ACCEPTED_FILES}
@@ -734,9 +750,19 @@ function PortalUploadSheet({
             />
           </label>
         )}
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-[var(--radius-control)] bg-bad-tint/40 px-3 py-2 text-[13.5px] text-bad"
+          >
+            {error}
+          </p>
+        ) : null}
         <Field
-          label={t.is_certificate ? tr("Expiry date") : tr("Valid until (if stated)")}
+          label={t.is_certificate ? tr("Expiry date") : tr("Valid until")}
           htmlFor="portal-until"
+          required={t.is_certificate}
+          hint={t.is_certificate ? undefined : tr("Only if the document states it.")}
         >
           <Input
             id="portal-until"
@@ -766,7 +792,7 @@ function PortalUploadSheet({
         <Field
           label={tr("Note for {name}", { name: data.organization.name })}
           htmlFor="portal-note"
-          error={error ?? undefined}
+          hint={tr("Optional.")}
         >
           <Textarea
             id="portal-note"

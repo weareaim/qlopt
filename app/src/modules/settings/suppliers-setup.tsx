@@ -486,7 +486,7 @@ function TypeSheet({
   }, [value]);
   if (!value) return null;
   const save = async () => {
-    if (!v.name.trim()) return setError(tr("Fill in the name."));
+    if (!v.name.trim()) return setError(tr("Fill in the name of the document."));
     try {
       // A name left as shown keeps the standard (translated) text.
       const name = value !== "new" && v.name === tr(value.name) ? value.name : v.name.trim();
@@ -533,12 +533,14 @@ function TypeSheet({
           <Button variant="secondary" onClick={onClose}>
             {tr("Cancel")}
           </Button>
-          <Button onClick={() => void save()}>{tr("Save")}</Button>
+          <Button onClick={() => void save()}>
+            {value === "new" ? tr("Add supplier type") : tr("Save changes")}
+          </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label={tr("Name")} htmlFor="st-name">
+        <Field label={tr("Name")} htmlFor="st-name" required>
           <Input id="st-name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
         </Field>
         <Field label={tr("Kind")} htmlFor="st-kind">
@@ -770,7 +772,7 @@ function DocTypeSheet({
     stored && shown === tr(stored) ? stored : shown.trim() || null;
 
   const save = async () => {
-    if (!v.name.trim()) return setError(tr("Fill in the name."));
+    if (!v.name.trim()) return setError(tr("Fill in the name of the document."));
     const months = v.validity_months.trim() ? Number(v.validity_months) : null;
     if (months !== null && !(Number.isInteger(months) && months >= 1 && months <= 120))
       return setError(tr("Validity is a whole number of months, 1 to 120, or empty."));
@@ -817,12 +819,14 @@ function DocTypeSheet({
           <Button variant="secondary" onClick={onClose}>
             {tr("Cancel")}
           </Button>
-          <Button onClick={() => void save()}>{tr("Save")}</Button>
+          <Button onClick={() => void save()}>
+            {value === "new" ? tr("Add document") : tr("Save changes")}
+          </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label={tr("Name")} htmlFor="dt-name">
+        <Field label={tr("Name")} htmlFor="dt-name" required>
           <Input id="dt-name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
         </Field>
         <Field label={tr("Explanation for the supplier")} htmlFor="dt-desc">
