@@ -425,3 +425,35 @@ export const deleteDayOff = createServerFn({ method: "POST" })
     await db`delete from days_off where id = ${data.id}`;
     return { ok: true };
   });
+
+// ---------------------------------------------------------------- lijst omzetten naar taken
+
+/** Een geplakte lijst omzetten naar taakvoorstellen: met Claude als dat kan, anders met vaste regels. */
+export const parseTaskList = createServerFn({ method: "POST" })
+  .validator((d: unknown) => z.object({ text: z.string().trim().min(1, "Plak eerst een lijst.").max(20000) }).parse(d))
+  .handler(async ({ data }) => {
+    const me = await requireUser();
+    const db = await sql();
+    const { normalizeItems, parseByRules, buildPrompt, IMPORT_SCHEMA } = await import("@/domain/task-import");
+    const { aiKey, callTool } = await import("@/server/ai");
+    const [{ today }] = await db`select (now() at time zone ${TZ})::date::text as today`;
+    const users = (await db`select id, initials, name from users where active`) as unknown as { id: string; initials: string; name: string }[];
+    const companies = (await db`select id, name from companies where archived_at is null order by name limit 500`) as unknown as { id: string; name: string }[];
+    const ctx = { today: today as string, me: me.id, users, companies };
+    if (aiKey()) {
+      try {
+        const out = await callTool(
+          buildPrompt(data.text, ctx, me.initials),
+          "taken",
+          "De taken uit de lijst, in dezelfde volgorde.",
+          IMPORT_SCHEMA,
+        );
+        const raw = Array.isArray(out.tasks) ? out.tasks : [];
+        return { source: "ai" as const, items: normalizeItems(raw as never, ctx) };
+      } catch (e) {
+        console.warn("[ai] lijst via regels:", e instanceof Error ? e.message : e);
+        return { source: "regels" as const, items: parseByRules(data.text, ctx), warning: e instanceof Error ? e.message : null };
+      }
+    }
+    return { source: "regels" as const, items: parseByRules(data.text, ctx) };
+  });

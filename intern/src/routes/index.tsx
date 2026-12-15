@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { Page, Loading } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ import { useAction } from "@/modules/crm/hooks";
 import { usePlanning, useToday } from "@/modules/planning/hooks";
 import { TaskList } from "@/modules/planning/task-list";
 import { TaskSheet } from "@/modules/planning/task-sheet";
+import { ImportSheet } from "@/modules/planning/import-sheet";
 
 export const Route = createFileRoute("/")({ component: MyPlanning });
 
@@ -43,6 +44,7 @@ function MyPlanning() {
   const q = usePlanning(monday, week[4] < today ? today : week[4]);
   const [editing, setEditing] = React.useState<Task | null>(null);
   const [creating, setCreating] = React.useState(false);
+  const [importing, setImporting] = React.useState(false);
 
   if (!me) return null;
   const data = q.data;
@@ -85,8 +87,8 @@ function MyPlanning() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button asChild variant="secondary">
-            <Link to="/team">Team</Link>
+          <Button variant="secondary" onClick={() => setImporting(true)}>
+            <Sparkles /> Lijst omzetten
           </Button>
           <Button onClick={() => setCreating(true)}>
             <Plus /> Nieuwe taak
@@ -156,6 +158,7 @@ function MyPlanning() {
 
       <TaskSheet open={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)} task={editing} />
       <TaskSheet open={creating} onOpenChange={setCreating} />
+      <ImportSheet open={importing} onOpenChange={setImporting} />
     </Page>
   );
 }

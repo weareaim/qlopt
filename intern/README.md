@@ -17,6 +17,8 @@ basiscomponenten zijn gekopieerd.
 - Uren: optioneel bij afvinken, ook zonder taak, overzicht per week met csv.
 - Instellingen: rooster per persoon, vrije dagen, workflows bewerken.
 
+- Lijst omzetten: een geplakte lijst wordt met AI (of vaste regels zonder sleutel) taken met datum, persoon en klant; per regel controleren, dan aanmaken.
+
 Volgt: AI-verwerking van gespreksverslagen, bestanden.
 Plan: Qlopt-project, `ontwikkeling/2026-12-15 plan interne CRM.md`.
 
@@ -27,6 +29,7 @@ Plan: Qlopt-project, `ontwikkeling/2026-12-15 plan interne CRM.md`.
 | `DATABASE_URL` | gezet door Cubli bij het koppelen van `intern-db` |
 | `USERS` | `email\|Naam\|Initialen` gescheiden door `;` |
 | `APP_DB_DATABASE_URL` | gezet door Cubli bij het koppelen van `app-db`; de CRM leest alleen `auth.users.password_hash` van de accounts in `USERS` |
+| `ANTROPHIC_API` | Claude API-sleutel (zelfde naam als in de app); zonder sleutel zet "Lijst omzetten" om met vaste regels |
 | `INITIAL_PASSWORD` | alleen zonder app-database (lokaal): startwachtwoord, minstens 12 tekens |
 | `RESET_2FA` | optioneel, initialen: tweestaps opnieuw instellen (telefoon kwijt); daarna weghalen |
 

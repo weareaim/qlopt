@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Play, Plus } from "lucide-react";
+import { Play, Plus, Sparkles } from "lucide-react";
 import { Section, Panel } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status";
@@ -10,6 +10,7 @@ import { useCompanyWork } from "./hooks";
 import { TaskList } from "./task-list";
 import { TaskSheet } from "./task-sheet";
 import { StartWorkflowSheet } from "./workflow-sheets";
+import { ImportSheet } from "./import-sheet";
 
 /** Taken en workflows op de klantpagina. */
 export function CompanyWork({ companyId }: { companyId: string }) {
@@ -18,6 +19,7 @@ export function CompanyWork({ companyId }: { companyId: string }) {
   const [creating, setCreating] = React.useState(false);
   const [starting, setStarting] = React.useState(false);
   const [showDone, setShowDone] = React.useState(false);
+  const [importing, setImporting] = React.useState(false);
   const status = useAction((v: { id: string; status: "open" | "wacht_op_klant" | "gestopt" }) => setRunStatus({ data: v }));
 
   const tasks = q.data?.tasks ?? [];
@@ -30,6 +32,9 @@ export function CompanyWork({ companyId }: { companyId: string }) {
       title="Taken"
       aside={
         <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => setImporting(true)}>
+            <Sparkles /> Lijst
+          </Button>
           <Button size="sm" variant="secondary" onClick={() => setStarting(true)}>
             <Play /> Workflow
           </Button>
@@ -105,6 +110,7 @@ export function CompanyWork({ companyId }: { companyId: string }) {
       <TaskSheet open={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)} task={editing} />
       <TaskSheet open={creating} onOpenChange={setCreating} companyId={companyId} />
       <StartWorkflowSheet open={starting} onOpenChange={setStarting} companyId={companyId} />
+      <ImportSheet open={importing} onOpenChange={setImporting} companyId={companyId} />
     </Section>
   );
 }
