@@ -44,7 +44,8 @@ function toExtractFields(fields: FieldDef[]): ExtractField[] {
   return fields.map((f) => ({
     name: f.name,
     label: f.label,
-    type: f.type,
+    // The reader knows these types; a country or phone number is read as text and checked when saving.
+    type: f.type === "tel" || f.type === "url" || f.type === "country" ? "text" : f.type,
     required: "required" in f ? f.required : false,
     hint: f.hint,
     options: f.type === "select" ? f.options : undefined,

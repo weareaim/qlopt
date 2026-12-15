@@ -59,7 +59,6 @@ export const FORM_EN: Record<string, string> = {
   "Of het nummer in het handelsregister van uw land.": "Or the number in the trade register of your country.",
   Website: "Website",
   "Contactpersoon QA": "QA contact person",
-  "E-mail contactpersoon QA": "Email of the QA contact person",
   "Telefoon contactpersoon QA": "Phone of the QA contact person",
   "Contactpersoon bij calamiteiten is gelijk aan de contactpersoon QA":
     "The contact person in an emergency is the QA contact person",
@@ -120,7 +119,6 @@ export const FORM_EN: Record<string, string> = {
   "Beschermende atmosfeer": "Protective atmosphere",
   Houdbaarheid: "Shelf life",
   Bewaarconditie: "Storage condition",
-  "Bijv. 0 tot 4": "For example 0 to 4",
   "Aanlevering minimaal … dagen voor het verstrijken van de houdbaarheid":
     "Delivery at least … days before the end of the shelf life",
   "Productiecode / partij-identificatie": "Production code / batch identification",
@@ -212,7 +210,8 @@ export const FORM_EN: Record<string, string> = {
   "De NVWA verwacht dat wij de inkoop van grondstoffen borgen volgens Informatieblad 64. Kies hoe u dat doet.":
     "The Dutch food authority (NVWA) expects us to assure the purchase of raw materials according to Information sheet 64. Choose how you do that.",
   "Gekozen borging": "Chosen assurance",
-  "Deelname aan een ketengarantiesysteem voor het product": "Participation in a chain assurance system for the product",
+  "Deelname aan een ketengarantiesysteem voor het product":
+    "Participation in a chain assurance system for the product",
   "GFSI-certificaat met volledig auditrapport waaruit blijkt dat de relevante gevaren beheerst zijn":
     "GFSI certificate with the complete audit report, showing that the relevant hazards are controlled",
   "Specifiek analyseresultaat per partij (minimaal wortel van het aantal leveringen)":
@@ -225,7 +224,6 @@ export const FORM_EN: Record<string, string> = {
   "Uit de documenten moet blijken of de gevaren hieronder zijn opgenomen.":
     "The documents must show whether the hazards below are included.",
   "Gevaren- en risicoanalyse processen": "Hazard and risk analysis of processes",
-  "Monsternameplan (optioneel)": "Sampling plan (optional)",
   "Wat wij per gevaar verwachten": "What we expect per hazard",
   "Reëel risico: lever een recente analyse-uitslag aan (maximaal 6 maanden oud).":
     "Real risk: provide a recent analysis result (at most 6 months old).",
@@ -234,13 +232,11 @@ export const FORM_EN: Record<string, string> = {
   "Onderbouwing gevaar per productgroep": "Substantiation per hazard and product group",
   "Vindt omgevingsbemonstering op Listeria monocytogenes plaats?":
     "Do you sample the environment for Listeria monocytogenes?",
-  "Zo ja: frequentie": "If yes: frequency",
   Dagelijks: "Daily",
   Wekelijks: "Weekly",
   Maandelijks: "Monthly",
   Jaarlijks: "Yearly",
   "Andere frequentie, namelijk": "Other frequency, namely",
-  "Zo nee: waarom niet": "If not: why not",
   "Verontreinigingen, GGO en doorstraling": "Contaminants, GMO and irradiation",
   "Het product is vrij van verontreinigingen zoals vereist in Verordening (EU) 2023/915":
     "The product is free of contaminants as required by Regulation (EU) 2023/915",
@@ -548,6 +544,22 @@ export const FORM_EN: Record<string, string> = {
   "Analyse-uitslag": "Analysis result",
   "Nog geen uitslag voor deze productgroep; voeg die hierboven toe.":
     "No result for this product group yet; add it above.",
+  // Company details and checks on typed answers
+  "Straat en huisnummer": "Street and number",
+  "www.uwbedrijf.nl": "www.yourcompany.com",
+  "Met landnummer, bijvoorbeeld +31 24 123 45 67.": "With country code, for example +44 20 7946 0958.",
+  "E-mailadres contactpersoon QA": "Email address of the QA contact",
+  "Hier stuurt {org} vragen over kwaliteit en documenten naartoe.":
+    "{org} sends questions about quality and documents to this address.",
+  "naam@bedrijf.nl": "name@company.com",
+  "Vul een e-mailadres in zoals naam@bedrijf.nl": "Enter an email address like name@company.com",
+  "geen geldig e-mailadres": "not a valid email address",
+  "geen geldige datum": "not a valid date",
+  "geen getal": "not a number",
+  "Bijvoorbeeld 0 tot 4": "For example 0 to 4",
+  Monsternameplan: "Sampling plan",
+  "Hoe vaak bemonstert u de omgeving op Listeria?": "How often do you sample the environment for Listeria?",
+  "Waarom bemonstert u de omgeving niet op Listeria?": "Why do you not sample the environment for Listeria?",
   namelijk: "namely",
   Overige: "Other",
 };

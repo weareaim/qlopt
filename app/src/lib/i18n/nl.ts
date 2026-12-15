@@ -13,6 +13,7 @@ import { NL11 } from "./nl/part11";
 import { NL12 } from "./nl/part12";
 import { NL13 } from "./nl/part13";
 import { NL14 } from "./nl/part14";
+import { NL15 } from "./nl/part15";
 
 export const NL: Record<string, string> = {
   ...NL1,
@@ -29,4 +30,5 @@ export const NL: Record<string, string> = {
   ...NL12,
   ...NL13,
   ...NL14,
+  ...NL15,
 };

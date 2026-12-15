@@ -10,9 +10,8 @@ import { useReadySession } from "@/app/session";
 import { isDemoMode } from "@/lib/mode";
 import { Section } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
-import { Input, NativeSelect } from "@/components/ui/input";
-import { Sheet } from "@/components/ui/sheet";
+import { FormSheet, type FieldDef } from "@/components/app/form";
+import { countryCode } from "@/domain/countries";
 import { StatusPill } from "@/components/ui/status";
 import { formatDate } from "@/lib/format";
 import { tr } from "@/lib/i18n";
@@ -142,114 +141,106 @@ export function PortalContacts({ supplier }: { supplier: Supplier }) {
       ) : (
         <p className="text-[14px] text-muted">
           {tr(
-            "No contacts yet. A contact signs in to the supplier portal, sees which documents are asked and uploads them for review.",
+            "No contacts yet. Add one: they sign in to the portal, see which documents we ask for and upload them for review.",
           )}
         </p>
       )}
-      <ContactSheet open={adding} onOpenChange={setAdding} supplier={supplier} contacts={contacts} />
+      <ContactSheet
+        open={adding}
+        onOpenChange={setAdding}
+        supplier={supplier}
+        contacts={contacts}
+        onAdded={invite}
+      />
     </Section>
   );
 }
+
+/** Countries where we write to a supplier in Dutch by default; elsewhere in English. */
+const DUTCH_SPEAKING = ["NL", "BE", "SR", "CW", "AW", "SX"];
 
 function ContactSheet({
   open,
   onOpenChange,
   supplier,
   contacts,
+  onAdded,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   supplier: Supplier;
   contacts: SupplierContact[];
+  /** Called with the new contact when the invitation should go out right away. */
+  onAdded: (c: SupplierContact) => Promise<void>;
 }) {
   const { insert } = useTable("supplier_contacts");
-  const [v, setV] = React.useState({ full_name: "", email: "", locale: "nl" as "nl" | "en" });
-  const [error, setError] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    if (open) {
-      setV({
-        full_name: "",
-        email: contacts.length ? "" : (supplier.contact_email ?? ""),
-        locale:
-          supplier.country && !/^(nl|netherlands|nederland|be|belgi)/i.test(supplier.country) ? "en" : "nl",
-      });
-      setError(null);
-    }
-  }, [open, supplier, contacts.length]);
-
-  const save = async () => {
-    const email = v.email.trim().toLowerCase();
-    if (!v.full_name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      return setError(tr("Fill in the name and a valid email address."));
-    if (contacts.some((c) => c.email === email)) return setError(tr("This contact already exists."));
-    try {
-      await insert.mutateAsync({
-        supplier_id: supplier.id,
-        full_name: v.full_name.trim(),
-        email,
-        locale: v.locale,
-        active: true,
-      });
-      toast.success(tr("Contact added. Invite them to send the sign-in link."));
-      onOpenChange(false);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setError(
-        /unique|duplicate/i.test(msg)
-          ? tr("This email address is already a contact of another supplier.")
-          : msg,
-      );
-    }
-  };
-
+  const code = countryCode(supplier.country);
+  const fields: FieldDef[] = [
+    { name: "full_name", label: tr("Name"), type: "text", required: true, wide: true },
+    {
+      name: "email",
+      label: tr("Email"),
+      type: "email",
+      required: true,
+      placeholder: tr("name@company.com"),
+      hint: tr("The sign-in link goes to this address."),
+      wide: true,
+    },
+    {
+      name: "locale",
+      label: tr("Language of the portal and mails"),
+      type: "select",
+      required: true,
+      options: [
+        { value: "nl", label: "Nederlands" },
+        { value: "en", label: "English" },
+      ],
+    },
+    {
+      name: "invite",
+      label: tr("Send the invitation now"),
+      type: "switch",
+      hint: tr("The contact gets an email with a link to set a password and sign in."),
+    },
+  ];
   return (
-    <Sheet
+    <FormSheet
       open={open}
       onOpenChange={onOpenChange}
       title={tr("Add contact")}
-      description={supplier.name}
-      footer={
-        <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            {tr("Cancel")}
-          </Button>
-          <Button onClick={() => void save()} disabled={insert.isPending}>
-            {tr("Add contact")}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <Field label={tr("Name")} htmlFor="contact-name">
-          <Input
-            id="contact-name"
-            value={v.full_name}
-            onChange={(e) => setV({ ...v, full_name: e.target.value })}
-          />
-        </Field>
-        <Field label={tr("Email")} htmlFor="contact-email">
-          <Input
-            id="contact-email"
-            type="email"
-            value={v.email}
-            onChange={(e) => setV({ ...v, email: e.target.value })}
-          />
-        </Field>
-        <Field
-          label={tr("Language of the portal and mails")}
-          htmlFor="contact-locale"
-          error={error ?? undefined}
-        >
-          <NativeSelect
-            id="contact-locale"
-            value={v.locale}
-            onChange={(e) => setV({ ...v, locale: e.target.value as "nl" | "en" })}
-          >
-            <option value="nl">Nederlands</option>
-            <option value="en">English</option>
-          </NativeSelect>
-        </Field>
-      </div>
-    </Sheet>
+      description={tr("For {name}. A contact signs in to the portal and uploads the documents we ask for.", {
+        name: supplier.name,
+      })}
+      fields={fields}
+      initial={{
+        email: contacts.length ? null : (supplier.contact_email ?? null),
+        locale: !code || DUTCH_SPEAKING.includes(code) ? "nl" : "en",
+        invite: true,
+      }}
+      submitLabel={tr("Add contact")}
+      onSubmit={async (v) => {
+        const email = String(v.email);
+        if (contacts.some((c) => c.email === email)) throw new Error(tr("This contact already exists."));
+        let row: SupplierContact;
+        try {
+          row = await insert.mutateAsync({
+            supplier_id: supplier.id,
+            full_name: String(v.full_name),
+            email,
+            locale: v.locale as "nl" | "en",
+            active: true,
+          });
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          throw new Error(
+            /unique|duplicate/i.test(msg)
+              ? tr("This email address is already a contact of another supplier.")
+              : msg,
+          );
+        }
+        if (v.invite) await onAdded(row);
+        else toast.success(tr("Contact added. Send the invitation when you are ready."));
+      }}
+    />
   );
 }

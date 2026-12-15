@@ -2,6 +2,8 @@
 // Pure functions: guessing which column is what, recognising existing suppliers (number first, then name,
 // as in Jan Posthumus' koppelen.ts) and the plan of what will be added or changed. QA sees the plan first.
 import type { ProductGroup, Supplier, SupplierArticle, SupplierType } from "./types";
+import { isEmail, normalizeEmail } from "./email";
+import { normalizeCountry } from "./countries";
 
 export type ImportTarget =
   | "supplier_ref"
@@ -246,8 +248,16 @@ export function planImport(
     const key = found ? `id:${found.id}` : ref ? `ref:${ref.toLowerCase()}` : `name:${supplierKey(name)}`;
     let s = planned.get(key);
     if (!s) {
-      const email = cell(r, "contact_email") || null;
-      const country = cell(r, "country") || null;
+      // Email in lower case and only when it is an address; the country by its Dutch name when we know it.
+      const rawEmail = cell(r, "contact_email");
+      const email = isEmail(rawEmail) ? normalizeEmail(rawEmail) : null;
+      if (rawEmail && !email)
+        plan.errors.push({
+          row: line,
+          message: "Email address not valid; imported without it",
+          detail: rawEmail,
+        });
+      const country = normalizeCountry(cell(r, "country"));
       s = found
         ? {
             ref: found.id,
@@ -525,6 +535,7 @@ export const IMPORT_ERRORS = [
   "Unknown product type",
   "Shelf life, pH or aw is not a number",
   "pH must be 0 to 14 and aw 0 to 1",
+  "Email address not valid; imported without it",
 ];
 
 export type ArticleCategory = NonNullable<SupplierArticle["category"]>;
