@@ -17,7 +17,7 @@ import {
 } from "@/domain/forms/engine";
 import type { SupplierArticle, SupplierDocumentType } from "@/domain/types";
 import { formatDateTime, today } from "@/lib/format";
-import { tr } from "@/lib/i18n";
+import { tr, trn } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { StepFields, textFor, type FormContext } from "@/modules/forms/form-fields";
 import { useSession } from "@/app/session";
@@ -45,6 +45,31 @@ const sameSlot = (a: { type_key: string; article_id: string | null }, b: FormSlo
 /** The draft slot of the company details (quick start fills it; saving the details removes it). */
 export const COMPANY_SLOT: FormSlot = { type_key: "_company", article_id: null };
 
+/**
+ * Answers we already know, so the supplier does not type them again: today's date, the company name, and the
+ * signer's name, email and phone from the contact and the company details. Only for empty fields of this form;
+ * whatever the supplier typed wins. Never a declaration or the tick that signs.
+ */
+export function knownAnswers(form: FormDefinition, data: PortalData, answers: FormData): FormData {
+  const keys = new Set(form.steps.flatMap((s) => s.fields.map((f) => f.key)));
+  const profile = (data.supplier.profile ?? {}) as FormData;
+  const known: FormData = {
+    datum: today(),
+    bedrijfsnaam: data.supplier.name,
+    leverancier: data.supplier.name,
+    naam: data.contact?.full_name ?? "",
+    onderteken_naam: data.contact?.full_name ?? "",
+    email: data.contact?.email ?? "",
+    telefoon: typeof profile.telefoon === "string" ? profile.telefoon : "",
+  };
+  const out = { ...answers };
+  for (const [k, v] of Object.entries(known)) {
+    const cur = out[k];
+    if (keys.has(k) && v && (cur === undefined || cur === "")) out[k] = v;
+  }
+  return out;
+}
+
 /** Where a form starts: the draft, else the previous version, else the company's known details. */
 export function startingPoint(
   target: FormTarget,
@@ -56,16 +81,21 @@ export function startingPoint(
   }
   const slot = { type_key: target.type.key, article_id: target.article?.id ?? null };
   const draft = data.drafts.find((d) => sameSlot(d, slot));
-  if (draft) return { answers: { ...draft.data }, step: draft.step, from: null };
+  if (draft)
+    return { answers: knownAnswers(target.form, data, { ...draft.data }), step: draft.step, from: null };
   const previous = data.documents
     .filter((d) => sameSlot(d, slot) && d.form_data)
     .sort((a, b) => b.version - a.version)[0];
   if (previous)
-    return { answers: carryOver(previous.form_data as FormData), step: 0, from: `v${previous.version}` };
+    return {
+      answers: knownAnswers(target.form, data, carryOver(previous.form_data as FormData)),
+      step: 0,
+      from: `v${previous.version}`,
+    };
   const answers: FormData = {};
   if (target.form.key === "supplier_specification" && data.linkedGroups.length)
     answers.productgroepen = data.linkedGroups;
-  return { answers, step: 0, from: null };
+  return { answers: knownAnswers(target.form, data, answers), step: 0, from: null };
 }
 
 export function PortalForm({
@@ -150,6 +180,14 @@ export function PortalForm({
   };
 
   const t = textFor(ctx);
+
+  // After a first attempt to submit, the list of open questions follows the answers: a fixed answer drops off
+  // at once, instead of staying red until the next attempt.
+  const checked = missing.length > 0;
+  React.useEffect(() => {
+    if (checked) setMissing(missingFields(form, answers, data.hazards, today(), t));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answers]);
 
   const submit = async () => {
     // Checked here first, in the supplier's language; the server checks again.
@@ -308,7 +346,13 @@ export function PortalForm({
         {current.intro ? <p className="mt-1 text-[14px] text-muted">{t(current.intro)}</p> : null}
         {stepMissing.size ? (
           <div className="mt-4 rounded-[var(--radius-control)] bg-bad-tint/40 px-3 py-2 text-[13.5px]">
-            <p className="font-medium">{tr("Still to fill in on this step:")}</p>
+            <p className="font-medium">
+              {trn(
+                stepMissing.size,
+                "1 question on this step still needs an answer:",
+                "{n} questions on this step still need an answer:",
+              )}
+            </p>
             <ul className="mt-1 list-disc pl-5">
               {[...stepMissing].map((m) => (
                 <li key={m}>{m}</li>
@@ -333,7 +377,7 @@ export function PortalForm({
       {last && form.submitNote ? <p className="mt-4 text-[13.5px] text-muted">{t(form.submitNote)}</p> : null}
       {missing.length && missingSteps.size > 1 ? (
         <p className="mt-3 text-[13.5px] text-bad">
-          {tr("Other steps still have open questions; they are marked red above.")}
+          {tr("Other steps also have open questions. They are marked red above.")}
         </p>
       ) : null}
 

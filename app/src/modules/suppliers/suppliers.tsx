@@ -32,9 +32,9 @@ import {
   supplierTypeOptions,
   useDossierData,
 } from "./dossier";
-import { useSuggestions } from "@/app/data";
+import { countryLabel } from "@/domain/countries";
 import { NewActionSheet } from "@/modules/actions/actions";
-import { tr, trn } from "@/lib/i18n";
+import { getLocale, tr, trn } from "@/lib/i18n";
 
 function SupplierTypeName({ k }: { k: string }) {
   const name = useRows("supplier_types").data?.find((t) => t.key === k)?.name;
@@ -97,7 +97,7 @@ function supplierMeta(s: Supplier, typeName?: string) {
   return [
     typeName ? tr(typeName) : tr(s.kind),
     s.materials.join(", "),
-    s.country,
+    countryLabel(s.country, getLocale()),
     RISK_LABEL[s.risk].toLowerCase(),
   ]
     .filter(Boolean)
@@ -203,43 +203,86 @@ export function SuppliersPage() {
   );
 }
 
-function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { insert } = useTable("suppliers");
-  const navigate = useNavigate();
-  const countries = useSuggestions(["suppliers", "country"]);
+/** The supplier's own details, the same for adding and for editing. */
+function useSupplierFields(editing: boolean): FieldDef[] {
   const { supplierTypes } = useDossierData();
-  const fields: FieldDef[] = [
-    { name: "name", label: tr("Name"), type: "text", required: true, wide: true },
+  return [
+    { name: "name", label: tr("Company name"), type: "text", required: true, wide: true },
     {
       name: "supplier_type",
       label: tr("Supplier type"),
       type: "select",
       options: supplierTypeOptions(supplierTypes),
       required: true,
-      hint: tr("Decides which documents are asked."),
+      hint: tr("Decides which documents we ask for."),
       wide: true,
     },
-    { name: "risk", label: tr("Risk"), type: "select", options: RISK_OPTIONS, required: true },
+    {
+      name: "risk",
+      label: tr("Risk"),
+      type: "select",
+      options: RISK_OPTIONS,
+      required: true,
+      hint: tr("Your own estimate. A higher risk calls for more checks."),
+    },
+    { name: "country", label: tr("Country"), type: "country" },
     {
       name: "materials",
-      label: tr("Materials"),
+      label: tr("What they supply"),
       type: "text",
-      placeholder: `${tr("e.g.")} Basil, Paprika`,
+      placeholder: `${tr("e.g.")} ${tr("Basil, paprika")}`,
       hint: tr("Separate with commas."),
       wide: true,
     },
-    { name: "country", label: tr("Country"), type: "text", suggestions: countries },
-    { name: "contact_email", label: tr("Quality contact email"), type: "email" },
-    { name: "external_ref", label: tr("Supplier number (ERP)"), type: "text" },
+    {
+      name: "contact_email",
+      label: tr("Quality contact email"),
+      type: "email",
+      required: true,
+      placeholder: tr("name@company.com"),
+      hint: tr("We send questions, invitations to the portal and reminders here."),
+      wide: true,
+    },
+    {
+      name: "external_ref",
+      label: tr("Supplier number in your ERP"),
+      type: "text",
+      hint: tr("Optional. Links deliveries and exports to your own system."),
+    },
+    ...(editing
+      ? ([
+          {
+            name: "inactive",
+            label: tr("No longer a supplier"),
+            type: "switch",
+            hint: tr("Hidden from new deliveries and reminders. The history stays."),
+          },
+        ] as FieldDef[])
+      : []),
   ];
+}
+
+const splitMaterials = (v: unknown) =>
+  String(v ?? "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+
+function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { insert } = useTable("suppliers");
+  const navigate = useNavigate();
+  const { supplierTypes } = useDossierData();
+  const fields = useSupplierFields(false);
   return (
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
       title={tr("Add supplier")}
-      description={tr("New suppliers start as conditional until quality approves them.")}
+      description={tr(
+        "A new supplier starts as conditional. Quality approves it once the documents are in order.",
+      )}
       fields={fields}
-      initial={{ supplier_type: "raw_material", risk: "medium" }}
+      initial={{ supplier_type: "raw_material", risk: "medium", country: "Nederland" }}
       submitLabel={tr("Add supplier")}
       upload={{
         form: "suppliers.new",
@@ -255,25 +298,73 @@ function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
         },
       }}
       onSubmit={async (v) => {
-        const materials = String(v.materials ?? "")
-          .split(",")
-          .map((m) => m.trim())
-          .filter(Boolean);
         const type = supplierTypes.find((t) => t.key === v.supplier_type);
         const row = await insert.mutateAsync({
           ...(v as Partial<Supplier>),
           // The earlier "kind" stays filled for reports: the type's kind of goods or service.
           kind: type?.kind === "service" ? "Service" : "Raw material",
-          materials,
+          materials: splitMaterials(v.materials),
           status: "conditional",
           certificates: [],
           score: null,
           last_assessed_on: null,
           next_review_on: null,
         });
-        toast.success(`${row.name} added`);
+        toast.success(tr("{name} added", { name: row.name }));
         void navigate({ to: "/suppliers/$id", params: { id: row.id } });
         return row;
+      }}
+    />
+  );
+}
+
+function EditSupplierSheet({
+  supplier,
+  open,
+  onOpenChange,
+}: {
+  supplier: Supplier;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
+  const { update } = useTable("suppliers");
+  const { supplierTypes } = useDossierData();
+  const fields = useSupplierFields(true);
+  return (
+    <FormSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={tr("Edit supplier details")}
+      description={tr("Status and assessment change elsewhere on this page.")}
+      fields={fields}
+      initial={{
+        name: supplier.name,
+        supplier_type: supplier.supplier_type ?? null,
+        risk: supplier.risk,
+        country: supplier.country,
+        materials: supplier.materials.join(", "),
+        contact_email: supplier.contact_email,
+        external_ref: supplier.external_ref ?? null,
+        inactive: Boolean(supplier.inactive),
+      }}
+      submitLabel={tr("Save changes")}
+      onSubmit={async (v) => {
+        const type = supplierTypes.find((t) => t.key === v.supplier_type);
+        await update.mutateAsync({
+          id: supplier.id,
+          patch: {
+            name: String(v.name),
+            supplier_type: (v.supplier_type as string) ?? null,
+            kind: type ? (type.kind === "service" ? "Service" : "Raw material") : supplier.kind,
+            risk: v.risk as Supplier["risk"],
+            country: (v.country as string) ?? null,
+            materials: splitMaterials(v.materials),
+            contact_email: (v.contact_email as string) ?? null,
+            external_ref: (v.external_ref as string) ?? null,
+            inactive: Boolean(v.inactive),
+          },
+        });
+        toast.success(tr("Changes saved"));
       }}
     />
   );
@@ -289,7 +380,7 @@ export function SupplierDetailPage({ id }: { id: string }) {
   });
   const complaints = useRows("complaints", { order: { column: "received_on", ascending: false } });
   // A certificate from the generic upload opens the certificate document in the dossier (SupplierDossier).
-  const [sheet, setSheet] = React.useState<null | "assess" | "status">(null);
+  const [sheet, setSheet] = React.useState<null | "assess" | "status" | "edit">(null);
   const [creatingAction, setCreatingAction] = React.useState(false);
   const s = q.data;
 
@@ -318,6 +409,11 @@ export function SupplierDetailPage({ id }: { id: string }) {
               </Button>
             ) : null}
             {can("records.edit") ? (
+              <Button variant="secondary" onClick={() => setSheet("edit")}>
+                {tr("Edit details")}
+              </Button>
+            ) : null}
+            {can("records.edit") ? (
               <Button variant="secondary" onClick={() => setCreatingAction(true)}>
                 {tr("Create action")}
               </Button>
@@ -335,9 +431,9 @@ export function SupplierDetailPage({ id }: { id: string }) {
                     label: tr("Supplier type"),
                     value: s.supplier_type ? <SupplierTypeName k={s.supplier_type} /> : tr(s.kind),
                   },
-                  { label: tr("Supplier number (ERP)"), value: s.external_ref ?? "-" },
-                  { label: tr("Materials"), value: s.materials.join(", ") || "-" },
-                  { label: tr("Country"), value: s.country ?? "-" },
+                  { label: tr("Supplier number in your ERP"), value: s.external_ref ?? "-" },
+                  { label: tr("What they supply"), value: s.materials.join(", ") || "-" },
+                  { label: tr("Country"), value: countryLabel(s.country, getLocale()) || "-" },
                   { label: tr("Risk"), value: RISK_LABEL[s.risk] },
                   {
                     label: tr("Contact"),
@@ -459,6 +555,7 @@ export function SupplierDetailPage({ id }: { id: string }) {
           </>
         }
       />
+      <EditSupplierSheet supplier={s} open={sheet === "edit"} onOpenChange={close} />
       <AssessmentSheet supplier={s} open={sheet === "assess"} onOpenChange={close} />
       <StatusSheet supplier={s} open={sheet === "status"} onOpenChange={close} />
       <NewActionSheet

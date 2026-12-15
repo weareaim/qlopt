@@ -83,9 +83,10 @@ export function AssuranceSheet({
     frequency_rationale: string;
   };
   const [d, setD] = React.useState<Draft | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
+  const [errors, setErrors] = React.useState<{ date?: string; why?: string; form?: string }>({});
+  const [busy, setBusy] = React.useState(false);
   React.useEffect(() => {
-    setError(null);
+    setErrors({});
     setD(
       link
         ? {
@@ -103,9 +104,16 @@ export function AssuranceSheet({
   }, [link]);
   if (!link || !d) return null;
   const save = async () => {
-    if (d.audit_result && !d.audit_on) return setError(tr("Fill in the audit date with the result."));
+    const e: typeof errors = {};
+    if (d.audit_result && !d.audit_on) e.date = tr("Fill in the date of the audit");
     if (d.analysis_frequency && !d.frequency_rationale.trim())
-      return setError(tr("Give the rationale for the analysis frequency."));
+      e.why = tr("Explain why this frequency is enough");
+    setErrors(e);
+    if (e.date || e.why) {
+      document.getElementById(e.date ? "as-date" : "as-why")?.focus();
+      return;
+    }
+    setBusy(true);
     try {
       await update.mutateAsync({
         id: link.id,
@@ -120,10 +128,14 @@ export function AssuranceSheet({
           frequency_rationale: d.frequency_rationale.trim() || null,
         },
       });
-      toast.success(tr("Saved"));
+      toast.success(tr("Changes saved"));
       onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+    } catch (err) {
+      setErrors({
+        form: tr("Could not save. {reason}", { reason: err instanceof Error ? err.message : String(err) }),
+      });
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -132,7 +144,16 @@ export function AssuranceSheet({
       onOpenChange={(o) => !o && onClose()}
       title={tr("Assurance")}
       description={group ? `${group.code} ${group.name}` : undefined}
-      footer={<Button onClick={() => void save()}>{tr("Save")}</Button>}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {tr("Cancel")}
+          </Button>
+          <Button disabled={busy} onClick={() => void save()}>
+            {busy ? tr("Saving…") : tr("Save assurance")}
+          </Button>
+        </>
+      }
     >
       <div className="flex flex-col gap-4">
         <Field
@@ -155,7 +176,12 @@ export function AssuranceSheet({
         </Field>
         <h3 className="mt-1 text-[14px] font-semibold">{tr("Supplier audit")}</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label={tr("Date")} htmlFor="as-date">
+          <Field
+            label={tr("Audit date")}
+            htmlFor="as-date"
+            required={Boolean(d.audit_result)}
+            error={errors.date}
+          >
             <Input
               id="as-date"
               type="date"
@@ -169,7 +195,7 @@ export function AssuranceSheet({
               value={d.audit_result}
               onChange={(e) => setD({ ...d, audit_result: e.target.value })}
             >
-              <option value="">-</option>
+              <option value="">{tr("Not set")}</option>
               <option value="approved">{tr("Approved")}</option>
               <option value="rejected">{tr("Rejected")}</option>
             </NativeSelect>
@@ -182,7 +208,7 @@ export function AssuranceSheet({
             onCheckedChange={(c) => setD({ ...d, audit_includes_analyses: c })}
           />
         </label>
-        <Field label={tr("Auditor")} htmlFor="as-auditor">
+        <Field label={tr("Auditor")} htmlFor="as-auditor" hint={tr("Name or organisation.")}>
           <Input
             id="as-auditor"
             value={d.auditor}
@@ -207,7 +233,7 @@ export function AssuranceSheet({
             value={d.analysis_frequency}
             onChange={(e) => setD({ ...d, analysis_frequency: e.target.value })}
           >
-            <option value="">-</option>
+            <option value="">{tr("Not set")}</option>
             {Object.entries(FREQUENCIES).map(([k, v]) => (
               <option key={k} value={k}>
                 {tr(v)}
@@ -215,7 +241,13 @@ export function AssuranceSheet({
             ))}
           </NativeSelect>
         </Field>
-        <Field label={tr("Rationale")} htmlFor="as-why" error={error ?? undefined}>
+        <Field
+          label={tr("Rationale")}
+          htmlFor="as-why"
+          required={Boolean(d.analysis_frequency)}
+          hint={tr("Why this frequency is enough, for example based on the risk and earlier results.")}
+          error={errors.why}
+        >
           <Textarea
             id="as-why"
             rows={3}
@@ -223,6 +255,11 @@ export function AssuranceSheet({
             onChange={(e) => setD({ ...d, frequency_rationale: e.target.value })}
           />
         </Field>
+        {errors.form ? (
+          <p role="alert" className="text-[14px] text-bad">
+            {errors.form}
+          </p>
+        ) : null}
         {link.frequency_decided_by ? (
           <p className="text-[12.5px] text-muted">
             {tr("Frequency decided by {name}, {date}", {

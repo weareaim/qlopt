@@ -4,6 +4,7 @@ import { FormAnswersSheet, formOf } from "@/modules/forms/form-answers-sheet";
 import type { FormContext } from "@/modules/forms/form-fields";
 import { changedFields, type FormData } from "@/domain/forms/engine";
 import * as React from "react";
+import { parseDecimal } from "@/components/app/form";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, FileText, Plus, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -685,7 +686,8 @@ function UploadSheet({
 
   const choose = async (f: File | undefined) => {
     if (!f) return;
-    if (f.size > MAX_FILE_BYTES) return setError(tr("The file is larger than 25 MB."));
+    if (f.size > MAX_FILE_BYTES)
+      return setError(tr("This file is larger than 25 MB. Choose a smaller file or a compressed PDF."));
     setError(null);
     setBusy("upload");
     try {
@@ -699,7 +701,7 @@ function UploadSheet({
   };
 
   const save = async () => {
-    if (!file) return setError(tr("Choose the file first."));
+    if (!file) return setError(tr("Choose a file first."));
     setBusy("save");
     try {
       const prev = documents.filter(
@@ -767,17 +769,31 @@ function UploadSheet({
       <div className="flex flex-col gap-4">
         {t.description ? <p className="text-[14px] text-muted">{tr(t.description)}</p> : null}
         {file ? (
-          <p className="flex items-center gap-2 text-[14px]">
+          <div className="flex flex-wrap items-center gap-2 text-[14px]">
             <FileText className="size-4 text-primary" />
-            {file.name} <span className="text-muted">{formatBytes(file.size)}</span>
-          </p>
+            <span>{file.name}</span>
+            <span className="text-muted">{formatBytes(file.size)}</span>
+            <label className="ml-auto cursor-pointer text-[13.5px] font-medium text-primary hover:underline">
+              {tr("Choose another file")}
+              <input
+                type="file"
+                accept={ACCEPTED_FILES}
+                className="hidden"
+                onChange={(e) => {
+                  setRead(null);
+                  setFile(null);
+                  void choose(e.target.files?.[0]);
+                }}
+              />
+            </label>
+          </div>
         ) : (
           <label className="flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-panel)] border border-dashed border-line-strong px-6 py-8 text-center hover:border-primary/50">
             <Upload className="size-5 text-primary" />
             <span className="text-[15px] font-medium">
-              {busy === "upload" ? tr("Saving…") : tr("Choose the document")}
+              {busy === "upload" ? tr("Uploading…") : tr("Choose a file")}
             </span>
-            <span className="text-[13px] text-muted">{tr("PDF, Word or a photo; at most 25 MB")}</span>
+            <span className="text-[13px] text-muted">{tr("PDF, Word or a photo, up to 25 MB")}</span>
             <input
               type="file"
               accept={ACCEPTED_FILES}
@@ -797,6 +813,14 @@ function UploadSheet({
             {read.kind
               ? tr("Read as: {kind}. Check the values below.", { kind: read.kind })
               : tr("Check the values below.")}
+          </p>
+        ) : null}
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-[var(--radius-control)] bg-bad-tint/40 px-3 py-2 text-[13.5px] text-bad"
+          >
+            {error}
           </p>
         ) : null}
         <Field
@@ -833,7 +857,11 @@ function UploadSheet({
             </Field>
           </div>
         ) : null}
-        <Field label={tr("Note")} htmlFor="doc-note" error={error ?? undefined}>
+        <Field
+          label={tr("Note")}
+          htmlFor="doc-note"
+          hint={tr("Optional. For example what changed since the last version.")}
+        >
           <Textarea
             id="doc-note"
             rows={2}
@@ -914,21 +942,30 @@ function ReviewSheet({
   const suppliersT = useTable("suppliers");
   const [v, setV] = React.useState({ valid_until: "", scheme: "", review_note: "" });
   const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  // An error belongs to a field (expiry date, note) or to the whole review.
+  const [error, setErrorState] = React.useState<{ field: "until" | "note" | null; text: string } | null>(
+    null,
+  );
+  const setError = (text: string | null, field: "until" | "note" | null = null) =>
+    setErrorState(text ? { field, text } : null);
   React.useEffect(() => {
     if (open && doc) {
       setV({ valid_until: doc.valid_until ?? "", scheme: doc.scheme ?? "", review_note: "" });
-      setError(null);
+      setErrorState(null);
     }
   }, [open, doc]);
   if (!doc || !type) return null;
   const reviewable = doc.status === "submitted" && can("suppliers.approve");
 
   const decide = async (status: "approved" | "rejected") => {
-    if (status === "rejected" && !v.review_note.trim())
-      return setError(tr("Give the reason for the rejection."));
-    if (status === "approved" && type.is_certificate && !v.valid_until)
-      return setError(tr("Fill in the expiry date of the certificate."));
+    if (status === "rejected" && !v.review_note.trim()) {
+      document.getElementById("rv-note")?.focus();
+      return setError(tr("Give the reason for rejecting, so the supplier knows what to fix."), "note");
+    }
+    if (status === "approved" && type.is_certificate && !v.valid_until) {
+      document.getElementById("rv-until")?.focus();
+      return setError(tr("Fill in the expiry date of the certificate."), "until");
+    }
     setBusy(true);
     try {
       let validUntil = v.valid_until || null;
@@ -1003,6 +1040,8 @@ function ReviewSheet({
               <Field
                 label={type.is_certificate ? tr("Expiry date") : tr("Valid until")}
                 htmlFor="rv-until"
+                required={type.is_certificate}
+                error={error?.field === "until" ? error.text : undefined}
                 hint={
                   type.validity_months && !type.is_certificate
                     ? tr("Empty: valid for {n} months after approval.", { n: type.validity_months })
@@ -1026,11 +1065,16 @@ function ReviewSheet({
                 </Field>
               ) : null}
             </div>
+            {error && !error.field ? (
+              <p role="alert" className="text-[13.5px] text-bad">
+                {error.text}
+              </p>
+            ) : null}
             <Field
               label={tr("Review note")}
               htmlFor="rv-note"
-              hint={tr("Required when rejecting; the supplier sees it later.")}
-              error={error ?? undefined}
+              hint={tr("Required when you reject. The supplier sees this note in the portal.")}
+              error={error?.field === "note" ? error.text : undefined}
             >
               <Textarea
                 id="rv-note"
@@ -1149,26 +1193,43 @@ function ArticleSheet({
     discontinued: a?.discontinued ?? false,
   });
   const [d, setD] = React.useState<Draft>(from(null));
-  const [error, setError] = React.useState<string | null>(null);
+  const [errors, setErrors] = React.useState<Partial<Record<keyof Draft | "form", string>>>({});
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => {
     if (open) {
       setD(from(article));
-      setError(null);
+      setErrors({});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, article]);
-  const numOrNull = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
+  const numOrNull = (s: string) => (s.trim() === "" ? null : parseDecimal(s));
+  /** Field by field, so each message sits under the field it is about. */
+  const check = (): Partial<Record<keyof Draft, string>> => {
+    const e: Partial<Record<keyof Draft, string>> = {};
+    const nr = d.article_number.trim();
+    if (!nr) e.article_number = tr("Fill in the article number");
+    else if (all.some((a) => a.id !== article?.id && a.article_number.toLowerCase() === nr.toLowerCase()))
+      e.article_number = tr("This supplier already has an article with this number");
+    if (!d.name.trim()) e.name = tr("Fill in the name of the article");
+    const days = numOrNull(d.shelf_life_days);
+    if (days !== null && (!Number.isInteger(days) || days < 0))
+      e.shelf_life_days = tr("Enter a whole number of days");
+    const ph = numOrNull(d.ph);
+    if (ph !== null && (Number.isNaN(ph) || ph < 0 || ph > 14)) e.ph = tr("Enter a pH between 0 and 14");
+    const aw = numOrNull(d.aw);
+    if (aw !== null && (Number.isNaN(aw) || aw < 0 || aw > 1)) e.aw = tr("Enter a value between 0 and 1");
+    const ean = d.ean.replace(/\s/g, "");
+    if (ean && !/^(\d{8}|\d{12,14})$/.test(ean)) e.ean = tr("An EAN has 8, 12, 13 or 14 digits");
+    return e;
+  };
   const save = async () => {
-    if (!d.article_number.trim() || !d.name.trim())
-      return setError(tr("Fill in the article number and the name."));
-    if (
-      all.some(
-        (a) =>
-          a.id !== article?.id && a.article_number.toLowerCase() === d.article_number.trim().toLowerCase(),
-      )
-    )
-      return setError(tr("This article number is already in use."));
+    const e = check();
+    setErrors(e);
+    const first = Object.keys(e)[0];
+    if (first) {
+      document.getElementById(`art-${first}`)?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const patch: Partial<SupplierArticle> = {
@@ -1178,7 +1239,7 @@ function ArticleSheet({
         product_type: (d.product_type || null) as SupplierArticle["product_type"],
         category: (d.category || null) as SupplierArticle["category"],
         packaging_level: (d.packaging_level || null) as SupplierArticle["packaging_level"],
-        ean: d.ean.trim() || null,
+        ean: d.ean.replace(/\s/g, "") || null,
         shelf_life_days: numOrNull(d.shelf_life_days),
         ph: numOrNull(d.ph),
         aw: numOrNull(d.aw),
@@ -1186,22 +1247,24 @@ function ArticleSheet({
       };
       if (article) await update.mutateAsync({ id: article.id, patch });
       else await insert.mutateAsync({ ...patch, supplier_id: supplier.id });
-      toast.success(article ? tr("Saved") : tr("Article added"));
+      toast.success(article ? tr("Changes saved") : tr("Article added"));
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setErrors({
+        form: tr("Could not save. {reason}", { reason: err instanceof Error ? err.message : String(err) }),
+      });
     } finally {
       setBusy(false);
     }
   };
-  const sel = (k: keyof Draft, label: string, options: [string, string][]) => (
-    <Field label={label} htmlFor={`art-${k}`}>
-      <NativeSelect
-        id={`art-${k}`}
-        value={String(d[k])}
-        onChange={(e) => setD({ ...d, [k]: e.target.value })}
-      >
-        <option value="">-</option>
+  const edit = (k: keyof Draft, value: string | boolean) => {
+    setD({ ...d, [k]: value });
+    if (errors[k]) setErrors({ ...errors, [k]: undefined });
+  };
+  const sel = (k: keyof Draft, label: string, options: [string, string][], hint?: string) => (
+    <Field label={label} htmlFor={`art-${k}`} hint={hint}>
+      <NativeSelect id={`art-${k}`} value={String(d[k])} onChange={(e) => edit(k, e.target.value)}>
+        <option value="">{tr("Not set")}</option>
         {options.map(([value, text]) => (
           <option key={value} value={value}>
             {text}
@@ -1210,16 +1273,24 @@ function ArticleSheet({
       </NativeSelect>
     </Field>
   );
-  const txt = (k: keyof Draft, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <Field label={label} htmlFor={`art-${k}`}>
-      <Input
-        id={`art-${k}`}
-        value={String(d[k])}
-        onChange={(e) => setD({ ...d, [k]: e.target.value })}
-        {...extra}
-      />
-    </Field>
-  );
+  const txt = (
+    k: keyof Draft,
+    label: string,
+    extra: React.InputHTMLAttributes<HTMLInputElement> & { hint?: string; required?: boolean } = {},
+  ) => {
+    const { hint, required, ...input } = extra;
+    return (
+      <Field label={label} htmlFor={`art-${k}`} hint={hint} required={required} error={errors[k]}>
+        <Input
+          id={`art-${k}`}
+          value={String(d[k])}
+          aria-invalid={errors[k] ? true : undefined}
+          onChange={(e) => edit(k, e.target.value)}
+          {...input}
+        />
+      </Field>
+    );
+  };
   return (
     <Sheet
       open={open}
@@ -1232,15 +1303,21 @@ function ArticleSheet({
             {tr("Cancel")}
           </Button>
           <Button disabled={busy} onClick={() => void save()}>
-            {busy ? tr("Saving…") : tr("Save")}
+            {busy ? tr("Saving…") : article ? tr("Save changes") : tr("Add article")}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[140px_1fr]">
-          {txt("article_number", tr("Article number"))}
-          {txt("name", tr("Name"))}
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[160px_1fr]">
+          {txt("article_number", tr("Article number"), { required: true, autoComplete: "off" })}
+          {txt("name", tr("Name"), { required: true })}
         </div>
         {sel(
           "product_group_id",
@@ -1259,13 +1336,16 @@ function ArticleSheet({
             Object.entries(CATEGORIES).map(([k, f]) => [k, f()]),
           )}
         </div>
-        <div className="grid grid-cols-3 gap-4">
-          {txt("shelf_life_days", tr("Shelf life (days)"), { inputMode: "numeric" })}
-          {txt("ph", "pH", { inputMode: "decimal" })}
-          {txt("aw", "aw", { inputMode: "decimal" })}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {txt("shelf_life_days", tr("Shelf life"), { inputMode: "numeric", hint: tr("In days") })}
+          {txt("ph", "pH", { inputMode: "decimal", hint: tr("For example 4,2") })}
+          {txt("aw", tr("Water activity (aw)"), { inputMode: "decimal", hint: tr("Between 0 and 1") })}
         </div>
+        <p className="-mt-2 text-[13px] text-muted">
+          {tr("Shelf life, pH and water activity decide the Listeria assessment below.")}
+        </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {txt("ean", "EAN")}
+          {txt("ean", "EAN", { inputMode: "numeric", autoComplete: "off" })}
           {sel(
             "packaging_level",
             tr("Packaging level"),
@@ -1273,10 +1353,20 @@ function ArticleSheet({
           )}
         </div>
         <label className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line px-4 py-3">
-          <span className="text-[14px]">{tr("No longer delivered")}</span>
-          <Switch checked={d.discontinued} onCheckedChange={(c) => setD({ ...d, discontinued: c })} />
+          <span className="text-[14px]">
+            <span className="font-medium">{tr("No longer delivered")}</span>
+            <span className="block text-[13px] text-muted">
+              {tr("We stop asking documents for this article. Its history stays.")}
+            </span>
+          </span>
+          <Switch checked={d.discontinued} onCheckedChange={(c) => edit("discontinued", c)} />
         </label>
-        {error ? <p className="text-[14px] text-bad">{error}</p> : null}
+        {errors.form ? (
+          <p role="alert" className="text-[14px] text-bad">
+            {errors.form}
+          </p>
+        ) : null}
+        <button type="submit" className="hidden" />
         {article && article.category !== "packaging" && article.category !== "cleaning" ? (
           <section className="mt-2 border-t border-line pt-4">
             <h3 className="mb-1 text-[15px] font-semibold">{tr("Listeria assurance")}</h3>
@@ -1292,7 +1382,7 @@ function ArticleSheet({
             />
           </section>
         ) : null}
-      </div>
+      </form>
     </Sheet>
   );
 }

@@ -2,6 +2,8 @@
 // as data instead of functions, so an organisation can keep its own copy (wizard, superadmin) and the
 // database can store it. Filling in, checking on submit, showing to QA and printing use the same definition.
 // Based on Jan Posthumus' formulier.ts; field keys never change: answers of suppliers refer to them.
+import { isEmail } from "../email";
+import { countryCode, normalizeCountry } from "../countries";
 
 /** Answers: field key → value. Matrix cells as "<matrix>.<row>.<column>". Keys starting with "_" are context. */
 export type FormData = Record<string, string | string[]>;
@@ -30,7 +32,12 @@ type Base = {
 };
 
 export type Field =
-  | (Base & { type: "text" | "textarea" | "email" | "tel" | "date" | "number"; unit?: string })
+  | (Base & {
+      type: "text" | "textarea" | "email" | "tel" | "date" | "number" | "country";
+      unit?: string;
+      /** Shown greyed out in an empty field, for the format only (name@company.com). */
+      placeholder?: string;
+    })
   | (Base & { type: "radio" | "checks"; options: string[]; optionsFrom?: "product_groups" })
   | (Base & { type: "check" })
   | (Base & { type: "file"; info?: string })
@@ -267,9 +274,23 @@ export function missingFields(
         continue;
       }
       if (f.required && isEmpty(d, f.key)) out.push({ step: i, label: fl });
+      else if (!isEmpty(d, f.key) && invalidValue(f, val(d, f.key)))
+        out.push({ step: i, label: `${fl} (${t(invalidValue(f, val(d, f.key))!)})` });
     }
   });
   return out.filter((m, i) => out.findIndex((x) => x.label === m.label) === i);
+}
+
+/**
+ * Why a filled-in answer cannot be accepted, in the form's language (Dutch, translated by t), or null.
+ * Checked on screen while filling in and again on the server when submitting.
+ */
+export function invalidValue(f: Field, v: string): string | null {
+  if (!v.trim()) return null;
+  if (f.type === "email" && !isEmail(v)) return "geen geldig e-mailadres";
+  if (f.type === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return "geen geldige datum";
+  if (f.type === "number" && !/^-?\d+([.,]\d+)?$/.test(v.trim())) return "geen getal";
+  return null;
 }
 
 /** "Product group: hazard", as shown to the supplier and in the missing list. */
@@ -364,7 +385,7 @@ export function cleanAnswers(form: Pick<FormDefinition, "steps">, d: FormData): 
 export interface PrefillTarget {
   key: string;
   label: string;
-  type: "text" | "textarea" | "email" | "tel" | "date" | "number" | "radio" | "checks";
+  type: "text" | "textarea" | "email" | "tel" | "date" | "number" | "country" | "radio" | "checks";
   options?: string[];
 }
 
@@ -379,7 +400,7 @@ export function prefillTargets(form: Pick<FormDefinition, "steps">): PrefillTarg
     if (f.type === "radio") out.push({ key, label, type: "radio", options: f.options });
     else if (f.type === "checks" && !f.optionsFrom)
       out.push({ key, label, type: "checks", options: f.options });
-    else if (["text", "textarea", "email", "tel", "date", "number"].includes(f.type))
+    else if (["text", "textarea", "email", "tel", "date", "number", "country"].includes(f.type))
       out.push({ key, label, type: f.type as PrefillTarget["type"] });
   };
   for (const step of form.steps)
@@ -418,6 +439,8 @@ export function fitProposal(target: PrefillTarget, value: unknown): string | str
   if (target.type === "radio") return target.options!.includes(v) ? v : null;
   if (target.type === "date") return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
   if (target.type === "number") return /^-?\d+([.,]\d+)?$/.test(v) ? v : null;
+  if (target.type === "email") return isEmail(v) ? v.toLowerCase() : null;
+  if (target.type === "country") return countryCode(v) ? normalizeCountry(v) : null;
   return v;
 }
 
@@ -425,7 +448,10 @@ export function fitProposal(target: PrefillTarget, value: unknown): string | str
  * The form as an organisation asks it: without the questions it switched off (form_settings.hidden).
  * A hidden question is not shown, not required and not kept; steps left without questions disappear.
  */
-export function withHidden<F extends Pick<FormDefinition, "steps">>(form: F, hidden: string[] | undefined): F {
+export function withHidden<F extends Pick<FormDefinition, "steps">>(
+  form: F,
+  hidden: string[] | undefined,
+): F {
   if (!hidden?.length) return form;
   const steps = form.steps
     .map((s) => ({
@@ -447,4 +473,11 @@ export function withHidden<F extends Pick<FormDefinition, "steps">>(form: F, hid
 export const optionKey = (field: string, option: string) => `${field}::${option}`;
 
 /** Questions an organisation may switch off: everything except the signature and declarations of truth. */
-export const ALWAYS_ASKED = ["verklaring", "onderteken_akkoord", "onderteken_naam", "onderteken_functie", "naam", "datum"];
+export const ALWAYS_ASKED = [
+  "verklaring",
+  "onderteken_akkoord",
+  "onderteken_naam",
+  "onderteken_functie",
+  "naam",
+  "datum",
+];
