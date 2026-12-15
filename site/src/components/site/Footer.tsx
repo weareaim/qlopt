@@ -10,7 +10,7 @@ export function Footer() {
             <Link className="brand" to="/" aria-label="Qlopt, naar de homepage">
               <Logo variant="dark" />
             </Link>
-            <p className="footer-line">Kwaliteit die klopt</p>
+            <p className="footer-line">Kwaliteit die qlopt</p>
           </div>
           <div>
             <h2>Qlopt</h2>

@@ -39,7 +39,7 @@ const ADVICE: Record<string, string> = {
 
 const LEVELS: [number, string, string][] = [
   [90, "Auditklaar", "Sterk. Je kwaliteitssysteem staat. Qlopt kan je vooral tijd besparen, zodat je kwaliteitsmensen meer aan verbeteren toekomen."],
-  [70, "Goed op orde", "Je basis staat, maar een deel hangt nog op handwerk en oplettendheid. Daar zit je winst."],
+  [70, "Het meeste qlopt", "Je basis staat, maar een deel hangt nog op handwerk en oplettendheid. Daar zit je winst."],
   [40, "Op weg", "Er is een systeem, maar het leunt op een paar mensen. Een onaangekondigde audit of een zieke collega kan het laten wankelen."],
   [0, "Kwetsbaar", "Je kwaliteit hangt nu vooral af van inzet en geluk. Met een paar gerichte stappen ben je snel een stuk verder."],
 ];

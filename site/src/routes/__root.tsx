@@ -20,7 +20,7 @@ function NotFoundComponent() {
     <section className="page-hero">
       <div className="wrap">
         <h1>Deze pagina bestaat niet.</h1>
-        <p className="lede">De pagina is verplaatst of het adres klopt niet.</p>
+        <p className="lede">Deze pagina qlopt niet. Hij is verplaatst of het adres is verkeerd.</p>
         <div className="btns">
           <Link className="btn" to="/">
             Ga naar de homepage

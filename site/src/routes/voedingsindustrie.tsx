@@ -33,11 +33,11 @@ function VoedingsindustriePage() {
             <table>
               <thead><tr><th scope="col">Controle</th><th scope="col">Uitkomst</th></tr></thead>
               <tbody>
-                <tr><td>Productnaam en netto-inhoud</td><td><span className="flag flag--green">Klopt</span></td></tr>
-                <tr><td>Ingrediënten in volgorde van gewicht</td><td><span className="flag flag--green">Klopt</span></td></tr>
+                <tr><td>Productnaam en netto-inhoud</td><td><span className="flag flag--green">Qlopt</span></td></tr>
+                <tr><td>Ingrediënten in volgorde van gewicht</td><td><span className="flag flag--green">Qlopt</span></td></tr>
                 <tr><td>Allergenen benadrukt in de ingrediëntenlijst</td><td><span className="flag flag--red">Selderij niet vet</span></td></tr>
-                <tr><td>Houdbaarheid en lotcode leesbaar</td><td><span className="flag flag--green">Klopt</span></td></tr>
-                <tr><td>Voedingswaardetabel volgens specificatie</td><td><span className="flag flag--green">Klopt</span></td></tr>
+                <tr><td>Houdbaarheid en lotcode leesbaar</td><td><span className="flag flag--green">Qlopt</span></td></tr>
+                <tr><td>Voedingswaardetabel volgens specificatie</td><td><span className="flag flag--green">Qlopt</span></td></tr>
               </tbody>
             </table>
             <div className="sheet-foot"><span>1 afwijking, ter beoordeling bij kwaliteit</span><span>Voorbeeld</span></div>

@@ -47,7 +47,7 @@ function TeamPage() {
               </div>
               <h3>Jan</h3>
               <p className="role">Normen, wetgeving en audits</p>
-              <p>Jan is de man van het detail. Hij kent de normen en de wetgeving tot op de clausule, en weet wat een auditor wil zien. Hij zorgt dat wat Qlopt doet inhoudelijk klopt.</p>
+              <p>Jan is de man van het detail. Hij kent de normen en de wetgeving tot op de clausule, en weet wat een auditor wil zien. Hij zorgt dat Qlopt inhoudelijk ook echt qlopt.</p>
               <ul>
                 <li>Kwaliteitsadviseur in de voedingsindustrie</li>
                 <li>Normen, wetgeving en interne audits</li>

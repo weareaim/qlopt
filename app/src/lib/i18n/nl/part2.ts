@@ -145,7 +145,7 @@ export const NL2: Record<string, string> = {
   "Measured by": "Gemeten door",
   "Measured {v0} {v1} on {measured_at} at {measured_at2} (limit {limitText}). Corrective action: {corrective_action}.":
     "Gemeten {v0} {v1} op {measured_at} om {measured_at2} (grens {limitText}). Corrigerende maatregel: {corrective_action}.",
-  "Measurement recorded": "Meting vastgelegd",
+  "Measurement recorded": "Meting vastgelegd. Qlopt!",
   "Measurements compared with the limit {limit}": "Metingen vergeleken met de grens {limit}",
   "Measurements with this instrument may not be reliable. Calibrate it or take it out of use.":
     "Metingen met dit instrument zijn mogelijk niet betrouwbaar. Kalibreer het of neem het uit gebruik.",
@@ -304,7 +304,7 @@ export const NL2: Record<string, string> = {
   "Page not found": "Pagina niet gevonden",
   Parameter: "Parameter",
   Parameters: "Parameters",
-  "Pass or fail": "Goed of fout",
+  "Pass or fail": "Qlopt of niet",
   Passed: "Goedgekeurd",
   Password: "Wachtwoord",
   People: "Personen",

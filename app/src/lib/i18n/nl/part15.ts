@@ -12,7 +12,7 @@ export const NL15: Record<string, string> = {
   "Audit date": "Auditdatum",
   "Basil, paprika": "Basilicum, paprika",
   "Between 0 and 1": "Tussen 0 en 1",
-  "Changes saved": "Wijzigingen opgeslagen",
+  "Changes saved": "Wijzigingen opgeslagen. Qlopt!",
   "Choose a country": "Kies een land",
   "Choose a file first.": "Kies eerst een bestand.",
   "Choose another file": "Ander bestand kiezen",

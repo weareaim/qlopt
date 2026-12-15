@@ -1,6 +1,6 @@
 // Dutch translations: Qlopt huisstijl, navigation aids, forms and undo.
 export const NL6: Record<string, string> = {
-  "Quality that checks out": "Kwaliteit die klopt",
+  "Quality that checks out": "Kwaliteit die qlopt",
   "Skip to content": "Naar de inhoud",
   Main: "Hoofdmenu",
   Filter: "Filter",
