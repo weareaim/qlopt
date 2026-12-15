@@ -1,5 +1,5 @@
 // Uploaded files, kept in public.files. Access is checked by row level security as the signed-in user.
-//   POST /api/files            multipart: folder, file   -> { path }
+//   POST /api/files            multipart: folder, file (portal: also contact)   -> { path }
 //   GET  /api/files?path=...   the file (inline; ?download=1 as attachment)
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -16,6 +16,11 @@ export const Route = createFileRoute("/api/files")({
       POST: async ({ request }) => {
         const user = await userOf(request);
         if (!user) return json({ error: "Your session has expired. Sign in again." }, 401);
+        {
+          const { braked, UPLOADS_PER_HOUR, HOUR } = await import("@/server/brake");
+          if (braked("upload", user.id, UPLOADS_PER_HOUR, HOUR))
+            return json({ error: "Too many files uploaded in the last hour. Try again later." }, 429);
+        }
         const form = await request.formData().catch(() => null);
         const file = form?.get("file");
         const folder = String(form?.get("folder") ?? "");
@@ -27,9 +32,19 @@ export const Route = createFileRoute("/api/files")({
         const { asUser } = await import("@/server/db");
         try {
           const path = await asUser(user.id, async (tx) => {
-            const [me] =
+            let [me] =
               await tx`select organization_id from public.people where user_id = ${user.id} and active`;
-            if (!me) throw new Error("No access");
+            if (!me) {
+              // A contact of a supplier uploads only into its own supplier's folder (also checked by RLS).
+              // The chosen customer comes with the upload (form field "contact"); the policies check it again.
+              const contactId = String(form?.get("contact") ?? "");
+              if (!/^[0-9a-f-]{36}$/i.test(contactId)) throw new Error("No access");
+              const [c] = await tx`select organization_id, supplier_id from public.supplier_contacts
+                where id = ${contactId} and user_id = ${user.id} and active`;
+              if (!c || folder !== `supplier-documents/${c.supplier_id}`) throw new Error("No access");
+              await tx`select set_config('app.portal_contact', ${contactId}, true)`;
+              me = c;
+            }
             const p = `${me.organization_id}/${folder}/${randomId()}/${safeFileName(file.name)}`;
             const data = Buffer.from(await file.arrayBuffer());
             await tx`insert into public.files (path, organization_id, name, mime_type, size, data)
@@ -53,10 +68,13 @@ export const Route = createFileRoute("/api/files")({
         const url = new URL(request.url);
         const path = url.searchParams.get("path") ?? "";
         const { asUser } = await import("@/server/db");
-        const [row] = await asUser(
-          user.id,
-          (tx) => tx`select name, mime_type, data from public.files where path = ${path}`,
-        );
+        // In the supplier portal the chosen customer comes along (?contact=); the policies check it.
+        const contact = url.searchParams.get("contact") ?? "";
+        const [row] = await asUser(user.id, async (tx) => {
+          if (/^[0-9a-f-]{36}$/i.test(contact))
+            await tx`select set_config('app.portal_contact', ${contact}, true)`;
+          return tx`select name, mime_type, data from public.files where path = ${path}`;
+        });
         if (!row) return json({ error: "File not found." }, 404);
         // Only PDFs and plain images open inline; anything else (HTML, SVG, ...) downloads, so an
         // uploaded file can never run as a page of this app.

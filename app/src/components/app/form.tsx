@@ -4,6 +4,9 @@ import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import { CountrySelect } from "@/components/ui/country-select";
+import { emailSuggestion, isEmail, normalizeEmail } from "@/domain/email";
+import { normalizeCountry } from "@/domain/countries";
 import { toast } from "sonner";
 import { getLocale, tr } from "@/lib/i18n";
 import {
@@ -13,11 +16,16 @@ import {
   type Extraction,
 } from "@/components/app/ai-upload";
 
-export type FieldDef =
+export type FieldDef = FieldDefBase & {
+  /** Only shown (and only checked) when this holds, e.g. a name field only for a new machine. */
+  showIf?: (values: FormValues) => boolean;
+};
+
+type FieldDefBase =
   | {
       name: string;
       label: string;
-      type: "text" | "date" | "email";
+      type: "text" | "date" | "email" | "tel" | "url";
       required?: boolean;
       hint?: string;
       placeholder?: string;
@@ -52,6 +60,7 @@ export type FieldDef =
       hint?: string;
       wide?: boolean;
     }
+  | { name: string; label: string; type: "country"; required?: boolean; hint?: string; wide?: boolean }
   | { name: string; label: string; type: "switch"; hint?: string; wide?: boolean };
 
 export type FormValues = Record<string, unknown>;
@@ -70,98 +79,137 @@ export function FormFields({
 }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      {fields.map((f) => {
-        const id = `f-${f.name}`;
-        const v = values[f.name];
-        const wide = f.wide || f.type === "textarea" || f.type === "switch";
-        const invalid = errors?.[f.name] ? true : undefined;
-        const common = { id, name: f.name, "aria-invalid": invalid };
-        let control: React.ReactNode;
-        switch (f.type) {
-          case "textarea":
-            control = (
-              <Textarea
-                {...common}
-                value={String(v ?? "")}
-                placeholder={f.placeholder}
-                onChange={(e) => onChange(f.name, e.target.value)}
-              />
-            );
-            break;
-          case "select":
-            control = (
-              <NativeSelect
-                {...common}
-                value={String(v ?? "")}
-                onChange={(e) => onChange(f.name, e.target.value || null)}
-              >
-                <option value="">{tr("Choose…")}</option>
-                {f.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </NativeSelect>
-            );
-            break;
-          case "switch":
-            return (
-              <div key={f.name} className="flex items-center justify-between gap-4 sm:col-span-2">
-                <label htmlFor={id} className="text-[14px]">
-                  <span className="font-medium">{f.label}</span>
-                  {f.hint ? <span className="block text-[13px] text-muted">{f.hint}</span> : null}
-                </label>
-                <Switch id={id} checked={Boolean(v)} onCheckedChange={(c) => onChange(f.name, c)} />
-              </div>
-            );
-          case "number":
-            control = (
-              <DecimalInput
-                {...common}
-                value={typeof v === "number" ? v : null}
-                onValue={(n) => onChange(f.name, n)}
-              />
-            );
-            break;
-          default: {
-            const list = "suggestions" in f && f.suggestions?.length ? `${id}-list` : undefined;
-            control = (
-              <>
-                <Input
+      {fields
+        .filter((f) => !f.showIf || f.showIf(values))
+        .map((f) => {
+          const id = `f-${f.name}`;
+          const v = values[f.name];
+          const wide = f.wide || f.type === "textarea" || f.type === "switch";
+          const invalid = errors?.[f.name] ? true : undefined;
+          const common = { id, name: f.name, "aria-invalid": invalid };
+          let control: React.ReactNode;
+          switch (f.type) {
+            case "textarea":
+              control = (
+                <Textarea
                   {...common}
-                  type={f.type}
-                  list={list}
-                  autoComplete={list ? "off" : undefined}
                   value={String(v ?? "")}
-                  placeholder={"placeholder" in f ? f.placeholder : undefined}
-                  onChange={(e) => onChange(f.name, e.target.value || null)}
+                  placeholder={f.placeholder}
+                  onChange={(e) => onChange(f.name, e.target.value)}
                 />
-                {list ? (
-                  <datalist id={list}>
-                    {(f as { suggestions: string[] }).suggestions.map((s) => (
-                      <option key={s} value={s} />
-                    ))}
-                  </datalist>
-                ) : null}
-              </>
-            );
+              );
+              break;
+            case "select":
+              control = (
+                <NativeSelect
+                  {...common}
+                  value={String(v ?? "")}
+                  onChange={(e) => onChange(f.name, e.target.value || null)}
+                >
+                  <option value="">{tr("Choose…")}</option>
+                  {f.options.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </NativeSelect>
+              );
+              break;
+            case "switch":
+              return (
+                <div key={f.name} className="flex items-center justify-between gap-4 sm:col-span-2">
+                  <label htmlFor={id} className="text-[14px]">
+                    <span className="font-medium">{f.label}</span>
+                    {f.hint ? <span className="block text-[13px] text-muted">{f.hint}</span> : null}
+                  </label>
+                  <Switch id={id} checked={Boolean(v)} onCheckedChange={(c) => onChange(f.name, c)} />
+                </div>
+              );
+            case "country":
+              control = (
+                <CountrySelect {...common} value={v as string | null} onValue={(c) => onChange(f.name, c)} />
+              );
+              break;
+            case "number":
+              control = (
+                <DecimalInput
+                  {...common}
+                  value={typeof v === "number" ? v : null}
+                  onValue={(n) => onChange(f.name, n)}
+                />
+              );
+              break;
+            default: {
+              const list = "suggestions" in f && f.suggestions?.length ? `${id}-list` : undefined;
+              control = (
+                <>
+                  <Input
+                    {...common}
+                    type={f.type}
+                    list={list}
+                    autoComplete={
+                      list ? "off" : f.type === "email" ? "email" : f.type === "tel" ? "tel" : undefined
+                    }
+                    inputMode={f.type === "email" ? "email" : f.type === "tel" ? "tel" : undefined}
+                    spellCheck={f.type === "email" || f.type === "url" ? false : undefined}
+                    autoCapitalize={f.type === "email" || f.type === "url" ? "none" : undefined}
+                    value={String(v ?? "")}
+                    placeholder={"placeholder" in f ? f.placeholder : undefined}
+                    onChange={(e) => onChange(f.name, e.target.value || null)}
+                    onBlur={
+                      f.type === "email" && typeof v === "string" && v !== normalizeEmail(v)
+                        ? () => onChange(f.name, normalizeEmail(v) || null)
+                        : undefined
+                    }
+                  />
+                  {f.type === "email" ? (
+                    <EmailSuggestion value={String(v ?? "")} onAccept={(s) => onChange(f.name, s)} />
+                  ) : null}
+                  {list ? (
+                    <datalist id={list}>
+                      {(f as { suggestions: string[] }).suggestions.map((s) => (
+                        <option key={s} value={s} />
+                      ))}
+                    </datalist>
+                  ) : null}
+                </>
+              );
+            }
           }
-        }
-        return (
-          <Field
-            key={f.name}
-            label={f.label}
-            hint={f.hint}
-            required={"required" in f ? f.required : false}
-            error={errors?.[f.name]}
-            htmlFor={id}
-            className={wide ? "sm:col-span-2" : undefined}
-          >
-            {control}
-          </Field>
-        );
-      })}
+          return (
+            <Field
+              key={f.name}
+              label={f.label}
+              hint={f.hint}
+              required={"required" in f ? f.required : false}
+              error={errors?.[f.name]}
+              htmlFor={id}
+              className={wide ? "sm:col-span-2" : undefined}
+            >
+              {control}
+            </Field>
+          );
+        })}
     </div>
+  );
+}
+
+/** "Did you mean …@gmail.com?" under an email field with a likely typo in the domain. One click fixes it. */
+export function EmailSuggestion({ value, onAccept }: { value: string; onAccept: (s: string) => void }) {
+  const suggestion = emailSuggestion(value);
+  if (!suggestion) return null;
+  return (
+    <p className="text-[13px] text-muted">
+      {tr("Did you mean")}{" "}
+      <button
+        type="button"
+        className="font-medium text-primary underline-offset-4 hover:underline"
+        onClick={() => onAccept(suggestion)}
+      >
+        {suggestion}
+      </button>
+      ?
+    </p>
   );
 }
 
@@ -224,13 +272,33 @@ export function focusFirstError(errors: Record<string, string>) {
 export function validate(fields: FieldDef[], values: FormValues) {
   const errors: Record<string, string> = {};
   for (const f of fields) {
-    if ("required" in f && f.required) {
-      const v = values[f.name];
-      if (v === null || v === undefined || (typeof v === "string" && !v.trim()))
-        errors[f.name] = tr("{field} is required", { field: f.label });
+    if (f.showIf && !f.showIf(values)) continue;
+    const v = values[f.name];
+    const empty = v === null || v === undefined || (typeof v === "string" && !v.trim());
+    if ("required" in f && f.required && empty) {
+      errors[f.name] = tr("{field} is required", { field: f.label });
+      continue;
     }
+    if (empty) continue;
+    if (f.type === "email" && !isEmail(String(v)))
+      errors[f.name] = tr("Enter an email address like name@company.com");
+    if (f.type === "url" && !/^(https?:\/\/)?[^\s.]+\.[^\s]{2,}$/i.test(String(v).trim()))
+      errors[f.name] = tr("Enter a web address like www.company.com");
   }
   return errors;
+}
+
+/** Values as we store them: email addresses trimmed and in lower case, countries by their Dutch name. */
+export function cleanValues(fields: FieldDef[], values: FormValues): FormValues {
+  const out = { ...values };
+  for (const f of fields) {
+    const v = out[f.name];
+    if (typeof v !== "string") continue;
+    if (f.type === "email") out[f.name] = normalizeEmail(v) || null;
+    else if (f.type === "country") out[f.name] = normalizeCountry(v);
+    else if (f.type !== "textarea") out[f.name] = v.trim() || null;
+  }
+  return out;
 }
 
 /** A sheet with a generic form and a save button that names the action. */
@@ -290,7 +358,7 @@ export function FormSheet({
     }
     setBusy(true);
     try {
-      const row = await onSubmit(v);
+      const row = await onSubmit(cleanValues(fields, v));
       if (upload) await linkExtraction(extraction.current, upload.table, row);
       onOpenChange(false);
     } finally {

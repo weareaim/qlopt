@@ -18,13 +18,12 @@ import { tr } from "@/lib/i18n";
 
 const AREAS = [...new Set(RULES.map((r) => r.area))];
 
-export function AgentTab() {
+/** How the agent works: run now, the autonomy levels and what it never does on its own. */
+export function AgentIntro() {
   const { can, repo } = useReadySession();
   const editable = can("agent.configure");
   const qc = useQueryClient();
-  const q = useRows("agent_rules");
   const [running, setRunning] = React.useState(false);
-  const settings = q.data ?? [];
 
   const run = async () => {
     setRunning(true);
@@ -47,12 +46,6 @@ export function AgentTab() {
 
   return (
     <div className="max-w-[760px]">
-      {!editable ? (
-        <ReadOnlyNote>
-          {tr("Only people who configure the quality agent can change these rules.")}
-        </ReadOnlyNote>
-      ) : null}
-
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <p className="max-w-[56ch] text-[14px] text-muted">
           {tr(
@@ -90,28 +83,46 @@ export function AgentTab() {
           ))}
         </ul>
         <p className="mt-2 text-[13px] text-muted">
-          {tr("These decisions always need a person, whatever the settings below.")}
+          {tr("These decisions always need a person, whatever the rule settings.")}
         </p>
       </section>
+    </div>
+  );
+}
 
-      {q.isLoading ? (
-        <Loading />
-      ) : (
-        AREAS.map((area) => (
-          <Section key={area} title={tr(area)} className="mt-8">
-            <RowList>
-              {RULES.filter((r) => r.area === area).map((rule) => (
-                <RuleRow
-                  key={rule.key}
-                  rule={rule}
-                  setting={settings.find((s) => s.rule_key === rule.key)}
-                  editable={editable}
-                />
-              ))}
-            </RowList>
-          </Section>
-        ))
-      )}
+/** Agent rules. With keys: those rules in one list (inside a module). Without: all rules, grouped by area. */
+export function AgentRules({ ruleKeys }: { ruleKeys?: string[] }) {
+  const { can } = useReadySession();
+  const editable = can("agent.configure");
+  const q = useRows("agent_rules");
+  const settings = q.data ?? [];
+  const rows = (rules: RuleDef[]) => (
+    <RowList>
+      {rules.map((rule) => (
+        <RuleRow
+          key={rule.key}
+          rule={rule}
+          setting={settings.find((s) => s.rule_key === rule.key)}
+          editable={editable}
+        />
+      ))}
+    </RowList>
+  );
+  if (q.isLoading) return <Loading />;
+  return (
+    <div className="max-w-[760px]">
+      {!editable ? (
+        <ReadOnlyNote>
+          {tr("Only people who configure the quality agent can change these rules.")}
+        </ReadOnlyNote>
+      ) : null}
+      {ruleKeys
+        ? rows(ruleKeys.map((k) => RULES.find((r) => r.key === k)).filter((r): r is RuleDef => !!r))
+        : AREAS.map((area) => (
+            <Section key={area} title={tr(area)} className="mt-6">
+              {rows(RULES.filter((r) => r.area === area))}
+            </Section>
+          ))}
     </div>
   );
 }

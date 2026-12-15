@@ -11,6 +11,13 @@ import { buildSeed } from "@/data/seed";
 import { APP_TAGLINE } from "@/app/brand";
 import { ACCOUNT_MESSAGES } from "@/app/accounts";
 import { DEFAULT_CATEGORIES } from "@/domain/document-categories";
+import { templateTexts } from "@/domain/machine-validation";
+import { DEFAULT_METHOD, methodProblem } from "@/domain/hazards";
+import { supplierTemplateTexts } from "@/domain/templates/suppliers";
+import { positionTexts } from "@/domain/templates/positions";
+import { listeriaTexts } from "@/domain/listeria";
+import { assuranceTexts } from "@/domain/supplier-assurance";
+import { IMPORT_ERRORS, IMPORT_TARGETS } from "@/domain/supplier-import";
 
 const SRC = path.resolve(__dirname, "../..");
 
@@ -79,6 +86,27 @@ function dynamicKeys(): Set<string> {
     ...DEFAULT_CATEGORIES.flatMap((c) => [c.name, c.description]),
     ...Object.values(AUTONOMY_LABELS).flatMap((a) => [a.name, a.text]),
     ...Object.values(PERMISSION_LABELS),
+    ...templateTexts(),
+    ...supplierTemplateTexts(),
+    ...positionTexts(),
+    ...listeriaTexts(),
+    ...assuranceTexts(),
+    ...IMPORT_ERRORS,
+    ...IMPORT_TARGETS.map((t) => t.label),
+    // Why a supplier may not deliver (src/domain/supplier-dossier.ts mayDeliver), shown through tr().
+    ...[
+      "Supplier is inactive",
+      "Supplier is blocked",
+      "Approved under conditions without a recorded reason",
+      "Required documents missing, expired or rejected",
+    ],
+    // Reasons a hazard method is refused, shown through tr().
+    ...[
+      { ...DEFAULT_METHOD, scale: 1 },
+      { ...DEFAULT_METHOD, medium_from: 0 },
+      { ...DEFAULT_METHOD, high_from: 2 },
+      { ...DEFAULT_METHOD, high_from: 10 },
+    ].map((m) => methodProblem(m)!),
     ...DEFAULT_ROLES.map((r) => r.name),
     ...seed.list_items.map((i) => i.label),
     ...[...sqlLists].map((m) => m[1]),

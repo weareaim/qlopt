@@ -63,9 +63,9 @@ export function Section({
 }) {
   return (
     <section className={cn("mt-8 first:mt-0", className)}>
-      {title ? (
+      {title || aside ? (
         <div className="mb-3 flex items-baseline justify-between gap-4">
-          <h2 className="font-heading text-[16.5px] text-foreground">{title}</h2>
+          {title ? <h2 className="font-heading text-[16.5px] text-foreground">{title}</h2> : <span />}
           {aside ? <div className="text-[13.5px] text-muted">{aside}</div> : null}
         </div>
       ) : null}

@@ -5,6 +5,7 @@ import type {
   FindingStatus,
   HoldStatus,
   LabStatus,
+  MvStatus,
   Severity,
   SupplierStatus,
   TaskStatus,
@@ -236,5 +237,32 @@ export const FINDING_STATUS: StatusMap<FindingStatus> = {
       return tr("Dismissed");
     },
     tone: "neutral",
+  },
+};
+
+export const MV_STATUS: StatusMap<MvStatus> = {
+  open: {
+    get label() {
+      return tr("In progress");
+    },
+    tone: "primary",
+  },
+  released: {
+    get label() {
+      return tr("Released for production");
+    },
+    tone: "good",
+  },
+  conditional: {
+    get label() {
+      return tr("Released under conditions");
+    },
+    tone: "warn",
+  },
+  rejected: {
+    get label() {
+      return tr("Not released");
+    },
+    tone: "bad",
   },
 };

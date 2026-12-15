@@ -132,7 +132,9 @@ async function read(userId: string, raw: unknown) {
   const parsed = ReadSchema.safeParse(raw);
   if (!parsed.success) return json({ error: "Invalid request." }, 400);
   const input = parsed.data;
-  if (!inInbox(input.path)) return json({ error: "Invalid file." }, 400);
+  // Read from the inbox, or a supplier document that stays the document itself (dossier upload).
+  if (!inInbox(input.path) && input.path.split("/")[1] !== "supplier-documents")
+    return json({ error: "Invalid file." }, 400);
   const ex = await import("@/server/extract");
   try {
     const file = await inboxFile(userId, input.path);
@@ -205,6 +207,11 @@ export const Route = createFileRoute("/api/extract")({
       POST: async ({ request }) => {
         const user = await userOf(request);
         if (!user) return json({ error: "Your session has expired. Sign in again." }, 401);
+        {
+          const { braked, AI_PER_HOUR, HOUR } = await import("@/server/brake");
+          if (braked("ai", user.id, AI_PER_HOUR, HOUR))
+            return json({ error: "Too many documents read in the last hour. Try again later." }, 429);
+        }
         const raw = await request.json().catch(() => null);
         const mode = raw && typeof raw === "object" ? (raw as { mode?: unknown }).mode : undefined;
         return mode === "classify" ? classify(user.id, raw) : read(user.id, raw);

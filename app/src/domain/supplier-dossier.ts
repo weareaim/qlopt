@@ -1,0 +1,223 @@
+// The documents of a supplier: what is asked, what is there, what is missing, and whether the supplier may deliver.
+// Rules from Jan Posthumus' supplier app (lib/documenten.ts docState, server/documents.ts alternatives).
+// Pure functions only, so the screen, goods in and the agent use the same outcome, and they are tested.
+import { specConditions } from "./forms/standard";
+import type { FormData } from "./forms/engine";
+import type { ISODate, Supplier, SupplierArticle, SupplierDocument, SupplierDocumentType } from "./types";
+
+export type DocState = "missing" | "rejected" | "in_review" | "expired" | "expiring" | "valid";
+
+/** A document expiring within this many days needs a new version. */
+export const EXPIRING_DAYS = 91;
+
+const addDays = (iso: ISODate, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/**
+ * State of one document from all its versions, on a date (today, or the date of a delivery).
+ * The newest version decides whether something waits for review or was rejected;
+ * the newest approved version decides the validity.
+ */
+export function docState(
+  versions: Pick<SupplierDocument, "version" | "status" | "valid_until">[],
+  on: ISODate,
+): { state: DocState; todo: boolean } {
+  if (!versions.length) return { state: "missing", todo: true };
+  const sorted = [...versions].sort((a, b) => b.version - a.version);
+  const latest = sorted[0];
+  // Waiting for review is not a task for the supplier: QA assesses it.
+  if (latest.status === "submitted") return { state: "in_review", todo: false };
+  if (latest.status === "rejected") return { state: "rejected", todo: true };
+  const until = latest.valid_until;
+  if (until && until < on) return { state: "expired", todo: true };
+  if (until && until < addDays(on, EXPIRING_DAYS)) return { state: "expiring", todo: true };
+  return { state: "valid", todo: false };
+}
+
+/** Whether the document counted as valid on that date (for goods in): an approved version valid then. */
+export function validOn(
+  versions: Pick<SupplierDocument, "status" | "valid_until" | "reviewed_at">[],
+  on: ISODate,
+) {
+  return versions.some(
+    (v) =>
+      v.status === "approved" &&
+      (!v.valid_until || v.valid_until >= on) &&
+      (!v.reviewed_at || v.reviewed_at.slice(0, 10) <= on),
+  );
+}
+
+export interface DocSlot {
+  type: SupplierDocumentType;
+  article: SupplierArticle | null;
+  versions: SupplierDocument[];
+  state: DocState;
+  latest: SupplierDocument | null;
+  /** Something to do: missing, expired, expiring or rejected, and asked. */
+  todo: boolean;
+  required: boolean;
+  /** Another document of the same "one of" group already covers it. */
+  coveredBy: string | null;
+}
+
+export interface Dossier {
+  supplierSlots: DocSlot[];
+  articleSlots: { article: SupplierArticle; slots: DocSlot[] }[];
+  /** Open tasks; an uncovered "one of" group counts once. */
+  tasks: DocSlot[];
+  toReview: DocSlot[];
+}
+
+/** Document types asked of this type of supplier. */
+export function typesFor(types: SupplierDocumentType[], supplierType: string | null | undefined) {
+  return types
+    .filter((t) => t.active && supplierType && t.supplier_types.includes(supplierType))
+    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+}
+
+/** States that satisfy a "one of" group (a version waiting for review counts: QA is assessing it). */
+const SATISFIES: DocState[] = ["valid", "expiring", "in_review"];
+
+function applyAlternatives(slots: DocSlot[]) {
+  const groups = new Map<string, DocSlot[]>();
+  for (const s of slots)
+    if (s.type.alt_group) groups.set(s.type.alt_group, [...(groups.get(s.type.alt_group) ?? []), s]);
+  for (const members of groups.values()) {
+    if (members.length < 2) continue;
+    const ok = members.find((m) => SATISFIES.includes(m.state));
+    for (const m of members)
+      if (ok && m !== ok && ["missing", "expired", "rejected"].includes(m.state)) {
+        m.todo = false;
+        m.coveredBy = ok.type.name;
+      }
+  }
+  return slots;
+}
+
+function countTasks(slots: DocSlot[]) {
+  const seen = new Set<string>();
+  return slots.filter((s) => {
+    if (!s.todo) return false;
+    if (!s.type.alt_group) return true;
+    const k = `${s.type.alt_group}:${s.article?.id ?? ""}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/**
+ * Answers in the latest supplier specification filled in online that make extra documents required
+ * (required_when), for example the GFSI audit report when the supplier controls hazards through it.
+ */
+function conditionsFrom(
+  types: SupplierDocumentType[],
+  documents: SupplierDocument[],
+): Record<string, boolean> {
+  const specKeys = types.filter((t) => t.form === "supplier_specification").map((t) => t.key);
+  const spec = documents
+    .filter((d) => specKeys.includes(d.type_key) && d.form_data && d.status !== "rejected")
+    .sort((a, b) => b.version - a.version)[0];
+  return spec ? specConditions(spec.form_data as FormData) : {};
+}
+
+const requiredHere = (type: SupplierDocumentType, conditions: Record<string, boolean>) =>
+  type.required || Boolean(type.required_when && conditions[type.required_when]);
+
+export function buildDossier(
+  supplier: Pick<Supplier, "id" | "supplier_type">,
+  types: SupplierDocumentType[],
+  articles: SupplierArticle[],
+  documents: SupplierDocument[],
+  on: ISODate,
+): Dossier {
+  const asked = typesFor(types, supplier.supplier_type);
+  const mine = documents.filter((d) => d.supplier_id === supplier.id);
+  const conditions = conditionsFrom(asked, mine);
+  const slot = (type: SupplierDocumentType, article: SupplierArticle | null): DocSlot => {
+    const versions = mine
+      .filter((d) => d.type_key === type.key && (d.article_id ?? null) === (article?.id ?? null))
+      .sort((a, b) => b.version - a.version);
+    const s = docState(versions, on);
+    return {
+      type,
+      article,
+      versions,
+      state: s.state,
+      latest: versions[0] ?? null,
+      // An optional document only becomes a task once something was uploaded for it.
+      todo: s.todo && (requiredHere(type, conditions) || versions.length > 0),
+      required: requiredHere(type, conditions),
+      coveredBy: null,
+    };
+  };
+  const supplierSlots = applyAlternatives(
+    asked.filter((t) => t.scope === "supplier").map((t) => slot(t, null)),
+  );
+  const articleTypes = asked.filter((t) => t.scope === "article");
+  const articleSlots = articles
+    .filter((a) => a.supplier_id === supplier.id && !a.discontinued)
+    .sort((a, b) => a.article_number.localeCompare(b.article_number))
+    .map((article) => ({ article, slots: applyAlternatives(articleTypes.map((t) => slot(t, article))) }));
+  const all = [...supplierSlots, ...articleSlots.flatMap((a) => a.slots)];
+  return {
+    supplierSlots,
+    articleSlots,
+    tasks: countTasks(all),
+    toReview: all.filter((s) => s.state === "in_review"),
+  };
+}
+
+export type DeliveryVerdict = { ok: boolean; reasons: string[] };
+
+/**
+ * Whether the supplier may deliver: not blocked or inactive, approved (or allowed provisionally with a reason),
+ * and no required document missing, expired or rejected. Expiring documents do not stop deliveries yet.
+ * Reasons are English source texts, shown through tr().
+ */
+export function mayDeliver(
+  supplier: Pick<Supplier, "status" | "inactive" | "exception_reason">,
+  dossier: Dossier,
+): DeliveryVerdict {
+  const reasons: string[] = [];
+  if (supplier.inactive) reasons.push("Supplier is inactive");
+  if (supplier.status === "blocked") reasons.push("Supplier is blocked");
+  if (supplier.status === "conditional" && !supplier.exception_reason)
+    reasons.push("Approved under conditions without a recorded reason");
+  const blocking = dossier.tasks.filter((t) => t.state !== "expiring");
+  if (blocking.length) reasons.push("Required documents missing, expired or rejected");
+  return { ok: reasons.length === 0, reasons };
+}
+
+/**
+ * The supplier's certificate list and specification date from its approved documents
+ * (the same as the database trigger supplier_document_summary; demo mode has no database).
+ */
+export function summaryFrom(
+  supplierId: string,
+  types: SupplierDocumentType[],
+  documents: SupplierDocument[],
+): Pick<Supplier, "certificates" | "specification_valid_until"> {
+  const latest = new Map<string, SupplierDocument>();
+  for (const d of documents)
+    if (d.supplier_id === supplierId && d.status === "approved") {
+      const k = `${d.type_key}:${d.article_id ?? ""}`;
+      if (!latest.has(k) || latest.get(k)!.version < d.version) latest.set(k, d);
+    }
+  const certificates = [...latest.values()]
+    .filter((d) => d.valid_until && types.find((t) => t.key === d.type_key)?.is_certificate)
+    .map((d) => ({
+      scheme: d.scheme?.trim() || types.find((t) => t.key === d.type_key)!.name,
+      valid_until: d.valid_until!,
+    }))
+    .sort((a, b) => a.valid_until.localeCompare(b.valid_until));
+  const spec = [...latest.values()]
+    .filter((d) => d.type_key === "supplier_specification" && d.valid_until)
+    .map((d) => d.valid_until!)
+    .sort()
+    .pop();
+  return { certificates, specification_valid_until: spec ?? null };
+}

@@ -24,6 +24,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { StatusDot, StatusPill } from "@/components/ui/status";
 import { formatDate, formatShortDate, today } from "@/lib/format";
 import { DELIVERY_STATUS, deliveryChecks, type DeliveryCheck } from "../suppliers/rules";
+import { dossierOf, useDossierData } from "../suppliers/dossier";
 import { useMaterialSuggestions } from "@/app/smart";
 import { NewActionSheet } from "@/modules/actions/actions";
 import { tr, trn } from "@/lib/i18n";
@@ -221,11 +222,16 @@ function RegisterDeliverySheet({
   ];
 
   const supplier = values.supplier_id ? byId.get(String(values.supplier_id)) : undefined;
+  const dossierData = useDossierData();
   const checks = supplier
-    ? deliveryChecks(supplier, {
-        received_on: String(values.received_on || today()),
-        certificate_received: Boolean(values.certificate_received),
-      })
+    ? deliveryChecks(
+        supplier,
+        {
+          received_on: String(values.received_on || today()),
+          certificate_received: Boolean(values.certificate_received),
+        },
+        dossierOf(supplier, dossierData, String(values.received_on || today())),
+      )
     : null;
   const failing = checks?.filter((c) => !c.ok).length ?? 0;
 
@@ -289,10 +295,14 @@ function RegisterDeliverySheet({
         return tr("Not saved automatically: confirm whether a certificate of analysis came with the goods.");
       const s = v.supplier_id ? byId.get(String(v.supplier_id)) : undefined;
       const failing = s
-        ? deliveryChecks(s, {
-            received_on: String(v.received_on || today()),
-            certificate_received: Boolean(v.certificate_received),
-          }).filter((c) => !c.ok).length
+        ? deliveryChecks(
+            s,
+            {
+              received_on: String(v.received_on || today()),
+              certificate_received: Boolean(v.certificate_received),
+            },
+            dossierOf(s, dossierData, String(v.received_on || today())),
+          ).filter((c) => !c.ok).length
         : 1;
       return failing
         ? trn(
@@ -389,6 +399,7 @@ export function DeliveryDetailPage({ id }: { id: string }) {
   const q = useRow("deliveries", id);
   const d = q.data;
   const supplierQ = useRow("suppliers", d?.supplier_id);
+  const dossierData = useDossierData();
   const holds = useRows("holds", { eq: { source_id: id } });
   const [sheet, setSheet] = React.useState<null | "hold" | "reject">(null);
   const [creatingAction, setCreatingAction] = React.useState(false);
@@ -397,7 +408,9 @@ export function DeliveryDetailPage({ id }: { id: string }) {
   if (!d) return <NotFound what={tr("Delivery")} back={{ to: "/goods-in", label: tr("Goods in") }} />;
 
   const supplier = supplierQ.data;
-  const checks = supplierQ.isLoading ? [] : deliveryChecks(supplier, d);
+  const checks = supplierQ.isLoading
+    ? []
+    : deliveryChecks(supplier, d, supplier ? dossierOf(supplier, dossierData, d.received_on) : undefined);
   const hold = (holds.data ?? []).find((h) => h.source_type === "deliveries");
   const canAct = d.status === "accepted" && can("records.edit");
   const close = (o: boolean) => !o && setSheet(null);

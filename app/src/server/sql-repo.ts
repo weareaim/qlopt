@@ -23,6 +23,24 @@ export const TABLES: readonly TableName[] = [
   "equipment",
   "system_maintenance",
   "qa_meetings",
+  "machine_validations",
+  "machine_validation_signoffs",
+  "hazard_methods",
+  "product_groups",
+  "hazards",
+  "hazard_imports",
+  "supplier_types",
+  "supplier_document_types",
+  "supplier_articles",
+  "supplier_contacts",
+  "form_drafts",
+  "form_settings",
+  "machine_validation_templates",
+  "listeria_answers",
+  "positions",
+  "api_keys",
+  "supplier_product_groups",
+  "supplier_documents",
   "tasks",
   "document_categories",
   "documents",
@@ -41,6 +59,8 @@ function assertColumn(c: string) {
 }
 
 /** Columns the server sets itself, never taken from the caller. */
+// Never sent to the browser: an API key is stored as a hash, and even that stays on the server.
+const SECRET = "hash";
 const SYSTEM_COLUMNS = new Set(["id", "organization_id", "created_at", "updated_at"]);
 /** Logins are linked to people only by /api/people/login. */
 const LOGIN_COLUMN = "user_id";
@@ -74,7 +94,8 @@ export class SqlRepo implements Repo {
             ? tx`order by t.${tx(column)} desc nulls first`
             : tx`order by t.${tx(column)} asc nulls last`;
       }
-      const [r] = await tx`select coalesce(jsonb_agg(to_jsonb(t) ${order}), '[]'::jsonb) as rows
+      const [r] =
+        await tx`select coalesce(jsonb_agg((to_jsonb(t) - ${SECRET}::text) ${order}), '[]'::jsonb) as rows
         from ${tx(table as string)} t where ${where}`;
       return r.rows as Tables[T][];
     });
@@ -83,7 +104,7 @@ export class SqlRepo implements Repo {
   async get<T extends TableName>(table: T, id: ID): Promise<Tables[T] | null> {
     assertTable(table);
     return this.run(async (tx) => {
-      const [r] = await tx`select to_jsonb(t) as row from ${tx(table as string)} t
+      const [r] = await tx`select (to_jsonb(t) - ${SECRET}::text) as row from ${tx(table as string)} t
         where t.id = ${id} and t.organization_id = ${this.organizationId}`;
       return (r?.row as Tables[T]) ?? null;
     });
@@ -103,7 +124,7 @@ export class SqlRepo implements Repo {
     return this.run(async (tx) => {
       const [r] = await tx`insert into ${tx(table as string)} as t (${tx(cols)})
         select ${tx(cols)} from jsonb_populate_record(null::${tx(table as string)}, ${tx.json(values as never)}::jsonb)
-        returning to_jsonb(t) as row`;
+        returning (to_jsonb(t) - ${SECRET}::text) as row`;
       return r.row as Tables[T];
     });
   }
@@ -127,8 +148,8 @@ export class SqlRepo implements Repo {
         ? await tx`update ${tx(table as string)} as t set (${tx(cols)}) =
             (select ${tx(cols)} from jsonb_populate_record(null::${tx(table as string)}, ${tx.json(values as never)}::jsonb))
             where t.id = ${id} and t.organization_id = ${this.organizationId}
-            returning to_jsonb(t) as row`
-        : await tx`select to_jsonb(t) as row from ${tx(table as string)} t
+            returning (to_jsonb(t) - ${SECRET}::text) as row`
+        : await tx`select (to_jsonb(t) - ${SECRET}::text) as row from ${tx(table as string)} t
             where t.id = ${id} and t.organization_id = ${this.organizationId}`;
       if (!r) throw new Error("This record was not found, or you may not change it.");
       return r.row as Tables[T];

@@ -10,6 +10,9 @@ export const ACCOUNT_MESSAGES: Record<string, string> = {
   inactive: "Activate this person first.",
   email_taken: "An account with this email already exists. Use another email address.",
   failed: "The login could not be saved. Try again.",
+  wrong_current: "Your current password is not correct.",
+  blocked: "Too many attempts. Try again in 15 minutes.",
+  same: "Choose a password that differs from your current one.",
 };
 
 /** Creates a login for the person, or sets a new password. Returns an error message, or null. */
@@ -30,11 +33,11 @@ export async function setLoginPassword(personId: string, password: string): Prom
 }
 
 /** Changes the signed-in person's own password. Returns an error message, or null. */
-export async function changeOwnPassword(password: string): Promise<string | null> {
+export async function changeOwnPassword(current: string, password: string): Promise<string | null> {
   if (password.length < 8) return tr(ACCOUNT_MESSAGES.invalid);
   const { changeOwnPassword: change } = await import("@/data/server-fns");
   try {
-    const { error } = await change({ data: { password } });
+    const { error } = await change({ data: { current, password } });
     return error ? tr(ACCOUNT_MESSAGES[error] ?? ACCOUNT_MESSAGES.failed) : null;
   } catch {
     return tr(ACCOUNT_MESSAGES.failed);

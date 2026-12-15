@@ -18,7 +18,8 @@ export interface Organization extends BaseRow {
   sites: string[];
   standards: string[]; // e.g. ["IFS Food 8", "BRCGS 9"]
   language: "en" | "nl";
-  modules: Record<ModuleKey, boolean>;
+  /** Modules (on unless false) and switches such as supplier_reminders (off unless true). */
+  modules: Record<ModuleKey, boolean> & { supplier_reminders?: boolean };
   timezone: string;
 }
 
@@ -31,6 +32,7 @@ export type ModuleKey =
   | "suppliers"
   | "receiving"
   | "equipment"
+  | "machine_validation"
   | "schedule"
   | "documents"
   | "reports"
@@ -50,6 +52,7 @@ export type Permission =
   | "holds.decide"
   | "lab.evaluate"
   | "suppliers.approve"
+  | "equipment.release"
   | "documents.edit"
   | "documents.approve"
   | "haccp.manage"
@@ -225,6 +228,17 @@ export interface Supplier extends BaseRow {
   score: number | null; // 0-40
   contact_email: string | null;
   status_note?: string | null; // reason for the latest status change
+  /** Key of a supplier type: decides which documents are asked. */
+  supplier_type?: string | null;
+  /** Supplier number in the ERP. */
+  external_ref?: string | null;
+  /** Allowed provisionally without full approval (customer-prescribed, through an agent, scarcity). */
+  exception_reason?: "customer" | "agent" | "scarcity" | null;
+  exception_note?: string | null;
+  exception_by?: string | null;
+  exception_at?: ISODateTime | null;
+  inactive?: boolean;
+  profile?: Record<string, string | string[]>;
 }
 
 // Goods in
@@ -401,6 +415,292 @@ export interface QaMeeting extends BaseRow {
   archived_by: string | null;
 }
 
+// Machine validation (release dossier for a new, replaced, changed or moved machine)
+export type MvClass = "A" | "B" | "C";
+export type MvStatus = "open" | "released" | "conditional" | "rejected";
+export type MvCheckStatus = "ok" | "nok" | "na";
+
+export interface MvFile {
+  path: string;
+  name: string;
+  size: number;
+  mime: string | null;
+}
+
+export interface MvCheck {
+  status?: MvCheckStatus;
+  evidence?: string;
+  files?: MvFile[];
+}
+
+export interface MvTemplateField {
+  key: string;
+  label: string;
+  group: string;
+  type: "text" | "date" | "textarea" | "select" | "department";
+  options?: string[];
+  placeholder?: string;
+}
+
+/** The checklist as copied into a dossier. Texts are English source texts, shown through tr(). Keys never change. */
+export interface MvTemplate {
+  version: string;
+  fields: MvTemplateField[];
+  questions: { key: string; text: string; class: MvClass }[];
+  groups: {
+    key: string;
+    title: string;
+    notice?: string;
+    /** No list: the group applies to every class. */
+    classes?: MvClass[];
+    items: { key: string; text: string }[];
+  }[];
+  classes: Record<MvClass, { label: string; note: string; why: string; cleaning: string }>;
+  signoffs: { key: string; label: string; classes?: MvClass[] }[];
+}
+
+export interface MachineValidation extends BaseRow {
+  number: string;
+  title: string;
+  equipment_id: ID | null;
+  template: MvTemplate;
+  fields: Record<string, string>;
+  /** Question key to answer; null or missing is not answered yet. */
+  decision: Record<string, boolean | null>;
+  /** Set by the database from the decision. */
+  risk_class: MvClass | null;
+  checks: Record<string, MvCheck>;
+  /** General attachments of the dossier: quotation, manual, CE declaration. */
+  files: MvFile[];
+  status: MvStatus;
+  go_live_on: ISODate | null;
+  qa_conclusion: string | null;
+  release_conditions: string | null;
+  valid_for: string | null;
+  decided_by: string | null;
+  decided_at: ISODateTime | null;
+}
+
+export interface MachineValidationSignoff extends BaseRow {
+  validation_id: ID;
+  discipline: string;
+  person_id: ID | null;
+  person_name: string;
+  note: string | null;
+  signed_at: ISODateTime;
+}
+
+// Hazard analysis of raw materials (risk register per product group, NVWA Informatieblad 64)
+export type HazardCategory = "microbiological" | "chemical" | "physical" | "allergen";
+export type RiskLevel = "low" | "medium" | "high";
+export type HazardControl = "supplier" | "own_process" | "both";
+
+export interface HazardMethod extends BaseRow {
+  scale: number;
+  medium_from: number;
+  high_from: number;
+  secure_levels: RiskLevel[];
+}
+
+export interface ProductGroup extends BaseRow {
+  code: string;
+  name: string;
+  description: string | null;
+  external_ref: string | null;
+  archived_at: ISODateTime | null;
+  archived_by: string | null;
+}
+
+export interface Hazard extends BaseRow {
+  product_group_id: ID;
+  name: string;
+  category: HazardCategory;
+  likelihood: number | null;
+  severity: number | null;
+  /** Set by the database from likelihood x severity, unless risk_source is outcome or manual. */
+  risk_level: RiskLevel | null;
+  risk_source: "score" | "outcome" | "manual" | null;
+  /** "2 x 3 = 6", the class from the source ("Hoog"), or the reason for a hand-set outcome. */
+  risk_raw: string | null;
+  /** To be secured through the supplier: follows from the outcome and the method. */
+  relevant: boolean;
+  control: HazardControl;
+  rationale: string | null;
+  source: "manual" | "import";
+  external_ref: string | null;
+  archived_at: ISODateTime | null;
+  archived_by: string | null;
+}
+
+export interface HazardImport extends BaseRow {
+  version: number;
+  file_path: string | null;
+  file_name: string;
+  summary: Record<string, number>;
+  imported_by: string | null;
+}
+
+// Supplier management: types, document types, documents with versions, articles
+export interface SupplierType extends BaseRow {
+  key: string;
+  name: string;
+  kind: "goods" | "service";
+  description: string | null;
+  uses_product_groups: boolean;
+  active: boolean;
+  sort: number;
+}
+
+export interface SupplierDocumentType extends BaseRow {
+  key: string;
+  name: string;
+  scope: "supplier" | "article";
+  supplier_types: string[];
+  validity_months: number | null;
+  required: boolean;
+  alt_group: string | null;
+  required_when: string | null;
+  section: string | null;
+  is_certificate: boolean;
+  /** Can be filled in online with this form (a key of src/domain/forms). */
+  form?: string | null;
+  active: boolean;
+  description: string | null;
+  sort: number;
+}
+
+/** Per standard form: the questions this organisation does not ask. */
+export interface FormSettings extends BaseRow {
+  form_key: string;
+  hidden: string[];
+  updated_by: string | null;
+}
+
+/** The organisation's own checklist for machine validation (new dossiers copy it). */
+export interface MachineValidationTemplateRow extends BaseRow {
+  template: MvTemplate;
+  updated_by: string | null;
+}
+
+/** A form being filled in: one per supplier, document type and article. */
+export interface FormDraft extends BaseRow {
+  supplier_id: ID;
+  type_key: string;
+  article_id: ID | null;
+  data: Record<string, string | string[]>;
+  step: number;
+  updated_by: string | null;
+}
+
+export type SupplierDocumentStatus = "submitted" | "approved" | "rejected";
+
+export interface SupplierDocument extends BaseRow {
+  supplier_id: ID;
+  article_id: ID | null;
+  type_key: string;
+  version: number;
+  file_path: string | null;
+  file_name: string | null;
+  mime_type: string | null;
+  size: number | null;
+  scheme: string | null;
+  issuer: string | null;
+  valid_until: ISODate | null;
+  status: SupplierDocumentStatus;
+  note: string | null;
+  review_note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: ISODateTime | null;
+  uploaded_by: string | null;
+  uploaded_via: "qa" | "supplier" | "import" | "conversion";
+  form_data: Record<string, unknown> | null;
+}
+
+/** A contact person of a supplier who signs in to the supplier portal (never a member of the organisation). */
+export interface SupplierContact extends BaseRow {
+  supplier_id: ID;
+  full_name: string;
+  email: string;
+  locale: "nl" | "en";
+  active: boolean;
+  /** Set by the server when the contact is invited. */
+  user_id?: ID | null;
+  invited_at?: ISODateTime | null;
+  invited_by?: string | null;
+  accepted_at?: ISODateTime | null;
+  last_reminded_at?: ISODateTime | null;
+}
+
+export interface SupplierArticle extends BaseRow {
+  supplier_id: ID;
+  article_number: string;
+  name: string;
+  product_group_id: ID | null;
+  product_type: "trade" | "private_label" | "processing" | null;
+  category: "chilled" | "ambient" | "packaging" | "cleaning" | null;
+  discontinued: boolean;
+  ean: string | null;
+  packaging_level: "primary" | "secondary" | "tertiary" | null;
+  shelf_life_days: number | null;
+  ph: number | null;
+  aw: number | null;
+  /** Set by QA, checked by the database (listeria_evaluate); void when answers or product data change. */
+  listeria_outcome?: ListeriaOutcome | null;
+  listeria_decided_by?: string | null;
+  listeria_decided_at?: ISODateTime | null;
+}
+
+export type ListeriaOutcome =
+  "not_rte" | "footnote4" | "category_1_1" | "no_growth" | "study_ok" | "not_assured";
+export type ListeriaQuestion = "reduction" | "heat" | "infant" | "frozen" | "no_growth" | "study";
+
+export interface ListeriaAnswer extends BaseRow {
+  article_id: ID;
+  question_key: ListeriaQuestion;
+  value: boolean;
+  source: "qa" | "supplier";
+  answered_by: string | null;
+  answered_at: ISODateTime;
+}
+
+export interface SupplierProductGroup extends BaseRow {
+  supplier_id: ID;
+  product_group_id: ID;
+  analysis_frequency: "monthly" | "bimonthly" | "quarterly" | "half_yearly" | "yearly" | null;
+  frequency_rationale: string | null;
+  product_type?: "trade" | "private_label" | "processing" | null;
+  audit_on?: ISODate | null;
+  audit_result?: "approved" | "rejected" | null;
+  audit_includes_analyses?: boolean;
+  auditor?: string | null;
+  audit_notes?: string | null;
+  frequency_decided_by?: string | null;
+  frequency_decided_at?: ISODateTime | null;
+}
+
+/** A decision QA takes along the way, with its rationale (open ones are still to decide). */
+export interface Position extends BaseRow {
+  key: string;
+  title: string;
+  question: string | null;
+  status: "open" | "decided";
+  value: string | null;
+  rationale: string | null;
+  decided_by: string | null;
+  decided_at: ISODateTime | null;
+  sort: number;
+}
+
+/** A key for the ERP link; only the hash is stored. */
+export interface ApiKey extends BaseRow {
+  name: string;
+  prefix: string;
+  hash?: string;
+  created_by: string | null;
+  last_used_at: ISODateTime | null;
+  revoked_at: ISODateTime | null;
+}
+
 export interface Tables {
   organizations: Organization;
   roles: Role;
@@ -418,6 +718,24 @@ export interface Tables {
   equipment: Equipment;
   system_maintenance: SystemMaintenance;
   qa_meetings: QaMeeting;
+  machine_validations: MachineValidation;
+  machine_validation_signoffs: MachineValidationSignoff;
+  hazard_methods: HazardMethod;
+  product_groups: ProductGroup;
+  hazards: Hazard;
+  hazard_imports: HazardImport;
+  supplier_types: SupplierType;
+  supplier_document_types: SupplierDocumentType;
+  supplier_articles: SupplierArticle;
+  supplier_contacts: SupplierContact;
+  form_drafts: FormDraft;
+  form_settings: FormSettings;
+  machine_validation_templates: MachineValidationTemplateRow;
+  listeria_answers: ListeriaAnswer;
+  positions: Position;
+  api_keys: ApiKey;
+  supplier_product_groups: SupplierProductGroup;
+  supplier_documents: SupplierDocument;
   tasks: Task;
   document_categories: DocumentCategory;
   documents: DocumentRow;

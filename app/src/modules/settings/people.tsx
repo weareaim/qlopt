@@ -19,7 +19,7 @@ const PERMISSIONS = Object.keys(PERMISSION_LABELS) as Permission[];
 /** The administrator role always keeps every permission, so nobody locks the organisation out. */
 const LOCKED_ROLE = "admin";
 
-export function PeopleTab() {
+export function PeopleTab({ part = "all" }: { part?: "all" | "people" | "roles" }) {
   const { can, me, demo } = useReadySession();
   const editable = can("people.manage");
   const people = useRows("people", { order: { column: "full_name" } });
@@ -37,65 +37,69 @@ export function PeopleTab() {
       {!editable ? (
         <ReadOnlyNote>{tr("Only people who manage people and roles can change this.")}</ReadOnlyNote>
       ) : null}
-      <Section
-        title={tr("People")}
-        aside={
-          editable ? (
-            <Button size="sm" onClick={() => setEditing("new")}>
-              <Plus />
-              {tr("Add person")}
-            </Button>
-          ) : (
-            tr("{n} active", { n: all.filter((p) => p.active).length })
-          )
-        }
-      >
-        {people.isLoading ? (
-          <Loading />
-        ) : sorted.length ? (
-          <RowList>
-            {sorted.map((p) => (
-              <li key={p.id} className="flex items-center gap-2 pr-3 md:pr-4">
-                <button
-                  type="button"
-                  disabled={!editable}
-                  onClick={() => setEditing(p)}
-                  className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-background md:px-5"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className={cn("truncate text-[15px] font-medium", !p.active && "text-muted")}>
-                      {p.full_name}
-                      {p.id === me.id ? (
-                        <span className="ml-2 text-[13px] font-normal text-muted">{tr("You")}</span>
-                      ) : null}
+      {part !== "roles" ? (
+        <Section
+          title={tr("People")}
+          aside={
+            editable ? (
+              <Button size="sm" onClick={() => setEditing("new")}>
+                <Plus />
+                {tr("Add person")}
+              </Button>
+            ) : (
+              tr("{n} active", { n: all.filter((p) => p.active).length })
+            )
+          }
+        >
+          {people.isLoading ? (
+            <Loading />
+          ) : sorted.length ? (
+            <RowList>
+              {sorted.map((p) => (
+                <li key={p.id} className="flex items-center gap-2 pr-3 md:pr-4">
+                  <button
+                    type="button"
+                    disabled={!editable}
+                    onClick={() => setEditing(p)}
+                    className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-background md:px-5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className={cn("truncate text-[15px] font-medium", !p.active && "text-muted")}>
+                        {p.full_name}
+                        {p.id === me.id ? (
+                          <span className="ml-2 text-[13px] font-normal text-muted">{tr("You")}</span>
+                        ) : null}
+                      </div>
+                      <div className="truncate text-[13.5px] text-muted">
+                        {[roleName(p.role_key), p.department ? capitalise(p.department) : null, p.email]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </div>
                     </div>
-                    <div className="truncate text-[13.5px] text-muted">
-                      {[roleName(p.role_key), p.department ? capitalise(p.department) : null, p.email]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </div>
-                  </div>
-                  {!p.active ? (
-                    <StatusPill tone="neutral">{tr("Inactive")}</StatusPill>
-                  ) : !demo && !p.user_id ? (
-                    <StatusPill tone="warn">{tr("No login yet")}</StatusPill>
+                    {!p.active ? (
+                      <StatusPill tone="neutral">{tr("Inactive")}</StatusPill>
+                    ) : !demo && !p.user_id ? (
+                      <StatusPill tone="warn">{tr("No login yet")}</StatusPill>
+                    ) : null}
+                  </button>
+                  {manageLogins && p.active ? (
+                    <Button size="sm" variant="secondary" onClick={() => setLogin(p)}>
+                      <KeyRound />
+                      {p.user_id ? tr("Reset password") : tr("Create login")}
+                    </Button>
                   ) : null}
-                </button>
-                {manageLogins && p.active ? (
-                  <Button size="sm" variant="secondary" onClick={() => setLogin(p)}>
-                    <KeyRound />
-                    {p.user_id ? tr("Reset password") : tr("Create login")}
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </RowList>
-        ) : (
-          <EmptyState title={tr("No people yet")} />
-        )}
-      </Section>
+                </li>
+              ))}
+            </RowList>
+          ) : (
+            <EmptyState title={tr("No people yet")} />
+          )}
+        </Section>
+      ) : null}
 
-      <RoleMatrix roles={roles.data ?? []} loading={roles.isLoading} editable={editable} />
+      {part !== "people" ? (
+        <RoleMatrix roles={roles.data ?? []} loading={roles.isLoading} editable={editable} />
+      ) : null}
 
       <PasswordSheet
         open={login !== null}
@@ -161,7 +165,14 @@ function PersonSheet({
   const self = !isNew && person?.id === selfId;
   const fields: FieldDef[] = [
     { name: "full_name", label: tr("Full name"), type: "text", required: true },
-    { name: "email", label: tr("Email"), type: "email", required: true },
+    {
+      name: "email",
+      label: tr("Email"),
+      type: "email",
+      required: true,
+      placeholder: tr("name@company.com"),
+      hint: tr("They sign in with this address."),
+    },
     {
       name: "role_key",
       label: tr("Role"),

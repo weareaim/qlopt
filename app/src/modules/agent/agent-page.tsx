@@ -129,7 +129,7 @@ export function AgentPage() {
             {can("agent.configure") ? (
               <Link
                 to="/settings"
-                search={{ tab: "agent" } as never}
+                search={{ module: "agent", view: "all" } as never}
                 className="mt-4 inline-block text-[14px] text-primary hover:underline"
               >
                 {tr("Choose what the agent may do")}

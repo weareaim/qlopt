@@ -3,6 +3,7 @@ import {
   BookOpenText,
   CalendarCheck2,
   CircleCheckBig,
+  ClipboardCheck,
   ClipboardList,
   FlaskConical,
   Gauge,
@@ -136,6 +137,17 @@ export const RECORDS: NavItem[] = [
     module: "equipment",
     get description() {
       return tr("Measuring equipment and calibration");
+    },
+  },
+  {
+    to: "/machine-validation",
+    get label() {
+      return tr("Machine validation");
+    },
+    icon: ClipboardCheck,
+    module: "machine_validation",
+    get description() {
+      return tr("Release of new and changed machines");
     },
   },
   {

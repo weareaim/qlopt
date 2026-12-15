@@ -14,6 +14,13 @@ import type {
   Hold,
   LabResult,
   LimitSet,
+  MachineValidation,
+  Position,
+  ProductGroup,
+  SupplierArticle,
+  SupplierProductGroup,
+  SupplierDocument,
+  SupplierDocumentType,
   Measurement,
   Person,
   Proposal,
@@ -25,6 +32,9 @@ import { describeLimit, evaluateResults, parseLabValue } from "./lab";
 import { format, parseISO } from "date-fns";
 import { dateLocale, num, type Locale } from "@/lib/i18n";
 import { T, agentLocale, setAgentLocale } from "./locale";
+import { classOf, progressOf } from "@/domain/machine-validation";
+import { buildDossier } from "@/domain/supplier-dossier";
+import { auditValidityYears, GROUP_STATES, groupStatus } from "@/domain/supplier-assurance";
 
 export { T, setAgentLocale };
 
@@ -37,6 +47,14 @@ export interface Snapshot {
   control_points: ControlPoint[];
   measurements: Measurement[];
   equipment: Equipment[];
+  /** Optional: older callers (tests, demo) may leave it out. */
+  machine_validations?: MachineValidation[];
+  supplier_documents?: SupplierDocument[];
+  supplier_document_types?: SupplierDocumentType[];
+  supplier_articles?: SupplierArticle[];
+  supplier_product_groups?: SupplierProductGroup[];
+  product_groups?: ProductGroup[];
+  positions?: Position[];
   suppliers: Supplier[];
   deliveries: Delivery[];
   actions: Action[];
@@ -420,6 +438,47 @@ export const RULES: RuleDef[] = [
         }),
   },
   {
+    key: "machine_validation_open",
+    name: "Machine validation without decision",
+    description: "Signals machine validations that stay open without a release decision.",
+    area: "Equipment",
+    defaultAutonomy: "signal",
+    allowed: ["signal"],
+    defaultParams: { days: 30 },
+    paramLabels: { days: "Signal after this many days without a decision" },
+    run: (s, p) =>
+      (s.machine_validations ?? [])
+        .filter((v) => v.status === "open" && daysBetween(v.created_at.slice(0, 10), s.today) >= p.days)
+        .map((v) => {
+          const cls = classOf(v.template, v.decision);
+          const prog = progressOf(v.template, v.checks, cls);
+          const open = s.actions.filter(
+            (a) => a.source_type === "machine_validations" && a.source_id === v.id && a.status !== "closed",
+          ).length;
+          const days = daysBetween(v.created_at.slice(0, 10), s.today);
+          return {
+            fingerprint: `machine_validation_open:${v.id}`,
+            severity: "warning" as const,
+            title: T("{number} {title}: open for {days} days without a decision", {
+              number: v.number,
+              title: v.title,
+              days,
+            }),
+            detail: T(
+              "A machine in use without a release decision is not demonstrably safe. Finish the checks and sign-offs, or record that it is not released.",
+            ),
+            source_type: "machine_validations",
+            source_id: v.id,
+            source_label: v.number,
+            evidence: [
+              { label: T("Risk class"), value: cls ?? T("not determined") },
+              { label: T("Checks answered"), value: `${prog.answered}/${prog.total}` },
+              { label: T("Open actions"), value: String(open) },
+            ],
+          };
+        }),
+  },
+  {
     key: "supplier_certificates",
     name: "Supplier certificates",
     description: "Checks certificate validity and asks the supplier for a renewed certificate.",
@@ -488,6 +547,73 @@ export const RULES: RuleDef[] = [
         ),
   },
   {
+    key: "supplier_documents",
+    name: "Supplier documents",
+    description:
+      "Checks each supplier's dossier for missing, expired, expiring or rejected documents and plans the request.",
+    area: "Suppliers",
+    defaultAutonomy: "act",
+    allowed: ["signal", "act"],
+    defaultParams: {},
+    run: (s) =>
+      s.suppliers
+        .filter((sup) => sup.status !== "blocked" && !sup.inactive && sup.supplier_type)
+        .flatMap((sup) => {
+          const dossier = buildDossier(
+            sup,
+            s.supplier_document_types ?? [],
+            s.supplier_articles ?? [],
+            s.supplier_documents ?? [],
+            s.today,
+          );
+          // Certificates have their own rule (supplier_certificates).
+          const open = dossier.tasks.filter((t) => !t.type.is_certificate);
+          if (!open.length) return [];
+          const urgent = open.some((t) => t.state !== "expiring");
+          const names = open.map(
+            (t) => `${T(t.type.name)}${t.article ? ` (${t.article.article_number})` : ""}`,
+          );
+          return [
+            {
+              fingerprint: `supplier_documents:${sup.id}:${open
+                .map((t) => `${t.type.key}.${t.article?.id ?? ""}.${t.state}`)
+                .sort()
+                .join(",")}`,
+              severity: urgent ? ("warning" as const) : ("info" as const),
+              title: T("{name}: {n} documents to request", { name: sup.name, n: open.length }),
+              detail: urgent
+                ? T("Required documents are missing, expired or rejected. Request them from the supplier.")
+                : T("Documents expire within three months. Request the new versions in time."),
+              source_type: "suppliers",
+              source_id: sup.id,
+              source_label: sup.name,
+              evidence: open.slice(0, 6).map((t) => ({
+                label: T(t.type.name),
+                value:
+                  t.state === "missing"
+                    ? T("missing")
+                    : t.state === "expired"
+                      ? T("expired")
+                      : t.state === "rejected"
+                        ? T("rejected")
+                        : T("expires {date}", { date: d(t.latest?.valid_until) }),
+              })),
+              effect: {
+                kind: "create_task",
+                fields: {
+                  title: T("Request documents from {name}: {list}", {
+                    name: sup.name,
+                    list: names.join(", "),
+                  }),
+                  kind: "Supplier review",
+                  due_date: plusDays(s.today, urgent ? 7 : 30),
+                },
+              },
+            },
+          ];
+        }),
+  },
+  {
     key: "supplier_review_due",
     name: "Supplier reviews",
     description: "Schedules the periodic supplier review when it falls due.",
@@ -533,6 +659,86 @@ export const RULES: RuleDef[] = [
             },
           ];
         }),
+  },
+  {
+    key: "supplier_group_assurance",
+    name: "Assurance per product group",
+    description:
+      "Signals product groups a supplier may not deliver yet: no or a rejected audit, an approval that expires, a missing analysis frequency or Listeria outcome.",
+    area: "Suppliers",
+    defaultAutonomy: "signal",
+    allowed: ["signal"],
+    defaultParams: { days_ahead: 60 },
+    paramLabels: { days_ahead: "Signal an expiring approval this many days ahead" },
+    run: (s, p) => {
+      const years = auditValidityYears(s.positions ?? []);
+      return (s.supplier_product_groups ?? []).flatMap((l) => {
+        const sup = s.suppliers.find((x) => x.id === l.supplier_id);
+        if (!sup || sup.inactive || sup.status === "blocked") return [];
+        const g = (s.product_groups ?? []).find((x) => x.id === l.product_group_id);
+        const st = groupStatus(
+          l,
+          (s.supplier_articles ?? []).filter((a) => a.supplier_id === sup.id),
+          years,
+          s.today,
+        );
+        const expiring =
+          st.approvedUntil !== null && st.ok && daysBetween(s.today, st.approvedUntil) <= p.days_ahead;
+        if (st.ok && !expiring) return [];
+        const group = g ? `${g.code} ${g.name}` : T("product group");
+        return [
+          {
+            fingerprint: `supplier_group:${l.id}:${st.state}:${st.approvedUntil ?? ""}:${st.todo.length}`,
+            severity:
+              st.state === "expired" || st.state === "rejected" ? ("warning" as const) : ("info" as const),
+            title: st.ok
+              ? T("{name}, {group}: approval ends on {date}", {
+                  name: sup.name,
+                  group,
+                  date: d(st.approvedUntil),
+                })
+              : T("{name}, {group}: {state}", {
+                  name: sup.name,
+                  group,
+                  state: T(GROUP_STATES[st.state].label),
+                }),
+            detail: st.ok
+              ? T("Plan a new supplier audit including analysis results before the approval ends.")
+              : st.todo.map((t) => T(t, { n: st.listeriaOpen })).join(" "),
+            source_type: "suppliers",
+            source_id: sup.id,
+            source_label: sup.name,
+            evidence: [
+              { label: T("Product group"), value: group },
+              { label: T("Approved until"), value: st.approvedUntil ? d(st.approvedUntil) : T("never") },
+            ],
+          },
+        ];
+      });
+    },
+  },
+  {
+    key: "positions_open",
+    name: "Open positions",
+    description: "Reminds QA of supplier management positions that are still open.",
+    area: "Suppliers",
+    defaultAutonomy: "signal",
+    allowed: ["signal"],
+    defaultParams: { days: 30 },
+    paramLabels: { days: "Signal after this many days open" },
+    run: (s, p) =>
+      (s.positions ?? [])
+        .filter((x) => x.status === "open" && daysBetween(x.created_at.slice(0, 10), s.today) >= p.days)
+        .map((x) => ({
+          fingerprint: `position_open:${x.id}`,
+          severity: "info" as const,
+          title: T("Position still open: {title}", { title: T(x.title) }),
+          detail: x.question ? T(x.question) : T("Decide it in Settings, Suppliers, Positions."),
+          source_type: "positions",
+          source_id: x.id,
+          source_label: T(x.title),
+          evidence: [{ label: T("Open since"), value: d(x.created_at.slice(0, 10)) }],
+        })),
   },
   {
     key: "goods_in_supplier",

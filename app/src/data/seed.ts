@@ -13,6 +13,17 @@ import type {
   DocumentRow,
   DocumentVersion,
   Equipment,
+  MachineValidation,
+  MachineValidationSignoff,
+  Hazard,
+  HazardMethod,
+  ProductGroup,
+  SupplierArticle,
+  SupplierContact,
+  SupplierDocument,
+  SupplierDocumentType,
+  SupplierProductGroup,
+  SupplierType,
   Hold,
   LabResult,
   LimitSet,
@@ -27,6 +38,10 @@ import type {
   Tables,
 } from "@/domain/types";
 import { RULES } from "@/agent/rules";
+import { STANDARD_TEMPLATE, relevantItemKeys } from "@/domain/machine-validation";
+import { DEFAULT_METHOD, withOutcome } from "@/domain/hazards";
+import { STANDARD_POSITIONS } from "@/domain/templates/positions";
+import { DOCUMENT_TYPES, SUPPLIER_TYPES, typeForKind } from "@/domain/templates/suppliers";
 
 export const DEMO_ORG_ID = "org-northfield";
 
@@ -67,6 +82,7 @@ export function buildSeed() {
       suppliers: true,
       receiving: true,
       equipment: true,
+      machine_validation: true,
       schedule: true,
       documents: true,
       reports: true,
@@ -148,6 +164,7 @@ export function buildSeed() {
     "Metal detector",
     "Check-weigher",
     "Data logger",
+    "Machine",
   ]);
   addList("sample_type", ["Finished product", "Raw material", "Environmental swab", "Process water"]);
   addList("activity_type", [
@@ -619,6 +636,152 @@ export function buildSeed() {
     ),
   ];
 
+  // Supplier management: the standard set, supplier types from the kind, the certificate list as documents.
+  const supplierTypes: SupplierType[] = SUPPLIER_TYPES.map((t) => ({
+    ...base(`st-${t.key}`),
+    key: t.key,
+    name: t.name,
+    kind: t.kind,
+    description: t.description ?? null,
+    uses_product_groups: t.uses_product_groups ?? false,
+    active: true,
+    sort: t.sort,
+  }));
+  const supplierDocumentTypes: SupplierDocumentType[] = DOCUMENT_TYPES.map((d) => ({
+    ...base(`sdt-${d.key}`),
+    key: d.key,
+    name: d.name,
+    scope: d.scope,
+    supplier_types: d.supplier_types,
+    validity_months: d.validity_months,
+    required: d.required ?? true,
+    alt_group: d.alt_group ?? null,
+    required_when: d.required_when ?? null,
+    form: d.form ?? null,
+    section: d.section ?? null,
+    is_certificate: d.is_certificate ?? false,
+    active: true,
+    description: d.description ?? null,
+    sort: d.sort,
+  }));
+  for (const s of suppliers) {
+    s.supplier_type = typeForKind(s.kind);
+    s.inactive = false;
+    s.external_ref = null;
+    s.exception_reason = null;
+  }
+  let sd = 0;
+  const supDoc = (
+    supplierId: string,
+    typeKey: string,
+    status: SupplierDocument["status"],
+    validUntil: string | null,
+    extra: Partial<SupplierDocument> = {},
+  ): SupplierDocument => ({
+    ...base(`sd-${++sd}`),
+    supplier_id: supplierId,
+    article_id: null,
+    type_key: typeKey,
+    version: 1,
+    file_path: null,
+    file_name: null,
+    mime_type: null,
+    size: null,
+    scheme: null,
+    issuer: null,
+    valid_until: validUntil,
+    status,
+    note: null,
+    review_note: null,
+    reviewed_by: status === "submitted" ? null : eva.full_name,
+    reviewed_at: status === "submitted" ? null : at(-30),
+    uploaded_by: "System",
+    uploaded_via: "conversion",
+    form_data: null,
+    ...extra,
+  });
+  const supplierDocuments: SupplierDocument[] = suppliers.flatMap((s) => [
+    ...s.certificates.map((c) =>
+      supDoc(s.id, "gfsi_certificate", "approved", c.valid_until, {
+        scheme: c.scheme,
+        note: "Converted from the earlier certificate list",
+      }),
+    ),
+    ...(s.specification_valid_until && ["raw_material", "auxiliary", "trade"].includes(s.supplier_type ?? "")
+      ? [supDoc(s.id, "supplier_specification", "approved", s.specification_valid_until)]
+      : []),
+  ]);
+  // A contact of Valle Verde who uses the supplier portal (open it from the demo sign-in screen).
+  const supplierContacts: SupplierContact[] = [
+    {
+      ...base("sc-1"),
+      supplier_id: "sup-valle",
+      full_name: "Lucía Romero",
+      email: "quality@valleverdetomatoes.example",
+      locale: "en",
+      active: true,
+      user_id: "demo-contact-1",
+      invited_at: dayOffset(-20) + "T09:00:00Z",
+      invited_by: "Eva Lindqvist",
+      accepted_at: dayOffset(-19) + "T10:12:00Z",
+      last_reminded_at: null,
+    },
+    // The same login also supplies as a second company: the portal asks first for whom to work.
+    {
+      ...base("sc-2"),
+      supplier_id: "sup-onion",
+      full_name: "Lucía Romero",
+      email: "quality@valleverdetomatoes.example",
+      locale: "en",
+      active: true,
+      user_id: "demo-contact-1",
+      invited_at: dayOffset(-6) + "T09:00:00Z",
+      invited_by: "Eva Lindqvist",
+      accepted_at: dayOffset(-5) + "T08:40:00Z",
+      last_reminded_at: null,
+    },
+  ];
+  const supplierArticles: SupplierArticle[] = [
+    ["sa-1", "sup-valle", "10021", "Tomato paste 28-30 Brix"],
+    ["sa-2", "sup-valle", "10022", "Diced tomatoes in juice"],
+  ].map(([id, supplierId, number, name]) => ({
+    ...base(id),
+    supplier_id: supplierId,
+    article_number: number,
+    name,
+    product_group_id: "pg-1",
+    product_type: "processing" as const,
+    category: "ambient" as const,
+    discontinued: false,
+    ean: null,
+    packaging_level: null,
+    shelf_life_days: 540,
+    ph: 4.2,
+    aw: null,
+  }));
+  supplierDocuments.push(
+    supDoc("sup-valle", "product_specification", "approved", dayOffset(700), {
+      article_id: "sa-1",
+      uploaded_via: "qa",
+      uploaded_by: tom.full_name,
+    }),
+    supDoc("sup-valle", "allergen_declaration", "submitted", null, {
+      article_id: "sa-1",
+      uploaded_via: "qa",
+      uploaded_by: tom.full_name,
+      file_name: "Allergen declaration 10021.pdf",
+    }),
+  );
+  const supplierProductGroups: SupplierProductGroup[] = [
+    {
+      ...base("spg-1"),
+      supplier_id: "sup-valle",
+      product_group_id: "pg-1",
+      analysis_frequency: null,
+      frequency_rationale: null,
+    },
+  ];
+
   const del = (
     n: number,
     off: number,
@@ -683,6 +846,205 @@ export function buildSeed() {
     next_due_on: dayOffset(nextOff as number),
     active: true,
   }));
+  equipment.push(
+    {
+      ...base("eq-8"),
+      code: "MA-01",
+      name: "Vacuum packer line 1",
+      kind: "Machine",
+      location: "Packing",
+      tolerance: null,
+      interval_months: 12,
+      last_calibrated_on: null,
+      next_due_on: null,
+      active: true,
+    },
+    {
+      ...base("eq-9"),
+      code: "MA-02",
+      name: "Slicer line 2",
+      kind: "Machine",
+      location: "Production",
+      tolerance: null,
+      interval_months: 12,
+      last_calibrated_on: null,
+      next_due_on: null,
+      active: true,
+    },
+  );
+
+  // Machine validation: one released replacement (class C) and one slicer in progress (class B).
+  const qKeys = STANDARD_TEMPLATE.questions.map((q) => q.key);
+  const yesAt = (i: number) =>
+    Object.fromEntries(qKeys.map((k, j) => [k, j < i ? false : j === i ? true : null]));
+  const allOk = (cls: "B" | "C") =>
+    Object.fromEntries(relevantItemKeys(STANDARD_TEMPLATE, cls).map((k) => [k, { status: "ok" as const }]));
+  const machineValidations: MachineValidation[] = [
+    {
+      ...base("mv-1"),
+      created_at: at(-40),
+      number: `${y}-MV-001`,
+      title: "Replacement vacuum packer line 1",
+      equipment_id: "eq-8",
+      template: structuredClone(STANDARD_TEMPLATE),
+      fields: {
+        project_no: "TD-2026-014",
+        started_on: dayOffset(-40),
+        requested_by: "Technical department",
+        department: "Packing",
+        supplier: "Multivac",
+        serial: "R 245 / 2026",
+        change_type: "Replacement",
+        product_status: "Sealed packaging",
+        reason: "The old packer reached the end of its service life.",
+        intended_use: "Vacuum packing of chilled soups in trays.",
+        cleaning_method: "Wet, daily",
+      },
+      decision: yesAt(4),
+      risk_class: "C",
+      checks: allOk("C"),
+      files: [],
+      status: "released",
+      go_live_on: dayOffset(-30),
+      qa_conclusion: "Same model as before, installation verified and first cleaning approved.",
+      release_conditions: null,
+      valid_for: "Line 1, all tray products",
+      decided_by: eva.full_name,
+      decided_at: at(-31),
+    },
+    {
+      ...base("mv-2"),
+      created_at: at(-6),
+      number: `${y}-MV-002`,
+      title: "New slicer line 2",
+      equipment_id: "eq-9",
+      template: structuredClone(STANDARD_TEMPLATE),
+      fields: {
+        project_no: "TD-2026-021",
+        started_on: dayOffset(-6),
+        requested_by: "Production",
+        department: "Production",
+        supplier: "Treif",
+        change_type: "New",
+        product_status: "Unpackaged product",
+        reason: "Extra slicing capacity for the new ready meal line.",
+        intended_use: "Slicing cooked chicken fillet.",
+        cleaning_method: "Wet, dismantling of the blade guard",
+      },
+      decision: yesAt(2),
+      risk_class: "B",
+      checks: {
+        ...Object.fromEntries(
+          relevantItemKeys(STANDARD_TEMPLATE, "B")
+            .filter((k) => k.startsWith("release.") || k.startsWith("food_contact."))
+            .map((k) => [k, { status: "ok" as const }]),
+        ),
+        "hygienic_design.covers": {
+          status: "nok",
+          evidence: "The drive belt above the product zone is open.",
+        },
+      },
+      files: [],
+      status: "open",
+      go_live_on: null,
+      qa_conclusion: null,
+      release_conditions: null,
+      valid_for: null,
+      decided_by: null,
+      decided_at: null,
+    },
+  ];
+  const signoff = (
+    n: number,
+    validation: string,
+    discipline: string,
+    who: Person,
+    off: number,
+  ): MachineValidationSignoff => ({
+    ...base(`mvs-${n}`),
+    validation_id: validation,
+    discipline,
+    person_id: who.id,
+    person_name: who.full_name,
+    note: null,
+    signed_at: at(off),
+  });
+  // Hazard analysis of raw materials: four product groups of a soup maker, default method (3 x 3).
+  const hazardMethods: HazardMethod[] = [{ ...base("hm-1"), ...DEFAULT_METHOD }];
+  const productGroups: ProductGroup[] = [
+    ["pg-1", "GROENTE", "Vegetables (tomatoes, onions, leeks)"],
+    ["pg-2", "ZUIVEL", "Dairy (cream, butter)"],
+    ["pg-3", "KRUID", "Dried herbs and spices"],
+    ["pg-4", "PLUIM", "Poultry meat (cooked chicken)"],
+  ].map(([id, code, name]) => ({
+    ...base(id),
+    code,
+    name,
+    description: null,
+    external_ref: null,
+    archived_at: null,
+    archived_by: null,
+  }));
+  let hz = 0;
+  const hazardRow = (
+    group: string,
+    name: string,
+    category: Hazard["category"],
+    likelihood: number,
+    severity: number,
+    rationale: string | null,
+    control: Hazard["control"] = "supplier",
+  ): Hazard =>
+    withOutcome(
+      {
+        ...base(`hz-${++hz}`),
+        product_group_id: group,
+        name,
+        category,
+        likelihood,
+        severity,
+        risk_level: null,
+        risk_source: null,
+        risk_raw: null,
+        relevant: true,
+        control,
+        rationale,
+        source: "manual" as const,
+        external_ref: null,
+        archived_at: null,
+        archived_by: null,
+      },
+      DEFAULT_METHOD,
+    );
+  const hazards: Hazard[] = [
+    hazardRow("pg-1", "Pesticide residues", "chemical", 2, 2, "Reg. (EC) 396/2005; RASFF notifications"),
+    hazardRow(
+      "pg-1",
+      "Listeria monocytogenes",
+      "microbiological",
+      1,
+      3,
+      "Washed and cooked in our own process",
+      "both",
+    ),
+    hazardRow("pg-1", "Stones and soil", "physical", 2, 1, "Removed by washing", "own_process"),
+    hazardRow("pg-2", "Listeria monocytogenes", "microbiological", 2, 3, "Reg. (EC) 2073/2005"),
+    hazardRow("pg-2", "Milk (allergen)", "allergen", 3, 2, "Allergen in the product itself; labelling"),
+    hazardRow("pg-3", "Salmonella", "microbiological", 2, 3, "RASFF notifications on herbs and spices"),
+    hazardRow("pg-3", "Aflatoxin B1", "chemical", 2, 3, "Reg. (EU) 2023/915"),
+    hazardRow("pg-3", "Adulteration (dyes)", "chemical", 1, 3, "Food fraud history (EU Food Fraud Network)"),
+    hazardRow("pg-4", "Salmonella", "microbiological", 2, 3, "Reg. (EC) 2073/2005"),
+    hazardRow("pg-4", "Bone fragments", "physical", 2, 2, "Customer complaints in the sector"),
+  ];
+
+  const machineValidationSignoffs: MachineValidationSignoff[] = [
+    signoff(1, "mv-1", "qa", eva, -31),
+    signoff(2, "mv-1", "technical", tom, -32),
+    signoff(3, "mv-1", "production", sara, -32),
+    signoff(4, "mv-1", "hygiene", daan, -32),
+    signoff(5, "mv-1", "hse", alex, -31),
+    signoff(6, "mv-2", "technical", tom, -1),
+  ];
 
   const complaint = (
     n: number,
@@ -902,6 +1264,18 @@ export function buildSeed() {
       "draft",
       false,
       -1,
+    ),
+    action(
+      8,
+      "Fit a closed cover over the slicer drive belt",
+      "machine_validations",
+      "mv-2",
+      `${y}-MV-002`,
+      sara.id,
+      10,
+      "open",
+      true,
+      -3,
     ),
   ];
 
@@ -1193,6 +1567,40 @@ export function buildSeed() {
     equipment,
     system_maintenance: [],
     qa_meetings: [],
+    machine_validations: machineValidations,
+    machine_validation_signoffs: machineValidationSignoffs,
+    hazard_methods: hazardMethods,
+    product_groups: productGroups,
+    hazards,
+    hazard_imports: [],
+    supplier_types: supplierTypes,
+    supplier_document_types: supplierDocumentTypes,
+    supplier_articles: supplierArticles,
+    supplier_contacts: supplierContacts,
+    form_drafts: [],
+    form_settings: [],
+    machine_validation_templates: [],
+    listeria_answers: [],
+    api_keys: [],
+    positions: STANDARD_POSITIONS.map((x, i) => ({
+      ...base(`pos-${x.key}`),
+      key: x.key,
+      title: x.title,
+      question: x.question,
+      status: i < 2 ? ("decided" as const) : ("open" as const),
+      value:
+        i === 0
+          ? "Supplier audit including analysis results, before the first delivery."
+          : i === 1
+            ? "3 years"
+            : null,
+      rationale: i === 0 ? "Informatieblad 64 §5.3 measure 3." : null,
+      decided_by: i < 2 ? "Eva Lindqvist" : null,
+      decided_at: i < 2 ? dayOffset(-30) + "T10:00:00Z" : null,
+      sort: x.sort,
+    })),
+    supplier_product_groups: supplierProductGroups,
+    supplier_documents: supplierDocuments,
     tasks,
     document_categories: documentCategories,
     documents,
@@ -1207,6 +1615,7 @@ export function buildSeed() {
     [`HLD-${y}`]: holds.length,
     [`LAB-${y}`]: labResults.length,
     [`GIN-${y}`]: deliveries.length,
+    [`MV-${y}`]: machineValidations.length,
   };
   void alex;
   return { ...data, __audit: [] as AuditEntry[], __counters: counters };

@@ -35,6 +35,18 @@ export async function asUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): Pro
   })) as T;
 }
 
+/**
+ * Runs fn as a supplier contact working for one chosen customer (supplier_contacts.id).
+ * The portal policies only answer when that contact belongs to userId (0018_portal_multiple_customers.sql).
+ */
+export async function asPortal<T>(userId: string, contactId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return (await db().begin(async (tx) => {
+    await tx`select set_config('request.jwt.claim.sub', ${userId}, true)`;
+    await tx`select set_config('app.portal_contact', ${contactId}, true)`;
+    return fn(tx);
+  })) as T;
+}
+
 /** Runs fn in a transaction as the quality agent (service role); triggers keep it from deciding. */
 export async function asService<T>(actor: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   return (await db().begin(async (tx) => {
