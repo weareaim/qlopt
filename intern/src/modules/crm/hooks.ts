@@ -14,15 +14,10 @@ export function useDeals() {
   return useQuery({ queryKey: ["deals"], queryFn: () => api.listDeals() });
 }
 
-/** Na elke wijziging: alle CRM-lijsten opnieuw ophalen (klein volume, dus eenvoud boven precisie). */
+/** Na elke wijziging: alle gegevens opnieuw ophalen (klein volume, dus eenvoud boven precisie). */
 export function useRefresh() {
   const qc = useQueryClient();
-  return () =>
-    Promise.all([
-      qc.invalidateQueries({ queryKey: ["companies"] }),
-      qc.invalidateQueries({ queryKey: ["company"] }),
-      qc.invalidateQueries({ queryKey: ["deals"] }),
-    ]);
+  return () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "me" });
 }
 
 export function errorMessage(e: unknown): string {

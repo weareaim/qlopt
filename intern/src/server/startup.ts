@@ -2,13 +2,16 @@
 //   DATABASE_URL       Postgres (Cubli zet die bij het koppelen van de database)
 //   USERS              accounts, gescheiden door ';', elk als e-mail|Naam|Initialen
 //                      bijv. "michiel@x.nl|Michiel|MD;maarten@x.nl|Maarten|MV"
-//   INITIAL_PASSWORD   startwachtwoord voor accounts zonder wachtwoord; bij de eerste inlog kiest
-//                      ieder een eigen wachtwoord. Daarna weghalen.
+//   APP_DB_DATABASE_URL  de app-database (Cubli zet die bij het koppelen van app-db). Dan loggen
+//                      jullie in met het wachtwoord van de Qlopt-app en is INITIAL_PASSWORD niet nodig.
+//   INITIAL_PASSWORD   alleen zonder app-database (lokaal): startwachtwoord voor accounts zonder
+//                      wachtwoord; bij de eerste inlog kiest ieder een eigen wachtwoord.
 //   RESET_2FA          optioneel, initialen (bijv. "MV"): tweestaps van dat account opnieuw instellen
 //                      bij de volgende inlog (telefoon kwijt). Daarna weghalen.
 import { db } from "./db";
 import { migrate } from "./migrate";
 import { hashPassword, normalizeEmail } from "./auth";
+import { appLoginEnabled } from "./app-login";
 
 let started: Promise<void> | undefined;
 
@@ -44,8 +47,9 @@ async function start() {
     await sql`insert into users (email, name, initials) values (${u.email}, ${u.name}, ${u.initials})
       on conflict (initials) do update set email = excluded.email, name = excluded.name`;
   }
+  if (appLoginEnabled()) console.log("[startup] inloggen met het wachtwoord van de Qlopt-app");
   const initial = process.env.INITIAL_PASSWORD;
-  if (initial && initial.length >= 12) {
+  if (!appLoginEnabled() && initial && initial.length >= 12) {
     const missing = await sql`select id from users where password_hash is null`;
     for (const row of missing) {
       await sql`update users set password_hash = ${await hashPassword(initial)}, must_change_password = true

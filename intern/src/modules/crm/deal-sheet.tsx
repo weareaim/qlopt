@@ -7,6 +7,7 @@ import { deleteDeal, saveCompany, saveDeal } from "@/data/api";
 import { DEFAULT_ONCE, STAGES, type Deal, type Stage } from "@/domain/crm";
 import { useMe, useUsers } from "@/app/session";
 import { useAction, useCompanies } from "./hooks";
+import { useWorkflowSuggestion } from "@/modules/planning/workflow-sheets";
 
 const NEW = "__nieuw__";
 
@@ -27,6 +28,7 @@ export function DealSheet({
   const users = useUsers().data ?? [];
   const companies = useCompanies().data ?? [];
   const me = useMe().data?.user;
+  const workflows = useWorkflowSuggestion();
   const fresh = () => ({
     company_id: companyId ?? "",
     new_company: "",
@@ -66,7 +68,7 @@ export function DealSheet({
   const save = useAction(async () => {
     let company = form.company_id;
     if (company === NEW) company = (await saveCompany({ data: { name: form.new_company, owner_id: form.owner_id || null } })).id;
-    return saveDeal({
+    const saved = await saveDeal({
       data: {
         id: deal?.id,
         company_id: company,
@@ -79,6 +81,11 @@ export function DealSheet({
         lost_reason: form.lost_reason,
       },
     });
+    if (form.stage !== deal?.stage) {
+      const name = companies.find((c) => c.id === company)?.name ?? form.new_company;
+      void workflows.suggest({ dealId: saved.id, companyId: company, companyName: name, stage: form.stage });
+    }
+    return saved;
   }, deal ? "Kans opgeslagen" : "Kans toegevoegd");
   const remove = useAction(() => deleteDeal({ data: { id: deal!.id } }), "Kans verwijderd");
 
@@ -95,6 +102,8 @@ export function DealSheet({
   }
 
   return (
+    <>
+    {workflows.sheet}
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
@@ -191,6 +200,7 @@ export function DealSheet({
         </div>
       </form>
     </Sheet>
+    </>
   );
 }
 

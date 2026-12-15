@@ -22,6 +22,7 @@ import { CompanySheet } from "@/modules/crm/company-sheet";
 import { ContactSheet } from "@/modules/crm/contact-sheet";
 import { DealSheet } from "@/modules/crm/deal-sheet";
 import { useAction, useCompany } from "@/modules/crm/hooks";
+import { CompanyWork } from "@/modules/planning/company-work";
 
 export const Route = createFileRoute("/klanten_/$id")({ component: CompanyPage });
 
@@ -130,6 +131,8 @@ function CompanyPage() {
               </Panel>
             )}
           </Section>
+
+          <CompanyWork companyId={company.id} />
 
           <Section title="Tijdlijn">
             <Timeline companyId={company.id} items={timeline} />

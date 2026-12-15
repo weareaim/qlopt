@@ -51,20 +51,25 @@ export function PageHeader({
 
 export function Section({
   title,
+  description,
   aside,
   children,
   className,
 }: {
   title?: React.ReactNode;
+  description?: React.ReactNode;
   aside?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
     <section className={cn("mt-8 first:mt-0", className)}>
-      {title || aside ? (
+      {title || aside || description ? (
         <div className="mb-3 flex items-baseline justify-between gap-4">
-          {title ? <h2 className="font-heading text-[16.5px] text-foreground">{title}</h2> : <span />}
+          <div>
+            {title ? <h2 className="font-heading text-[16.5px] text-foreground">{title}</h2> : null}
+            {description ? <p className="mt-0.5 text-[13.5px] text-muted">{description}</p> : null}
+          </div>
           {aside ? <div className="text-[13.5px] text-muted">{aside}</div> : null}
         </div>
       ) : null}

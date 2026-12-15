@@ -69,7 +69,7 @@ export function SignIn() {
           </span>
         </div>
         <h1 className="font-display text-[26px]">Inloggen</h1>
-        <p className="mt-1.5 text-[14.5px] text-muted">Alleen voor Michiel, Maarten en Jan.</p>
+        <p className="mt-1.5 text-[14.5px] text-muted">Met je account van de Qlopt-app. Alleen voor Michiel, Maarten en Jan.</p>
 
         <form onSubmit={submit} className="mt-6 flex flex-col gap-4" noValidate>
           <Field label="E-mailadres" htmlFor="email">

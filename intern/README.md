@@ -4,13 +4,20 @@ Interne CRM voor Michiel (MD), Maarten (MV) en Jan (JP). Draait los van `app/` e
 database, op intern.qlopt-kwaliteit.nl. Importeert niets uit `app/` of `site/`; de huisstijl en de
 basiscomponenten zijn gekopieerd.
 
-## Wat er is (fase 1 en 2)
+## Wat er is (fase 1 tot en met 3)
 
-- Inloggen met wachtwoord en verplichte tweestaps (authenticator-app). Geen registratie.
+- Inloggen met het account van de Qlopt-app plus verplichte tweestaps (authenticator-app). Geen registratie.
 - Klanten met contactpersonen (één primair contact) en een tijdlijn met notities en gebeurtenissen.
 - Salesfunnel: Kans, Offerte, Deal, Afgewezen (met verplichte reden). Slepen tussen kolommen.
 
-Volgt: taken en weekplanning, AI-verwerking van gespreksverslagen, bestanden.
+- Mijn planning (startpagina): vandaag met dagbudget, deze week, poolwerk dat nog past, uiterste datums.
+- Taken met pool en Pak op, nieuw-taakformulier in vier stappen, taken en workflows op de klantpagina.
+- Workflows (Offertetraject, Onboarding Qlopt): de funnel stelt ze voor bij Offerte en Deal; wacht op klant.
+- Teamweek: pool-rij en een rij per persoon, slepen of tikken om te verdelen.
+- Uren: optioneel bij afvinken, ook zonder taak, overzicht per week met csv.
+- Instellingen: rooster per persoon, vrije dagen, workflows bewerken.
+
+Volgt: AI-verwerking van gespreksverslagen, bestanden.
 Plan: Qlopt-project, `ontwikkeling/2026-12-15 plan interne CRM.md`.
 
 ## Variabelen (in Cubli)
@@ -19,10 +26,12 @@ Plan: Qlopt-project, `ontwikkeling/2026-12-15 plan interne CRM.md`.
 | --- | --- |
 | `DATABASE_URL` | gezet door Cubli bij het koppelen van `intern-db` |
 | `USERS` | `email\|Naam\|Initialen` gescheiden door `;` |
-| `INITIAL_PASSWORD` | startwachtwoord (minstens 12 tekens) voor accounts zonder wachtwoord; daarna weghalen |
+| `APP_DB_DATABASE_URL` | gezet door Cubli bij het koppelen van `app-db`; de CRM leest alleen `auth.users.password_hash` van de accounts in `USERS` |
+| `INITIAL_PASSWORD` | alleen zonder app-database (lokaal): startwachtwoord, minstens 12 tekens |
 | `RESET_2FA` | optioneel, initialen: tweestaps opnieuw instellen (telefoon kwijt); daarna weghalen |
 
-Eerste inlog: e-mail plus startwachtwoord, QR-code scannen, code invullen en een eigen wachtwoord kiezen.
+Eerste inlog: e-mail en wachtwoord van de Qlopt-app, QR-code scannen, code invullen. Wachtwoord wijzigen of
+vergeten gaat via de app.
 
 ## Lokaal
 

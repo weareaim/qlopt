@@ -1,16 +1,20 @@
 import * as React from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Building2, KanbanSquare, LogOut, type LucideIcon } from "lucide-react";
+import { Building2, CalendarCheck, Clock, KanbanSquare, LogOut, Settings, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "@/components/app/wordmark";
 import { useMe, useSignOut } from "@/app/session";
 
-type NavItem = { to: string; label: string; icon: LucideIcon };
+type NavItem = { to: string; label: string; icon: LucideIcon; mobile?: boolean };
 
-// Taken, verslagen en bestanden volgen in fase 3 tot en met 5.
+// Verslagen en bestanden volgen in fase 4 en 5.
 export const NAV: NavItem[] = [
-  { to: "/", label: "Funnel", icon: KanbanSquare },
-  { to: "/klanten", label: "Klanten", icon: Building2 },
+  { to: "/", label: "Planning", icon: CalendarCheck, mobile: true },
+  { to: "/team", label: "Team", icon: Users, mobile: true },
+  { to: "/funnel", label: "Funnel", icon: KanbanSquare, mobile: true },
+  { to: "/klanten", label: "Klanten", icon: Building2, mobile: true },
+  { to: "/uren", label: "Uren", icon: Clock },
+  { to: "/instellingen", label: "Instellingen", icon: Settings },
 ];
 
 function isActive(pathname: string, to: string) {
@@ -30,7 +34,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </a>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur md:hidden">
         <Brand />
-        <UserMenu compact />
+        <div className="flex items-center gap-1">
+          {NAV.filter((item) => !item.mobile).map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              aria-label={item.label}
+              className={cn(
+                "flex size-10 items-center justify-center rounded-full",
+                isActive(pathname, item.to) ? "bg-primary-tint text-primary" : "text-muted",
+              )}
+            >
+              <item.icon className="size-5" />
+            </Link>
+          ))}
+          <UserMenu compact />
+        </div>
       </header>
       <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-line bg-surface md:flex">
         <div className="px-5 pb-6 pt-6">
@@ -56,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Hoofdmenu"
         className="safe-bottom fixed inset-x-0 bottom-0 z-30 flex h-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] border-t border-line bg-surface md:hidden"
       >
-        {NAV.map((item) => {
+        {NAV.filter((item) => item.mobile).map((item) => {
           const active = isActive(pathname, item.to);
           return (
             <Link
@@ -80,7 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
 function Brand() {
   return (
-    <Link to="/" className="inline-flex items-center gap-2 rounded-[6px]" aria-label="Naar de funnel">
+    <Link to="/" className="inline-flex items-center gap-2 rounded-[6px]" aria-label="Naar je planning">
       <Wordmark className="h-[22px]" />
       <span className="rounded-full bg-primary-tint px-2 py-0.5 text-[12px] font-semibold text-primary">intern</span>
     </Link>

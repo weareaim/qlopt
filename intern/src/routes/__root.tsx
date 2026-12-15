@@ -76,7 +76,7 @@ function NotFoundScreen() {
     <main className="mx-auto max-w-md px-6 py-24 text-center">
       <h1 className="font-display text-[32px]">Pagina niet gevonden</h1>
       <Button asChild className="mt-6">
-        <Link to="/">Naar de funnel</Link>
+        <Link to="/">Naar je planning</Link>
       </Button>
     </main>
   );

@@ -10,7 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as FunnelRouteImport } from './routes/funnel'
+import { Route as InstellingenRouteImport } from './routes/instellingen'
 import { Route as KlantenRouteImport } from './routes/klanten'
+import { Route as TeamRouteImport } from './routes/team'
+import { Route as UrenRouteImport } from './routes/uren'
 import { Route as KlantenIdRouteImport } from './routes/klanten_.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -18,9 +22,29 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FunnelRoute = FunnelRouteImport.update({
+  id: '/funnel',
+  path: '/funnel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstellingenRoute = InstellingenRouteImport.update({
+  id: '/instellingen',
+  path: '/instellingen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KlantenRoute = KlantenRouteImport.update({
   id: '/klanten',
   path: '/klanten',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamRoute = TeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UrenRoute = UrenRouteImport.update({
+  id: '/uren',
+  path: '/uren',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KlantenIdRoute = KlantenIdRouteImport.update({
@@ -31,31 +55,69 @@ const KlantenIdRoute = KlantenIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/funnel': typeof FunnelRoute
+  '/instellingen': typeof InstellingenRoute
   '/klanten': typeof KlantenRoute
+  '/team': typeof TeamRoute
+  '/uren': typeof UrenRoute
   '/klanten/$id': typeof KlantenIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/funnel': typeof FunnelRoute
+  '/instellingen': typeof InstellingenRoute
   '/klanten': typeof KlantenRoute
+  '/team': typeof TeamRoute
+  '/uren': typeof UrenRoute
   '/klanten/$id': typeof KlantenIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/funnel': typeof FunnelRoute
+  '/instellingen': typeof InstellingenRoute
   '/klanten': typeof KlantenRoute
+  '/team': typeof TeamRoute
+  '/uren': typeof UrenRoute
   '/klanten_/$id': typeof KlantenIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/klanten' | '/klanten/$id'
+  fullPaths:
+    | '/'
+    | '/funnel'
+    | '/instellingen'
+    | '/klanten'
+    | '/team'
+    | '/uren'
+    | '/klanten/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/klanten' | '/klanten/$id'
-  id: '__root__' | '/' | '/klanten' | '/klanten_/$id'
+  to:
+    | '/'
+    | '/funnel'
+    | '/instellingen'
+    | '/klanten'
+    | '/team'
+    | '/uren'
+    | '/klanten/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/funnel'
+    | '/instellingen'
+    | '/klanten'
+    | '/team'
+    | '/uren'
+    | '/klanten_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  FunnelRoute: typeof FunnelRoute
+  InstellingenRoute: typeof InstellingenRoute
   KlantenRoute: typeof KlantenRoute
+  TeamRoute: typeof TeamRoute
+  UrenRoute: typeof UrenRoute
   KlantenIdRoute: typeof KlantenIdRoute
 }
 
@@ -68,11 +130,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/funnel': {
+      id: '/funnel'
+      path: '/funnel'
+      fullPath: '/funnel'
+      preLoaderRoute: typeof FunnelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/instellingen': {
+      id: '/instellingen'
+      path: '/instellingen'
+      fullPath: '/instellingen'
+      preLoaderRoute: typeof InstellingenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/klanten': {
       id: '/klanten'
       path: '/klanten'
       fullPath: '/klanten'
       preLoaderRoute: typeof KlantenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/team': {
+      id: '/team'
+      path: '/team'
+      fullPath: '/team'
+      preLoaderRoute: typeof TeamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/uren': {
+      id: '/uren'
+      path: '/uren'
+      fullPath: '/uren'
+      preLoaderRoute: typeof UrenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/klanten_/$id': {
@@ -87,7 +177,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  FunnelRoute: FunnelRoute,
+  InstellingenRoute: InstellingenRoute,
   KlantenRoute: KlantenRoute,
+  TeamRoute: TeamRoute,
+  UrenRoute: UrenRoute,
   KlantenIdRoute: KlantenIdRoute,
 }
 export const routeTree = rootRouteImport

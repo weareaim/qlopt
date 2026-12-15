@@ -3,10 +3,13 @@
 //   * Tweestaps (TOTP) is verplicht. Bij de eerste inlog krijgt de gebruiker een QR-code.
 //   * Sessies: willekeurig token in een httpOnly-cookie; de database bewaart alleen de SHA-256.
 //   * Accounts komen uit de variabele USERS (startup.ts); registreren kan niet.
+//   * Met een gekoppelde app-database (app-login.ts) geldt het wachtwoord van de Qlopt-app;
+//     zonder (lokaal) een eigen wachtwoord met startwachtwoord.
 import { randomBytes, scrypt as scryptCb, createHash, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { db } from "./db";
 import { newSecret, otpauthUri, verifyCode } from "./totp";
+import { appLoginEnabled, appPasswordHash } from "./app-login";
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
 
@@ -93,7 +96,17 @@ export async function attemptSignIn(input: SignInInput): Promise<SignInResult> {
 
   const [user] = await db()`select id, email, password_hash, must_change_password, totp_secret, totp_pending,
     totp_last_step from users where email = ${email} and active`;
-  const passwordOk = await verifyPassword(input.password, (user?.password_hash as string | undefined) ?? null);
+  const viaApp = appLoginEnabled();
+  // Alleen accounts uit USERS; de app-database wordt alleen voor die e-mailadressen gelezen.
+  const storedHash = user
+    ? viaApp
+      ? await appPasswordHash(email).catch((e) => {
+          console.error("[auth] app-database niet bereikbaar:", e instanceof Error ? e.message : e);
+          return null;
+        })
+      : ((user.password_hash as string | null) ?? null)
+    : null;
+  const passwordOk = await verifyPassword(input.password, storedHash);
   if (!user || !passwordOk) {
     recordFailure(email);
     return { ok: false, error: "E-mailadres of wachtwoord klopt niet." };
@@ -112,7 +125,7 @@ export async function attemptSignIn(input: SignInInput): Promise<SignInResult> {
     const qrSvg = await QRCode.toString(otpauthUri(pending, email), { type: "svg", margin: 1 });
     enroll = { secret: pending, qrSvg };
   }
-  const need = { code: true as const, enroll, newPassword: Boolean(user.must_change_password) };
+  const need = { code: true as const, enroll, newPassword: !viaApp && Boolean(user.must_change_password) };
 
   if (!input.code) return { ok: false, error: null, need };
   if (need.newPassword) {
