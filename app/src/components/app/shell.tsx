@@ -18,6 +18,7 @@ import {
 import { LOCALES, tr } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { Switch } from "@/components/ui/switch";
+import { InboxUploadButton } from "@/components/app/ai-inbox";
 
 function isActive(pathname: string, to: string) {
   if (to === "/") return pathname === "/";
@@ -81,6 +82,9 @@ function Sidebar({ pathname }: { pathname: string }) {
         </Link>
         <div className="mt-2 truncate text-[13px] text-muted" title={organization.name}>
           {organization.name}
+        </div>
+        <div className="mt-4">
+          <InboxUploadButton />
         </div>
       </div>
       <nav aria-label={tr("Main")} className="scroll-fade-y flex-1 overflow-y-auto px-3 pb-4">
@@ -287,7 +291,10 @@ function MobileTopBar() {
       <Link to="/" aria-label={tr("Go to Today")} className="rounded-[6px]">
         <Wordmark className="h-[18px]" />
       </Link>
-      <span className="truncate text-[13px] text-muted">{organization.name}</span>
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="truncate text-[13px] text-muted">{organization.name}</span>
+        <InboxUploadButton compact />
+      </div>
     </header>
   );
 }

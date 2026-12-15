@@ -37,6 +37,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { StatusPill, type Tone } from "@/components/ui/status";
 import { Switch } from "@/components/ui/switch";
 import { ListeriaPanel } from "./listeria-panel";
+import { takePending, useOpenForDocument } from "@/app/ai-forms";
 import { DossierImportSheet } from "./dossier-import-sheet";
 import { AssuranceSheet, GroupStatusLine, useGroupStatus } from "./assurance";
 import { MAX_FILE_BYTES } from "@/data/repo";
@@ -109,6 +110,12 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
   const [review, setReview] = React.useState<SupplierDocument | null>(null);
   const [article, setArticle] = React.useState<SupplierArticle | "new" | null>(null);
   const [bulk, setBulk] = React.useState(false);
+  // The generic upload recognised a certificate of this supplier: open the certificate document.
+  useOpenForDocument("suppliers.certificate", () => {
+    const type = typesFor(data.types, supplier.supplier_type).find((t) => t.is_certificate);
+    if (type) setUpload({ type, article: null });
+    else takePending("suppliers.certificate");
+  });
   const { repo, me, actor } = useReadySession();
   const queryClient = useQueryClient();
   const editable = can("records.edit");
@@ -646,10 +653,35 @@ function UploadSheet({
       setV({ valid_until: "", scheme: "", issuer: "", note: "" });
       setRead(null);
       setError(null);
+      // A certificate from the generic upload: the file is already uploaded, read it here.
+      const doc = target?.type.is_certificate ? takePending("suppliers.certificate") : null;
+      if (doc) void readStored(doc.path, doc.fileName, 0, null);
     }
-  }, [open]);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!target) return null;
   const t = target.type;
+
+  async function readStored(path: string, name: string, size: number, mime: string | null) {
+    setFile({ path, name, size, mime });
+    if (isDemoMode()) return;
+    setBusy("read");
+    try {
+      const r = await readDocument(path, target!.type);
+      if (r) {
+        setRead(r);
+        setV((x) => ({
+          ...x,
+          valid_until: r.valid_until ?? x.valid_until,
+          scheme: r.scheme ?? x.scheme,
+          issuer: r.issuer ?? x.issuer,
+        }));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   const choose = async (f: File | undefined) => {
     if (!f) return;
@@ -658,23 +690,10 @@ function UploadSheet({
     setBusy("upload");
     try {
       const path = await repo.uploadFile(`supplier-documents/${supplier.id}`, f);
-      setFile({ path, name: f.name, size: f.size, mime: f.type || null });
-      if (!isDemoMode()) {
-        setBusy("read");
-        const r = await readDocument(path, t);
-        if (r) {
-          setRead(r);
-          setV((x) => ({
-            ...x,
-            valid_until: r.valid_until ?? x.valid_until,
-            scheme: r.scheme ?? x.scheme,
-            issuer: r.issuer ?? x.issuer,
-          }));
-        }
-      }
+      setBusy(null);
+      await readStored(path, f.name, f.size, f.type || null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
       setBusy(null);
     }
   };

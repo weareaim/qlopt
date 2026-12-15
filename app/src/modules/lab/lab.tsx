@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useOpenForDocument } from "@/app/ai-forms";
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -82,6 +83,7 @@ export function LabPage() {
   const [filter, setFilter] = React.useState("pending");
   const [query, setQuery] = React.useState("");
   const [creating, setCreating] = React.useState(false);
+  useOpenForDocument("lab.sample", () => setCreating(true));
   const all = rows.data ?? [];
 
   const groups: Record<string, (r: LabResult) => boolean> = {

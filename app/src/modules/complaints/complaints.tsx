@@ -1,4 +1,6 @@
 import * as React from "react";
+import { AI_FORMS } from "@/app/ai-forms";
+import { useOpenForDocument } from "@/app/ai-forms";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -68,6 +70,7 @@ export function ComplaintsPage() {
   const [filter, setFilter] = React.useState("new");
   const [query, setQuery] = React.useState("");
   const [creating, setCreating] = React.useState(false);
+  useOpenForDocument("complaints.new", () => setCreating(true));
   const all = rows.data ?? [];
 
   const filtered = useFilteredRows(
@@ -192,10 +195,25 @@ function NewComplaintSheet({ open, onOpenChange }: { open: boolean; onOpenChange
         return info && !v.product ? { product: info.item } : null;
       }}
       submitLabel={tr("Register complaint")}
+      upload={{
+        form: "complaints.new",
+        table: "complaints",
+        profile: {
+          ...AI_FORMS["complaints.new"].profile,
+          instructions:
+            "received_on: the date the complaint was sent or received. description: what was reported, in the reporter's own words, shortened to the facts. " +
+            "food_safety: true only when the report is about a hazard to health (foreign body, allergen, illness, spoilage, wrong date), otherwise false. " +
+            "Choose a category only when it clearly fits.",
+          neverFill: ["handler_id"],
+          // A person judges every complaint before it is registered.
+          autoSave: false,
+        },
+      }}
       onSubmit={async (v) => {
         const row = await insert.mutateAsync({ ...(v as Partial<Complaint>), status: "new" });
         toast.success(tr("{number} registered", { number: row.number }));
         void navigate({ to: "/complaints/$id", params: { id: row.id } });
+        return row;
       }}
     />
   );

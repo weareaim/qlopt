@@ -1,4 +1,6 @@
 import * as React from "react";
+import { AI_FORMS } from "@/app/ai-forms";
+import { useOpenForDocument } from "@/app/ai-forms";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
@@ -109,6 +111,7 @@ export function SuppliersPage() {
   const [query, setQuery] = React.useState("");
   const [creating, setCreating] = React.useState(false);
   const dossierData = useDossierData();
+  useOpenForDocument("suppliers.new", () => setCreating(true));
   const all = rows.data ?? [];
   const count = (s: SupplierStatus) => all.filter((r) => r.status === s).length;
 
@@ -238,6 +241,19 @@ function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
       fields={fields}
       initial={{ supplier_type: "raw_material", risk: "medium" }}
       submitLabel={tr("Add supplier")}
+      upload={{
+        form: "suppliers.new",
+        table: "suppliers",
+        profile: {
+          ...AI_FORMS["suppliers.new"].profile,
+          instructions:
+            "name: the supplier's company name, not a brand or a person. materials: what they supply, separated by commas. " +
+            "specification_valid_until: only when the document states how long the specification is valid.",
+          // The risk is quality's judgement; a new supplier is always checked before saving.
+          neverFill: ["risk"],
+          autoSave: false,
+        },
+      }}
       onSubmit={async (v) => {
         const materials = String(v.materials ?? "")
           .split(",")
@@ -257,6 +273,7 @@ function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
         });
         toast.success(`${row.name} added`);
         void navigate({ to: "/suppliers/$id", params: { id: row.id } });
+        return row;
       }}
     />
   );
@@ -271,6 +288,7 @@ export function SupplierDetailPage({ id }: { id: string }) {
     order: { column: "received_on", ascending: false },
   });
   const complaints = useRows("complaints", { order: { column: "received_on", ascending: false } });
+  // A certificate from the generic upload opens the certificate document in the dossier (SupplierDossier).
   const [sheet, setSheet] = React.useState<null | "assess" | "status">(null);
   const [creatingAction, setCreatingAction] = React.useState(false);
   const s = q.data;

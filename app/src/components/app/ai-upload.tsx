@@ -17,6 +17,9 @@ import {
   type ExtractResult,
 } from "@/domain/ai-extract";
 import { isDemoMode } from "@/lib/mode";
+import { AI_FORMS, takePending, type AiForm } from "@/app/ai-forms";
+import { useDocumentRouter } from "@/components/app/ai-inbox";
+import type { ClassifyResult } from "@/domain/ai-extract";
 import { getLocale, tr, trn } from "@/lib/i18n";
 import { today } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -51,7 +54,7 @@ function toExtractFields(fields: FieldDef[]): ExtractField[] {
   }));
 }
 
-async function uploadToInbox(file: File): Promise<string> {
+export async function uploadToInbox(file: File): Promise<string> {
   const form = new FormData();
   form.set("folder", "ai-inbox");
   form.set("file", file);
@@ -95,7 +98,7 @@ export async function linkExtraction(extraction: Extraction | null, table: strin
 type State =
   | { step: "idle" }
   | { step: "busy"; label: string }
-  | { step: "mismatch"; result: ExtractResult; file: File }
+  | { step: "mismatch"; result: ExtractResult; elsewhere: ClassifyResult | null | "looking" }
   | { step: "filled"; result: ExtractResult; doubtful: string[]; blocked: string | null };
 
 export function AiUploadBar({
@@ -128,6 +131,16 @@ export function AiUploadBar({
   } | null>(null);
   const input = React.useRef<HTMLInputElement>(null);
   const extractFields = React.useMemo(() => toExtractFields(fields), [fields]);
+  const router = useDocumentRouter();
+  // The form resets its values when it opens; read values go on top of the latest ones.
+  const latest = React.useRef(values);
+  latest.current = values;
+
+  // A document sent here by the generic upload or another form: read it at once.
+  React.useEffect(() => {
+    const doc = takePending(upload.form);
+    if (doc) void readPath(doc.path);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (isDemoMode()) return null;
 
@@ -136,7 +149,8 @@ export function AiUploadBar({
   const apply = async (result: ExtractResult) => {
     const read: FormValues = {};
     for (const [k, v] of Object.entries(result.values)) read[k] = v.value;
-    const merged = complete ? complete({ ...values, ...read }, Object.keys(read)) : { ...values, ...read };
+    const base = latest.current;
+    const merged = complete ? complete({ ...base, ...read }, Object.keys(read)) : { ...base, ...read };
     onApply(merged);
     onExtraction({ result, autoSaved: false });
 
@@ -171,35 +185,44 @@ export function AiUploadBar({
     setState({ step: "filled", result, doubtful, blocked });
   };
 
-  const process = async (file: File, force = false) => {
+  const handle = async (result: ExtractResult) => {
+    if (!result.matches) {
+      setState({ step: "mismatch", result, elsewhere: "looking" });
+      // Find the form this document does belong to.
+      const elsewhere = await router.classifyPath(result.path).catch(() => null);
+      const fits = elsewhere?.form && elsewhere.form !== upload.form ? elsewhere : null;
+      setState((s) => (s.step === "mismatch" && s.result.id === result.id ? { ...s, elsewhere: fits } : s));
+      return;
+    }
+    if (!Object.keys(result.values).length) {
+      toast.warning(tr("Nothing could be read from this document. Fill in the form yourself."));
+      setState({ step: "idle" });
+      return;
+    }
+    await apply(result);
+  };
+
+  /** Reads an uploaded file for this form. */
+  const readPath = async (path: string, extraKind?: string) => {
     try {
-      let result: ExtractResult;
-      if (force && state.step === "mismatch") {
-        // The person decides the document does belong here: read it again with its kind accepted.
-        const kind = (state.result.documentType || file.name).slice(0, 100);
-        const path = state.result.path;
-        setState({ step: "busy", label: tr("Reading document…") });
-        const accepts = [...upload.profile.accepts, kind];
-        result = {
-          ...(await extract(path, { ...upload, profile: { ...upload.profile, accepts } }, extractFields)),
-          matches: true,
-        };
-      } else {
-        setState({ step: "busy", label: tr("Uploading…") });
-        const path = await uploadToInbox(file);
-        setState({ step: "busy", label: tr("Reading document…") });
-        result = await extract(path, upload, extractFields);
-      }
-      if (!result.matches) {
-        setState({ step: "mismatch", result, file });
-        return;
-      }
-      if (!Object.keys(result.values).length) {
-        toast.warning(tr("Nothing could be read from this document. Fill in the form yourself."));
-        setState({ step: "idle" });
-        return;
-      }
-      await apply(result);
+      setState({ step: "busy", label: tr("Reading document…") });
+      const profile = extraKind
+        ? { ...upload.profile, accepts: [...upload.profile.accepts, extraKind.slice(0, 100)] }
+        : upload.profile;
+      const result = await extract(path, { ...upload, profile }, extractFields);
+      // "Read it anyway": the person decided the document belongs here.
+      await handle(extraKind ? { ...result, matches: true } : result);
+    } catch (e) {
+      toast.error(e instanceof Error ? tr(e.message) : String(e));
+      setState({ step: "idle" });
+    }
+  };
+
+  const process = async (file: File) => {
+    try {
+      setState({ step: "busy", label: tr("Uploading…") });
+      const path = await uploadToInbox(file);
+      await readPath(path);
     } catch (e) {
       toast.error(e instanceof Error ? tr(e.message) : String(e));
       setState({ step: "idle" });
@@ -273,11 +296,35 @@ export function AiUploadBar({
             {tr("Recognised as: {kind}.", { kind: state.result.documentType || tr("unknown") })}{" "}
             {state.result.reason}
           </p>
+          {state.elsewhere === "looking" ? (
+            <p className="mt-1 flex items-center gap-2 text-muted">
+              <Loader2 className="size-3.5 animate-spin" />
+              {tr("Looking for the right form…")}
+            </p>
+          ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" type="button" onClick={() => input.current?.click()}>
               {tr("Choose another document")}
             </Button>
-            <Button size="sm" variant="quiet" type="button" onClick={() => void process(state.file, true)}>
+            {state.elsewhere && state.elsewhere !== "looking" ? (
+              <Button
+                size="sm"
+                type="button"
+                onClick={() =>
+                  state.elsewhere && state.elsewhere !== "looking" && void router.route(state.elsewhere)
+                }
+              >
+                {tr("Process as {form}", {
+                  form: AI_FORMS[state.elsewhere.form as AiForm].label().toLowerCase(),
+                })}
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              variant="quiet"
+              type="button"
+              onClick={() => void readPath(state.result.path, state.result.documentType || "document")}
+            >
               {tr("Read it anyway")}
             </Button>
           </div>
