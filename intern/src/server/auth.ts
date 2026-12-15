@@ -92,7 +92,10 @@ export type SignInResult =
 export async function attemptSignIn(input: SignInInput): Promise<SignInResult> {
   const email = normalizeEmail(input.email);
   if (!email || !input.password) return { ok: false, error: "Vul je e-mailadres en wachtwoord in." };
-  if (loginBlocked(email)) return { ok: false, error: "Te veel pogingen. Probeer het over 15 minuten opnieuw." };
+  if (loginBlocked(email)) {
+    console.warn(`[auth] te veel pogingen voor ${email}`);
+    return { ok: false, error: "Te veel pogingen. Probeer het over 15 minuten opnieuw." };
+  }
 
   const [user] = await db()`select id, email, password_hash, must_change_password, totp_secret, totp_pending,
     totp_last_step from users where email = ${email} and active`;
@@ -108,6 +111,9 @@ export async function attemptSignIn(input: SignInInput): Promise<SignInResult> {
     : null;
   const passwordOk = await verifyPassword(input.password, storedHash);
   if (!user || !passwordOk) {
+    // Reden in het serverlog (nooit naar de browser), om inlogproblemen te kunnen uitzoeken.
+    const reason = !user ? "niet in USERS" : !storedHash ? (viaApp ? "geen account in de app" : "geen wachtwoord") : "wachtwoord klopt niet";
+    console.warn(`[auth] inloggen mislukt voor ${email}: ${reason}`);
     recordFailure(email);
     return { ok: false, error: "E-mailadres of wachtwoord klopt niet." };
   }
@@ -137,6 +143,7 @@ export async function attemptSignIn(input: SignInInput): Promise<SignInResult> {
 
   const step = verifyCode(secret ?? enroll!.secret, input.code, (user.totp_last_step as number | null) ?? null);
   if (step == null) {
+    console.warn(`[auth] tweestapscode klopt niet voor ${email}`);
     recordFailure(email);
     return { ok: false, error: "De code klopt niet. Gebruik de nieuwste code uit je app.", need };
   }
