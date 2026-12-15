@@ -28,7 +28,7 @@ export function nextKey(base: string, taken: string[]): string {
   return `${base}${n}`;
 }
 
-export function MachineValidationSetupTab() {
+export function MachineValidationSetupTab({ part = "all" }: { part?: "all" | "questions" | "checks" }) {
   const { can } = useReadySession();
   const editable = can("equipment.release");
   const row = (useRows("machine_validation_templates").data ?? [])[0] as
@@ -58,111 +58,117 @@ export function MachineValidationSetupTab() {
 
   return (
     <div className="max-w-[860px]">
-      <TabIntro>
-        {tr(
-          "The checklist for releasing a machine. A new dossier gets a copy of it; existing dossiers keep the checklist they started with.",
-        )}
-      </TabIntro>
+      {part === "all" ? (
+        <TabIntro>
+          {tr(
+            "The checklist for releasing a machine. A new dossier gets a copy of it; existing dossiers keep the checklist they started with.",
+          )}
+        </TabIntro>
+      ) : null}
       {!editable ? (
         <ReadOnlyNote>{tr("Only people who may release equipment can change the checklist.")}</ReadOnlyNote>
       ) : null}
 
-      <Section
-        title={tr("Classification questions")}
-        aside={
-          editable && row ? (
-            <Button
-              variant="quiet"
-              size="sm"
-              onClick={() => {
-                if (window.confirm(tr("Replace your checklist by the standard checklist?")))
-                  void save(STANDARD_TEMPLATE);
-              }}
-            >
-              <RotateCcw />
-              {tr("Back to standard")}
-            </Button>
-          ) : undefined
-        }
-      >
-        <p className="mb-3 text-[14px] text-muted">
-          {tr(
-            "A yes on a class A question makes the machine class A; otherwise a yes on a class B question makes it class B.",
-          )}
-        </p>
-        <RowList>
-          {t.questions.map((q) => (
-            <li key={q.key} className="flex items-start gap-3 px-4 py-3 md:px-5">
-              <span className="mt-0.5 w-6 shrink-0 text-[13px] font-medium text-muted">{q.class}</span>
-              <p className="min-w-0 flex-1 text-[14.5px]">{tr(q.text)}</p>
-              {editable ? (
-                <Button
-                  variant="quiet"
-                  size="sm"
-                  aria-label={tr("Edit")}
-                  onClick={() => setEditQuestion(q.key)}
-                >
-                  <Pencil />
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </RowList>
-      </Section>
-
-      <Section
-        title={tr("Checks")}
-        aside={
-          editable ? (
-            <Button variant="quiet" size="sm" onClick={() => setEditGroup("new")}>
-              <Plus />
-              {tr("Add group")}
-            </Button>
-          ) : undefined
-        }
-      >
-        <RowList>
-          {t.groups.map((g, i) => (
-            <li key={g.key} className="flex items-start gap-3 px-4 py-3 md:px-5">
-              <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-medium">{tr(g.title)}</p>
-                <p className="text-[13px] text-muted">
-                  {g.classes?.length
-                    ? tr("Classes {classes}", { classes: g.classes.join(", ") })
-                    : tr("All classes")}
-                  {" · "}
-                  {trn(g.items.length, "{n} check", "{n} checks")}
-                </p>
-              </div>
-              {editable ? (
-                <div className="flex shrink-0 gap-1">
+      {part !== "checks" ? (
+        <Section
+          title={part === "all" ? tr("Classification questions") : undefined}
+          aside={
+            editable && row ? (
+              <Button
+                variant="quiet"
+                size="sm"
+                onClick={() => {
+                  if (window.confirm(tr("Replace your checklist by the standard checklist?")))
+                    void save(STANDARD_TEMPLATE);
+                }}
+              >
+                <RotateCcw />
+                {tr("Back to standard")}
+              </Button>
+            ) : undefined
+          }
+        >
+          <p className="mb-3 text-[14px] text-muted">
+            {tr(
+              "A yes on a class A question makes the machine class A; otherwise a yes on a class B question makes it class B.",
+            )}
+          </p>
+          <RowList>
+            {t.questions.map((q) => (
+              <li key={q.key} className="flex items-start gap-3 px-4 py-3 md:px-5">
+                <span className="mt-0.5 w-6 shrink-0 text-[13px] font-medium text-muted">{q.class}</span>
+                <p className="min-w-0 flex-1 text-[14.5px]">{tr(q.text)}</p>
+                {editable ? (
                   <Button
                     variant="quiet"
                     size="sm"
-                    aria-label={tr("Move up")}
-                    disabled={i === 0}
-                    onClick={() => move(i, -1)}
+                    aria-label={tr("Edit")}
+                    onClick={() => setEditQuestion(q.key)}
                   >
-                    <ArrowUp />
-                  </Button>
-                  <Button
-                    variant="quiet"
-                    size="sm"
-                    aria-label={tr("Move down")}
-                    disabled={i === t.groups.length - 1}
-                    onClick={() => move(i, 1)}
-                  >
-                    <ArrowDown />
-                  </Button>
-                  <Button variant="quiet" size="sm" aria-label={tr("Edit")} onClick={() => setEditGroup(g)}>
                     <Pencil />
                   </Button>
+                ) : null}
+              </li>
+            ))}
+          </RowList>
+        </Section>
+      ) : null}
+
+      {part !== "questions" ? (
+        <Section
+          title={part === "all" ? tr("Checks") : undefined}
+          aside={
+            editable ? (
+              <Button variant="quiet" size="sm" onClick={() => setEditGroup("new")}>
+                <Plus />
+                {tr("Add group")}
+              </Button>
+            ) : undefined
+          }
+        >
+          <RowList>
+            {t.groups.map((g, i) => (
+              <li key={g.key} className="flex items-start gap-3 px-4 py-3 md:px-5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] font-medium">{tr(g.title)}</p>
+                  <p className="text-[13px] text-muted">
+                    {g.classes?.length
+                      ? tr("Classes {classes}", { classes: g.classes.join(", ") })
+                      : tr("All classes")}
+                    {" · "}
+                    {trn(g.items.length, "{n} check", "{n} checks")}
+                  </p>
                 </div>
-              ) : null}
-            </li>
-          ))}
-        </RowList>
-      </Section>
+                {editable ? (
+                  <div className="flex shrink-0 gap-1">
+                    <Button
+                      variant="quiet"
+                      size="sm"
+                      aria-label={tr("Move up")}
+                      disabled={i === 0}
+                      onClick={() => move(i, -1)}
+                    >
+                      <ArrowUp />
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      size="sm"
+                      aria-label={tr("Move down")}
+                      disabled={i === t.groups.length - 1}
+                      onClick={() => move(i, 1)}
+                    >
+                      <ArrowDown />
+                    </Button>
+                    <Button variant="quiet" size="sm" aria-label={tr("Edit")} onClick={() => setEditGroup(g)}>
+                      <Pencil />
+                    </Button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </RowList>
+        </Section>
+      ) : null}
 
       <GroupSheet
         value={editGroup}

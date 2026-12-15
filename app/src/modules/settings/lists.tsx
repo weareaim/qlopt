@@ -4,13 +4,12 @@ import { toast } from "sonner";
 import type { ListItem } from "@/domain/types";
 import { useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
-import { EmptyState, Loading, Section } from "@/components/app/page";
+import { EmptyState, Loading } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { ReadOnlyNote, RowList, TabIntro } from "./parts";
+import { ReadOnlyNote, RowList } from "./parts";
 import { tr } from "@/lib/i18n";
 
 export const LISTS: { key: string; label: string; hint: string }[] = [
@@ -94,16 +93,15 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_|_$/g, "");
 
-export function ListsTab() {
+/** One list, edited in place. Used in the module that owns the list. */
+export function ListEditor({ listKey }: { listKey: string }) {
   const { can } = useReadySession();
   const editable = can("settings.manage");
-  const [listKey, setListKey] = React.useState(LISTS[0].key);
   const q = useRows("list_items", { eq: { list_key: listKey }, order: { column: "sort" } });
   const { insert, update } = useTable("list_items");
   const [newLabel, setNewLabel] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const items = q.data ?? [];
-  const meta = LISTS.find((l) => l.key === listKey)!;
 
   const run = async (fn: () => Promise<unknown>, message?: string) => {
     setBusy(true);
@@ -153,26 +151,10 @@ export function ListsTab() {
       {!editable ? (
         <ReadOnlyNote>{tr("Only people who manage organisation settings can change lists.")}</ReadOnlyNote>
       ) : null}
-      <TabIntro>
-        {tr(
-          "The choices people pick from in forms. Deactivated items stay on existing records but are no longer offered.",
-        )}
-      </TabIntro>
-      <Field label={tr("List")} htmlFor="list-key" hint={meta.hint}>
-        <NativeSelect id="list-key" value={listKey} onChange={(e) => setListKey(e.target.value)}>
-          {LISTS.map((l) => (
-            <option key={l.key} value={l.key}>
-              {l.label}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
-
-      <Section
-        title={meta.label}
-        aside={tr("{n} active", { n: items.filter((i) => i.active).length })}
-        className="mt-6"
-      >
+      <div>
+        <p className="mb-2 text-[13.5px] text-muted">
+          {tr("{n} active", { n: items.filter((i) => i.active).length })}
+        </p>
         {q.isLoading ? (
           <Loading />
         ) : items.length ? (
@@ -228,7 +210,7 @@ export function ListsTab() {
             </Button>
           </form>
         ) : null}
-      </Section>
+      </div>
     </div>
   );
 }

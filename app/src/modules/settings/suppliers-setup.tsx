@@ -108,7 +108,7 @@ type StepProps = { editable: boolean };
 // 1. Start: the standard set, or the organisation's own purchasing procedure
 // ---------------------------------------------------------------------------
 
-function StartStep({ editable }: StepProps) {
+export function StartStep({ editable }: StepProps) {
   const types = useRows("supplier_types").data ?? [];
   const docTypes = useRows("supplier_document_types").data ?? [];
   const [busy, setBusy] = React.useState(false);
@@ -392,7 +392,7 @@ function ProposalSheet({
 // 2. Supplier types
 // ---------------------------------------------------------------------------
 
-function TypesStep({ editable }: StepProps) {
+export function TypesStep({ editable }: StepProps) {
   const types = (useRows("supplier_types", { order: { column: "sort" } }).data ?? []) as SupplierType[];
   const docTypes = useRows("supplier_document_types").data ?? [];
   const [open, setOpen] = React.useState<SupplierType | "new" | null>(null);
@@ -611,7 +611,7 @@ function SwitchRow({
 // 3. Documents
 // ---------------------------------------------------------------------------
 
-function DocumentsStep({ editable }: StepProps) {
+export function DocumentsStep({ editable }: StepProps) {
   const docTypes = (useRows("supplier_document_types", { order: { column: "sort" } }).data ??
     []) as SupplierDocumentType[];
   const types = (useRows("supplier_types", { order: { column: "sort" } }).data ?? []) as SupplierType[];
@@ -1012,7 +1012,7 @@ function OptionList({
   );
 }
 
-function FormsStep({ editable }: StepProps) {
+export function FormsStep({ editable }: StepProps) {
   const { organization, locale } = useReadySession();
   const settings = useRows("form_settings").data ?? [];
   const docTypes = useRows("supplier_document_types").data ?? [];
@@ -1146,7 +1146,7 @@ function FormsStep({ editable }: StepProps) {
 // 5. Hazard analysis: lives in HACCP; here only where it stands
 // ---------------------------------------------------------------------------
 
-function HazardsStep(_: StepProps) {
+export function HazardsStep(_: Partial<StepProps>) {
   const groups = (useRows("product_groups").data ?? []).filter((g) => !g.archived_at);
   const hazards = (useRows("hazards").data ?? []).filter((h) => !h.archived_at);
   const method = useRows("hazard_methods").data?.[0];

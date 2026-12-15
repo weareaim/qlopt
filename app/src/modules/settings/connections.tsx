@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status";
 import { RowList, TabIntro } from "./parts";
 import { tr } from "@/lib/i18n";
-import { ApiKeysSection } from "./api-keys";
 
 const SOURCES = [
   {
@@ -113,8 +112,6 @@ export function ConnectionsTab() {
           ))}
         </RowList>
       </Section>
-
-      <ApiKeysSection />
     </div>
   );
 }
