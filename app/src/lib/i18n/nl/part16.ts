@@ -273,4 +273,5 @@ export const NL16: Record<string, string> = {
   "Wrap-up": "Afronding",
   "{n} supplier": "{n} leverancier",
   "{n} suppliers": "{n} leveranciers",
+  "Remove attachment": "Bijlage verwijderen",
 };
