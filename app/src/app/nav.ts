@@ -15,7 +15,7 @@ import {
   ScanSearch,
   Settings,
   ShieldCheck,
-  Truck,
+  Van,
   Wrench,
   UsersRound,
   type LucideIcon,
@@ -122,7 +122,7 @@ export const RECORDS: NavItem[] = [
     get label() {
       return tr("Suppliers");
     },
-    icon: Truck,
+    icon: Van,
     module: "suppliers",
     get description() {
       return tr("Approval, certificates and reviews");
