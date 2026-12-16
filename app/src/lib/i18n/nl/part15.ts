@@ -86,4 +86,13 @@ export const NL15: Record<string, string> = {
   "Your own estimate. A higher risk calls for more checks.":
     "Je eigen inschatting. Een hoger risico vraagt om meer controles.",
   "name@company.com": "naam@bedrijf.nl",
+  // Quality agent screen
+  "Compares every record with your HACCP plan, specifications and procedures, every hour. Last run {ago}: {n} checks.":
+    "Toetst elk uur elke registratie aan je HACCP-plan, specificaties en procedures. Laatste ronde {ago}: {n} controles.",
+  "{name}: 1 document to request": "{name}: 1 document op te vragen",
+  "Show less": "Minder tonen",
+  "Show {n} more": "Nog {n} tonen",
+  Agent: "Agent",
+  "Open {name}": "{name} openen",
+  record: "registratie",
 };
