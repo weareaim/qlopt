@@ -1038,31 +1038,33 @@ export function FormsStep({ editable }: StepProps) {
   };
 
   return (
-    <Section title={tr("Forms")}>
+    // The explanation above already says what this step does; here only the forms, so nothing is said twice.
+    <Section title={trn(Object.keys(STANDARD_FORMS).length, "1 form", "{n} forms")}>
       <p className="mb-3 text-[14px] text-muted">
-        {tr(
-          "Suppliers fill these forms in online. Switch off the questions your company does not ask; they disappear for every supplier. Answers already given stay.",
-        )}
+        {tr("Open a form to see its questions. Switch a question off to stop asking it.")}
       </p>
       <div className="flex flex-col gap-3">
         {Object.values(STANDARD_FORMS).map((f) => {
           const hidden = settings.find((s) => s.form_key === f.key)?.hidden ?? [];
           const usedBy = docTypes.filter((d) => d.form === f.key && d.active);
           const isOpen = open === f.key;
+          const questions = f.steps.flatMap((st) => st.fields).filter((x) => x.type !== "info").length;
           return (
             <div key={f.key} className="rounded-[var(--radius-panel)] border border-line bg-surface">
               <button
                 type="button"
                 className="flex w-full items-center gap-3 px-4 py-3 text-left md:px-5"
+                aria-expanded={isOpen}
                 onClick={() => setOpen(isOpen ? null : f.key)}
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] font-medium">{t(f.title)}</p>
                   <p className="text-[13px] text-muted">
                     {[
+                      trn(questions, "1 question", "{n} questions"),
                       usedBy.length
-                        ? usedBy.map((d) => tr(d.name)).join(", ")
-                        : tr("Not linked to a document"),
+                        ? tr("asked with {docs}", { docs: usedBy.map((d) => tr(d.name)).join(", ") })
+                        : tr("not linked to a document yet, so not asked"),
                       hidden.some((h) => !h.includes("::"))
                         ? trn(
                             hidden.filter((h) => !h.includes("::")).length,
@@ -1110,6 +1112,11 @@ export function FormsStep({ editable }: StepProps) {
                                   )}
                                 >
                                   {t(x.label)}
+                                  {fixed ? (
+                                    <span className="ml-2 text-[12.5px] text-muted">
+                                      {tr("always asked")}
+                                    </span>
+                                  ) : null}
                                 </span>
                                 <Switch
                                   aria-label={t(x.label)}

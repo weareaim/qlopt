@@ -95,4 +95,23 @@ export const NL15: Record<string, string> = {
   Agent: "Agent",
   "Open {name}": "{name} openen",
   record: "registratie",
+  // Setup wizard: step list
+  "1 of {total} required steps set up": "1 van {total} verplichte stappen ingericht",
+  "{n} of {total} required steps set up": "{n} van {total} verplichte stappen ingericht",
+  "1 form": "1 formulier",
+  "{n} forms": "{n} formulieren",
+  "Open a form to see its questions. Switch a question off to stop asking it.":
+    "Open een formulier om de vragen te zien. Zet een vraag uit om hem niet meer te stellen.",
+  "1 question": "1 vraag",
+  "{n} questions": "{n} vragen",
+  "asked with {docs}": "gevraagd bij {docs}",
+  "not linked to a document yet, so not asked": "nog niet gekoppeld aan een document, dus niet gevraagd",
+  "always asked": "altijd gevraagd",
+  "Overview and next module": "Overzicht en volgende module",
+  "Own grouping": "Eigen indeling",
+  "Portal reminders": "Herinneringen portaal",
+  Progress: "Voortgang",
+  "Set up under HACCP": "In te richten onder HACCP",
+  "Set up, under HACCP": "Ingericht onder HACCP",
+  "Starting point": "Startpunt",
 };
