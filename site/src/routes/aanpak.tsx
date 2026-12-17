@@ -30,8 +30,8 @@ function AanpakPage() {
           <ol className="steps">
             <li><span className="when">Week 1</span><div><h3>Scan</h3><p>We brengen je systemen, processen en normen in kaart. Bestaande documenten en registraties halen we direct binnen, zodat je niet vanaf nul begint.</p></div></li>
             <li><span className="when">Week 2 tot 4</span><div><h3>Koppelen</h3><p>ERP, lab, mail en inloggen worden aangesloten. Vanaf dan komen gegevens vanzelf binnen en vervalt het dubbele invoeren.</p></div></li>
-            <li><span className="when">Daarna</span><div><h3>Inrichten</h3><p>Het voedingspakket wordt afgestemd op jouw risico's, grenswaarden en werkwijze. De assistent begint per taak als stagiair. Wil je hem een eigen naam geven? Dat kan.</p></div></li>
-            <li><span className="when">Doorlopend</span><div><h3>Begeleiden</h3><p>We volgen wat de assistent vindt, stellen regels bij, voegen koppelingen toe en bespreken elk kwartaal de resultaten met je.</p></div></li>
+            <li><span className="when">Daarna</span><div><h3>Inrichten</h3><p>Het pakket wordt afgestemd op jouw risico's, grenswaarden en werkwijze. De assistent begint per taak als stagiair. Wil je hem een eigen naam geven? Dat kan.</p></div></li>
+            <li><span className="when">Doorlopend</span><div><h3>Begeleiden</h3><p>We volgen wat de assistent vindt, stellen regels bij en voegen koppelingen toe.</p></div></li>
           </ol>
         </div>
       </section>
@@ -43,10 +43,9 @@ function AanpakPage() {
             <p className="lede">Je kiest de basis en de onderdelen die je nodig hebt. Onze adviseurs richten het in en begeleiden de invoering.</p>
           </div>
           <dl className="rows">
-            <div><dt>De basis</dt><dd>Takenoverzicht, dagelijkse bewaking, documenten en audits.</dd></div>
-            <div><dt>Onderdelen</dt><dd>Leveranciers, klachten, labelcontrole, training en meer, naar keuze.</dd></div>
-            <div><dt>Implementatie</dt><dd>Uren van onze adviseurs en ontwikkelaar, afgestemd op jouw situatie.</dd></div>
-            <div><dt>Prijs</dt><dd>Eén maandprijs voor het hele bedrijf plus een eenmalige inrichting. Meerwerk melden we altijd vooraf. <a href="/prijzen">Bekijk de prijzen</a>.</dd></div>
+            <div><dt>De basis</dt><dd>Handboek of eigen handboek, takenoverzicht, dagelijkse bewaking, documenten en registraties.</dd></div>
+            <div><dt>Onderdelen</dt><dd>Optionele aanvullende onderdelen zoals leveranciersportaal, machinevalidatie, productontwikkeling en meer.</dd></div>
+            <div><dt>Prijs en implementatie</dt><dd>Eenmalige aanschaf inclusief inrichting en implementatie (jij wordt eigenaar). Maandelijkse hosting op basis van het aantal te verwerken documenten. Meerwerk melden we altijd vooraf. <a href="/prijzen">Zie prijzen</a>.</dd></div>
           </dl>
         </div>
       </section>
@@ -77,7 +76,7 @@ function AanpakPage() {
             <details><summary>Hebben we een IT-afdeling nodig?</summary><p>Nee. Wij nemen de techniek en de koppelingen voor onze rekening. Heb je wel een IT-afdeling of externe IT-partner, dan stemmen we met hen af over inloggen, beveiliging en back-ups.</p></details>
             <details><summary>Wat als de AI een fout maakt?</summary><p>Daarom begint de assistent per taak als stagiair en krijgt hij pas meer ruimte als hij laat zien dat hij het kan. Besluiten over voedselveiligheid, vrijgave en goedkeuring neemt altijd een mens. Elke stap staat in een logboek en is terug te draaien.</p></details>
             <details><summary>Waar staat onze data?</summary><p>In de EU, inclusief back-ups en AI-verwerking. We trainen geen modellen op jouw data. Je kunt op elk moment een volledige export maken.</p></details>
-            <details><summary>Welke normen ondersteunen jullie?</summary><p>We beginnen in de voedingsindustrie met BRCGS Food Safety, IFS Food, FSSC 22000 en HACCP, op een basis van ISO 9001. Andere sectoren volgen later.</p></details>
+            <details><summary>Welke normen ondersteunen jullie?</summary><p>Qlopt ondersteunt de GFSI-normen, zoals BRCGS, IFS en FSSC 22000, en daarnaast ISO 9001, ISO 22000 en de levensmiddelenwetgeving.</p></details>
             <details><summary>Hoe snel draait het?</summary><p>De scan duurt een week, het koppelen twee tot drie weken. Daarna groeit de assistent per taak in zijn rol.</p></details>
           </div>
         </div>

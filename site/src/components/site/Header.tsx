@@ -4,7 +4,7 @@ import { Logo } from "./Logo";
 
 const nav = [
   { to: "/product", label: "Product" },
-  { to: "/voedingsindustrie", label: "Voedingsindustrie" },
+  { to: "/food", label: "(pet-)food" },
   { to: "/aanpak", label: "Aanpak" },
   { to: "/prijzen", label: "Prijzen" },
   { to: "/team", label: "Team" },
@@ -40,7 +40,7 @@ export function Header() {
             Inloggen
           </a>
           <Link className="btn" to="/contact">
-            Vraag een pilotplek aan
+            Plan een kennismaking
           </Link>
           <button
             type="button"

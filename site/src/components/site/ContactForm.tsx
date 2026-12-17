@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 // Koppel dit later aan Lovable Cloud of een mailservice.
 export function ContactForm() {
   const [message, setMessage] = useState("");
-  const [interest, setInterest] = useState("pilot");
+  const [interest, setInterest] = useState("kennismaking");
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
@@ -39,14 +39,14 @@ export function ContactForm() {
       <div className="row">
         <div className="field">
           <label htmlFor="norm">Norm</label>
-          <select id="norm" name="norm" defaultValue="BRCGS Food Safety">
-            <option>BRCGS Food Safety</option><option>IFS Food</option><option>FSSC 22000</option><option>HACCP</option><option>Nog geen certificering</option><option>Weet ik niet</option>
+          <select id="norm" name="norm" defaultValue="BRCGS">
+            <option>BRCGS</option><option>IFS</option><option>FSSC 22000</option><option>ISO 22000</option><option>ISO 9001</option><option>Levensmiddelenwetgeving en HACCP</option><option>Nog geen certificering</option><option>Weet ik niet</option>
           </select>
         </div>
         <div className="field">
           <label htmlFor="interesse">Ik wil graag</label>
           <select id="interesse" name="interesse" value={interest} onChange={(e) => setInterest(e.target.value)}>
-            <option value="pilot">Een pilotplek</option><option value="kennismaking">Een kennismaking</option><option value="demo">Een demo met onze eigen data</option><option value="scan">Mijn scanresultaat bespreken</option>
+            <option value="kennismaking">Een kennismaking</option><option value="demo">Een demo met onze eigen data</option><option value="scan">Mijn scanresultaat bespreken</option>
           </select>
         </div>
       </div>
