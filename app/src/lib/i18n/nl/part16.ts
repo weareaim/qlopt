@@ -274,4 +274,30 @@ export const NL16: Record<string, string> = {
   "{n} supplier": "{n} leverancier",
   "{n} suppliers": "{n} leveranciers",
   "Remove attachment": "Bijlage verwijderen",
+  "Introduction and standards": "Inleiding en normen",
+  "Contents, legislation, definitions and references to the standards":
+    "Inhoudsopgave, wetgeving, definities en verwijzingen naar de normen",
+  "Organisation and leadership": "Organisatie en leiderschap",
+  "Company, policy, structure, responsibilities and management review":
+    "Bedrijf, beleid, structuur, verantwoordelijkheden en directiebeoordeling",
+  "Product range and services": "Assortiment en dienstverlening",
+  "Description of products and services": "Beschrijving van producten en diensten",
+  "Process overviews": "Procesoverzichten",
+  Prerequisites: "Basisvoorwaarden",
+  "Risk assessment": "Risicobeoordeling",
+  "Primary processes": "Primaire processen",
+  "Purchasing, sales, receipt, storage, production and dispatch":
+    "Inkoop, verkoop, ontvangst, opslag, productie en uitslag",
+  "Operations and support": "Bedrijfsvoering en ondersteuning",
+  "Hygiene, cleaning, pest control, allergens, maintenance, measuring equipment and staff":
+    "Hygiëne, reiniging, ongediertepreventie, allergenen, onderhoud, meetmiddelen en personeel",
+  "Incidents and improvement": "Incidenten en verbetering",
+  "Corrective actions, traceability, complaints, recall and food defence":
+    "Corrigerende maatregelen, traceerbaarheid, klachten, recall en food defence",
+  "Validation and change management": "Validatie en wijzigingsbeheer",
+  "Validation of control measures and product and process development":
+    "Validatie van beheersmaatregelen en product- en procesontwikkeling",
+  "Monitoring and verification": "Monitoring en verificatie",
+  "Verification, internal audits, supplier assessment and product verification":
+    "Verificatie, interne audits, leveranciersbeoordeling en productverificatie",
 };

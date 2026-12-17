@@ -1415,14 +1415,14 @@ export function buildSeed() {
     read_and_understood: rnu,
   });
   const documents: DocumentRow[] = [
-    doc("doc-1", "QM-01", "Food safety and quality policy", cat(1), eva.id, 200, "4", true),
-    doc("doc-2", "QM-04", "Food safety culture plan", cat(2), eva.id, 120, "1", false),
-    doc("doc-3", "HACCP-01", "HACCP plan chilled soups and sauces", cat(6), eva.id, 75, "6", false),
-    doc("doc-4", "PR-04", "Allergen management", cat(5), eva.id, -12, "3", true),
-    doc("doc-5", "PR-07", "Cleaning and disinfection", cat(9), tom.id, 150, "2", true),
-    doc("doc-6", "PR-11", "Traceability and recall", cat(10), tom.id, 95, "2", false),
-    doc("doc-7", "WI-12", "Metal detector start-up check", cat(7), sara.id, 260, "1", true),
-    doc("doc-8", "WI-15", "Core temperature measurement", cat(8), sara.id, 30, "2", true),
+    doc("doc-1", "OL02", "Food safety and quality policy", cat(2), eva.id, 200, "4", true),
+    doc("doc-2", "OL08", "Food safety culture plan", cat(2), eva.id, 120, "1", false),
+    doc("doc-3", "RB02", "HACCP plan chilled soups and sauces", cat(6), eva.id, 75, "6", false),
+    doc("doc-4", "BO06", "Allergen management", cat(8), eva.id, -12, "3", true),
+    doc("doc-5", "BO02", "Cleaning and disinfection", cat(8), tom.id, 150, "2", true),
+    doc("doc-6", "IV02", "Traceability and recall", cat(9), tom.id, 95, "2", false),
+    doc("doc-7", "PP04-WI01", "Metal detector start-up check", cat(7), sara.id, 260, "1", true),
+    doc("doc-8", "PP04-WI02", "Core temperature measurement", cat(7), sara.id, 30, "2", true),
   ];
   const version = (
     docId: string,

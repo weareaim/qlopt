@@ -13,7 +13,11 @@ export default defineConfig({
     tailwindcss(),
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tanstackStart({ server: { entry: "server" } }),
-    nitro({ preset: "node-server" }),
+    nitro({
+      preset: "node-server",
+      // The example handbook's files, for new organisations (src/server/handbook-setup.ts).
+      serverAssets: [{ baseName: "handbook", dir: "./blueprint/handbook" }],
+    }),
     viteReact(),
   ],
   resolve: {
