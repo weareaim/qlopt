@@ -83,6 +83,7 @@ function ProductPage() {
               </tbody>
             </table>
           </div>
+          <p className="small">Aanvullende module HACCP en leveranciersportaal vanaf Q2 2027 beschikbaar (<a href="/contact">informeer naar de mogelijkheden</a>).</p>
 
           <div className="table-scroll" tabIndex={0} role="region" aria-label="Klachten en afwijkingen">
             <table className="spec">
@@ -104,10 +105,9 @@ function ProductPage() {
               <caption>Documenten, audits en mensen</caption>
               <thead><tr><th scope="col">Taak</th><th scope="col">Qlopt</th><th scope="col">Jij</th><th scope="col">Niveau</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Werkinstructies</th><td>Schrijft een versie op B1-niveau, in de talen van je medewerkers</td><td className="you">Keurt goed</td><td className="lvl">2 tot 2</td></tr>
+                <tr><th scope="row">Werkinstructies</th><td>Schrijft een versie die iedereen begrijpt, in de talen van je medewerkers</td><td className="you">Keurt goed</td><td className="lvl">2 tot 2</td></tr>
                 <tr><th scope="row">Normwijziging</th><td>Gap-analyse: wat verandert, wat raakt ons, welke documenten moeten mee</td><td className="you">Bepaalt de aanpak</td><td className="lvl">2 tot 2</td></tr>
                 <tr><th scope="row">Vragen van medewerkers</th><td>Antwoordt uit je eigen handboek, met bron</td><td className="you">Vult aan als het antwoord ontbreekt</td><td className="lvl">2 tot 4</td></tr>
-                <tr><th scope="row">Interne audit</th><td>Checklist per normeis met het bewijs dat er al is, gaten gemarkeerd</td><td className="you">Doet de rondgang en gesprekken</td><td className="lvl">2 tot 3</td></tr>
                 <tr><th scope="row">Wekelijks kwaliteitsoverleg</th><td>Legt in 15 minuten de drie besluiten voor die ertoe doen, met bewijs en opties</td><td className="you">Beslist</td><td className="lvl">2 tot 3</td></tr>
                 <tr><th scope="row">Directiebeoordeling</th><td>Compleet concept met cijfers, trends en voorstellen</td><td className="you">Bespreekt en besluit</td><td className="lvl">2 tot 2</td></tr>
                 <tr><th scope="row">Training en cultuur</th><td>Ziet wie welke instructie mist, doet korte pulsmetingen per afdeling</td><td className="you">Geeft de training, bepaalt acties</td><td className="lvl">2 tot 4</td></tr>
@@ -188,7 +188,7 @@ function ProductPage() {
             <p className="lede">Geen dubbele invoer. Qlopt haalt gegevens op uit de systemen die er al zijn, en je data blijft van jou.</p>
           </div>
           <dl className="rows">
-            <div><dt>ERP</dt><dd>Exact Online eerst, daarna AFAS, Business Central en SAP. Grondstoffen, batches, stuklijsten en leveranciers komen vanzelf binnen.</dd></div>
+            <div><dt>ERP</dt><dd>Koppeling met je ERP-pakket. Grondstoffen, batches, stuklijsten en leveranciers komen vanzelf binnen.</dd></div>
             <div><dt>Microsoft 365 en Google</dt><dd>Inloggen met je bestaande account, een mailbox voor de intake, documenten waar ze al staan.</dd></div>
             <div><dt>Labs</dt><dd>Analysecertificaten uit labportalen en labmail worden gelezen en aan de juiste batch gekoppeld.</dd></div>
             <div><dt>Data in de EU</dt><dd>Hosting, back-ups en AI-verwerking blijven in Europa. Geen training op jouw data, en op elk moment een volledige export.</dd></div>

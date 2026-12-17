@@ -3,9 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Qlopt, de kwaliteitsassistent voor voedingsbedrijven" },
+      { title: "Qlopt, de kwaliteitsassistent voor de (pet-)food" },
       { name: "description", content: "Elke dag auditklaar. Qlopt controleert registraties, jaagt leveranciers na, ziet afwijkingen vroeg en zet je auditdossier klaar. Jij houdt de regie." },
-      { property: "og:title", content: "Qlopt, de kwaliteitsassistent voor voedingsbedrijven" },
+      { property: "og:title", content: "Qlopt, de kwaliteitsassistent voor de (pet-)food" },
       { property: "og:description", content: "Elke dag auditklaar. Qlopt controleert registraties, jaagt leveranciers na, ziet afwijkingen vroeg en zet je auditdossier klaar. Jij houdt de regie." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -21,7 +21,7 @@ function HomePage() {
         <div className="wrap hero-grid">
           <div>
             <h1>Elke dag auditklaar.</h1>
-            <p className="lede">Qlopt is de kwaliteitsassistent voor voedingsbedrijven. Hij leest elke registratie, jaagt leveranciers na en ziet een afwijking voordat de auditor dat doet. Jij beslist.</p>
+            <p className="lede">Qlopt is de kwaliteitsassistent voor producenten, handelaren en dienstverleners binnen de (pet-)food. Hij leest elke registratie, jaagt leveranciers na en ziet een afwijking voordat de auditor dat doet. Jij beslist.</p>
             <div className="btns">
               <a className="btn" href="/auditklaar-scan">Doe de Auditklaar-scan</a>
               <a className="btn btn--line" href="/product">Bekijk hoe het werkt</a>
@@ -151,7 +151,7 @@ function HomePage() {
                 <tr><th scope="row">Gegevens</th><td>Met de hand, vaak dubbel</td><td>Met de hand</td><td>Handmatig, naast het ERP</td><td className="us">Komen vanzelf binnen</td></tr>
                 <tr><th scope="row">Afwijkingen</th><td>Als het al mis is</td><td>Bij de volgende audit</td><td>Als iemand zoekt</td><td className="us">Elke dag gecontroleerd, trends vooraf gemeld</td></tr>
                 <tr><th scope="row">Invoering</th><td>Geen</td><td>Weken, daarna stil</td><td>Een IT-project van maanden</td><td className="us">Ingericht en gekoppeld in weken, door ons</td></tr>
-                <tr><th scope="row">Na de start</th><td>Hangt aan één persoon</td><td>Handboek in de kast</td><td>Licentie, verder zelf doen</td><td className="us">Wij stellen het doorlopend bij</td></tr>
+                <tr><th scope="row">Na de start</th><td>Hangt aan één persoon</td><td>Handboek in de kast</td><td>Licentie, verder zelf doen</td><td className="us">Wij leren je het zelf bijstellen, of doen het voor je</td></tr>
                 <tr><th scope="row">Auditdossier</th><td>Weken zoeken</td><td>Dagen zoeken</td><td>Exporteren en aanvullen</td><td className="us">Elke dag compleet</td></tr>
               </tbody>
             </table>
@@ -163,7 +163,7 @@ function HomePage() {
         <div className="wrap split split--mid">
           <h2>Twee kwaliteitsadviseurs en een softwarebouwer.</h2>
           <div>
-            <p className="lede">Maarten en Jan richten kwaliteitssystemen in bij voedingsbedrijven. Michiel bouwt al twintig jaar software. Samen zorgen we dat het systeem werkt op jouw vloer, niet alleen op papier.</p>
+            <p className="lede">Maarten en Jan richten al meer dan 13 jaar (kwaliteits-)managementsystemen in binnen (pet-)food/non-food bedrijven. Michiel bouwt al twintig jaar software. Samen zorgen we dat het systeem werkt op jouw vloer, niet alleen op papier.</p>
             <p><a href="/team">Maak kennis met het team</a></p>
           </div>
         </div>
@@ -171,11 +171,11 @@ function HomePage() {
 
       <section className="cta">
         <div className="wrap split split--mid">
-          <h2>We starten met een kleine groep pilotbedrijven.</h2>
+          <h2>Begin met een kennismaking.</h2>
           <div>
-            <p>Je werkt direct met de makers. We richten Qlopt samen in op jouw risico's en werkwijze, en meten vanaf dag één wat het oplevert.</p>
+            <p>Je werkt direct met de makers. We richten Qlopt samen in op jouw risico's en werkwijze, en meten vanaf de start wat het oplevert.</p>
             <div className="btns">
-              <a className="btn" href="/contact">Vraag een pilotplek aan</a>
+              <a className="btn" href="/contact">Plan een kennismaking</a>
               <a className="btn btn--line" href="/auditklaar-scan">Eerst de scan doen</a>
             </div>
           </div>

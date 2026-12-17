@@ -14,4 +14,11 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches /food and keeps the old /voedingsindustrie address", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/food").at(-1)?.routeId).toBe("/food");
+    expect(router.matchRoutes("/voedingsindustrie").at(-1)?.routeId).toBe("/voedingsindustrie");
+  });
 });

@@ -74,7 +74,7 @@ function PrijzenPage() {
         <div className="wrap plans">
           <article className="plan plan--main">
             <h2>Qlopt</h2>
-            <p className="plan-for">Voor voedingsbedrijven met één productielocatie</p>
+            <p className="plan-for">Voor bedrijven met één locatie</p>
             <p className="price"><b>{euro(MAANDPRIJS)}</b> per maand, excl. btw</p>
             <ul className="check">
               <li>Alle registraties: goederenontvangst, labuitslagen, HACCP, klachten, blokkades, leveranciers, meetmiddelen, systeemonderhoud en QA/MT-overleg</li>
@@ -84,13 +84,13 @@ function PrijzenPage() {
               <li>Onbeperkt gebruikers</li>
               <li>Data in de EU, volledige export wanneer je wilt</li>
             </ul>
-            <p className="small">Extra documenten: {euro(PER_EXTRA, 2)} per stuk. Inrichting en koppelingen op aanvraag. Maandelijks opzegbaar.</p>
+            <p className="small">Extra documenten: {euro(PER_EXTRA, 2)} per stuk. Inrichting en implementatie: op aanvraag*, bovenop de {euro(MAANDPRIJS)} per maand. Maandelijks opzegbaar.</p>
             <div className="btns"><Link className="btn" to="/contact">Vraag een voorstel aan</Link></div>
           </article>
 
           <article className="plan">
             <h2>Meerdere locaties</h2>
-            <p className="plan-for">Voor groepen en bedrijven met meer dan één productielocatie</p>
+            <p className="plan-for">Voor groepen en bedrijven met meer dan één locatie</p>
             <p className="price"><b>Op aanvraag</b></p>
             <ul className="check">
               <li>Alles uit Qlopt, per locatie en voor de groep samen</li>
@@ -110,7 +110,7 @@ function PrijzenPage() {
             <p className="lede">Naast de maandprijs maken we vooraf een voorstel voor wat jouw bedrijf nodig heeft om met Qlopt te starten.</p>
           </div>
           <dl className="rows">
-            <div><dt>Inrichting van de software</dt><dd>Op aanvraag. Eenmalig advies, inrichting en borging van de kwaliteit: scan, bestaande documenten inlezen, registraties en grenswaarden instellen, je team leren werken met Qlopt.</dd></div>
+            <div><dt>Inrichting van de software*</dt><dd>Op aanvraag. Eenmalig advies, inrichting en borging van de kwaliteit: scan, bestaande documenten inlezen, registraties en grenswaarden instellen, je team leren werken met Qlopt.</dd></div>
             <div><dt>Koppelingen</dt><dd>Op aanvraag. Koppelingen met je ERP, lab of mail, zodat gegevens niet dubbel ingevoerd worden.</dd></div>
             <div><dt>Meerwerk</dt><dd>Op aanvraag. Extra begeleiding of interne audits spreken we vooraf met je af.</dd></div>
           </dl>
