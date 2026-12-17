@@ -69,3 +69,34 @@ async function readBlueprint(d: HandbookDocument): Promise<Buffer> {
   if (raw instanceof ArrayBuffer) return Buffer.from(raw);
   throw new Error(`Handbook file unreadable: ${d.file}`);
 }
+
+/**
+ * Brings the files of untouched handbook documents in step with blueprint/handbook/ after a text change
+ * (17 December 2026: "directie" and "voedselveiligheidsteam"). Only version 0 from Qlopt that is still the
+ * current version is replaced, in place: the handbook is not in use yet, so version and dates stay as they are.
+ * A file whose size already matches is left alone, so this does nothing on later starts.
+ */
+export async function refreshHandbookFiles(): Promise<number> {
+  let replaced = 0;
+  for (const d of HANDBOOK_DOCUMENTS) {
+    const rows = await asSystem(
+      (tx) => tx`select f.path, v.id as version_id
+        from public.documents doc
+        join public.document_versions v on v.document_id = doc.id and v.version = '0'
+        join public.files f on f.path = v.storage_path
+        where doc.code = ${d.code} and doc.current_version = '0'
+          and v.submitted_by = ${HANDBOOK_AUTHOR} and v.file_name = ${d.name} and f.size <> ${d.size}`,
+    );
+    if (!rows.length) continue;
+    const data = await readBlueprint(d);
+    if (data.length !== d.size) throw new Error(`Handbook file size differs from the list: ${d.file}`);
+    await asSystem(async (tx) => {
+      for (const r of rows) {
+        await tx`update public.files set data = ${data}, size = ${data.length} where path = ${r.path}`;
+        await tx`update public.document_versions set file_size = ${data.length} where id = ${r.version_id}`;
+        replaced++;
+      }
+    });
+  }
+  return replaced;
+}

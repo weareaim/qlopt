@@ -168,7 +168,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "01/in05.docx",
     name: "IN05 - Documenten- en registratiebeheer.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 85882,
+    size: 85008,
   },
   {
     chapter: 2,
@@ -178,7 +178,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "02/ol01.docx",
     name: "OL01 - Het bedrijf.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 186027,
+    size: 185198,
   },
   {
     chapter: 2,
@@ -188,7 +188,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "02/ol02.docx",
     name: "OL02 - Kwaliteitsbeleid.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 99394,
+    size: 98427,
   },
   {
     chapter: 2,
@@ -208,7 +208,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "02/ol02-bl02.docx",
     name: "OL02-BL02 - Directieverklaring GMP+.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 80600,
+    size: 79705,
   },
   {
     chapter: 2,
@@ -228,7 +228,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "02/ol04.docx",
     name: "OL04 - Taken, bevoegdheden, verantwoordelijkheden en communicatie.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 110777,
+    size: 110097,
   },
   {
     chapter: 2,
@@ -258,7 +258,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "02/ol07.docx",
     name: "OL07 - Beoordeling door de directie.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 83922,
+    size: 83029,
   },
   {
     chapter: 2,
@@ -288,7 +288,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "02/ol08-bl01.docx",
     name: "OL08-BL01 - Meten van de voedselveiligheidscultuur.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 97970,
+    size: 97210,
   },
   {
     chapter: 3,
@@ -368,7 +368,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "05/bv02.docx",
     name: "BV02 - Gedocumenteerd basisvoorwaardenprogramma.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 211796,
+    size: 212461,
   },
   {
     chapter: 6,
@@ -378,7 +378,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "06/rb01.docx",
     name: "RB01 - Toelichting op de gevaren- en risicoanalyse food.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 1063798,
+    size: 1060161,
   },
   {
     chapter: 6,
@@ -478,7 +478,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "06/rb99.docx",
     name: "RB99 - Overzicht beheersmaatregelen.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 104985,
+    size: 104326,
   },
   {
     chapter: 7,
@@ -488,7 +488,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "07/pp01.docx",
     name: "PP01 - Inkoop.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 98921,
+    size: 98195,
   },
   {
     chapter: 7,
@@ -578,7 +578,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "07/pp02.docx",
     name: "PP02 - Verkoop.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 88924,
+    size: 88044,
   },
   {
     chapter: 7,
@@ -588,7 +588,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "07/pp03.docx",
     name: "PP03 - Ontvangst en opslag.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 96923,
+    size: 96189,
   },
   {
     chapter: 7,
@@ -638,7 +638,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "07/pp05.docx",
     name: "PP05 - Uitslag en transport.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 82717,
+    size: 81833,
   },
   {
     chapter: 7,
@@ -668,7 +668,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "08/bo01-bl01.docx",
     name: "BO01-BL01 - Huisregels medewerkers.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 3319322,
+    size: 3315962,
   },
   {
     chapter: 8,
@@ -678,7 +678,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "08/bo01-bl02.docx",
     name: "BO01-BL02 - Huisregels bezoekers en monteurs.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 415301,
+    size: 413911,
   },
   {
     chapter: 8,
@@ -758,7 +758,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "08/bo04.docx",
     name: "BO04 - Preventie productvreemde delen.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 89471,
+    size: 88632,
   },
   {
     chapter: 8,
@@ -808,7 +808,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "08/bo07.docx",
     name: "BO07 - Onderhoud (machine en pand).docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 152436,
+    size: 151503,
   },
   {
     chapter: 8,
@@ -918,7 +918,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "08/bo09.docx",
     name: "BO09 - Personeel en opleiding.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 87381,
+    size: 86551,
   },
   {
     chapter: 8,
@@ -1018,7 +1018,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "09/iv01.docx",
     name: "IV01 - Corrigerende en preventieve maatregelen.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 83750,
+    size: 82847,
   },
   {
     chapter: 9,
@@ -1028,7 +1028,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "09/iv01-bl01.docx",
     name: "IV01-BL01 - Overzicht incidenten en noodsituaties.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 1885892,
+    size: 1880895,
   },
   {
     chapter: 9,
@@ -1038,7 +1038,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "09/iv01-bl02.docx",
     name: "IV01-BL02 - Business impact analyse.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 102520,
+    size: 101860,
   },
   {
     chapter: 9,
@@ -1078,7 +1078,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "09/iv03.docx",
     name: "IV03 - Behandeling afwijkende producten en klachten.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 208329,
+    size: 207098,
   },
   {
     chapter: 9,
@@ -1098,7 +1098,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "09/iv04.docx",
     name: "IV04 - Product recall.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 2128339,
+    size: 2124782,
   },
   {
     chapter: 9,
@@ -1128,7 +1128,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "10/vw01.docx",
     name: "VW01 - Validatie van gecombineerde beheersmaatregelen.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 84806,
+    size: 83919,
   },
   {
     chapter: 10,
@@ -1148,7 +1148,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "10/vw02.docx",
     name: "VW02 - Product- en procesontwikkeling.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 85776,
+    size: 84879,
   },
   {
     chapter: 10,
@@ -1188,7 +1188,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "11/mv01.docx",
     name: "MV01 - Verificatie van het kwaliteitssysteem.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 82672,
+    size: 81773,
   },
   {
     chapter: 11,
@@ -1238,7 +1238,7 @@ export const HANDBOOK_DOCUMENTS: HandbookDocument[] = [
     file: "11/mv03.docx",
     name: "MV03 - Leveranciersbeoordeling.docx",
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    size: 87715,
+    size: 86874,
   },
   {
     chapter: 11,
