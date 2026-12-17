@@ -15,7 +15,7 @@ import {
   ScanSearch,
   ShieldCheck,
   Sparkles,
-  Truck,
+  Van,
   UsersRound,
   Wrench,
   Activity,
@@ -33,7 +33,7 @@ import { ConnectionsTab } from "./connections";
 import { ApiKeysSection } from "./api-keys";
 import { SpecificationsTab } from "./specifications";
 import { DocumentCategoriesTab } from "./document-categories";
-import { MachineValidationSetupTab } from "./machine-validation-setup";
+import { MachineValidationRolesPanel, MachineValidationSetupTab } from "./machine-validation-setup";
 import { PeopleTab } from "./people";
 import { PositionsStep } from "./positions";
 import { ImportStep } from "./suppliers-import";
@@ -57,7 +57,7 @@ export const ICONS: Record<SetupKey, LucideIcon> = {
   lab: FlaskConical,
   haccp: ShieldCheck,
   receiving: PackageCheck,
-  suppliers: Truck,
+  suppliers: Van,
   equipment: Gauge,
   machine_validation: ScanSearch,
   documents: BookOpenText,
@@ -196,6 +196,7 @@ const PANELS: Record<PanelId, React.ComponentType<{ editable: boolean }>> = {
   "supplier-reminders": SupplierReminders,
   "mv-questions": () => <MachineValidationSetupTab part="questions" />,
   "mv-checks": () => <MachineValidationSetupTab part="checks" />,
+  "mv-roles": MachineValidationRolesPanel,
   "doc-chapters": DocumentCategoriesTab,
 };
 

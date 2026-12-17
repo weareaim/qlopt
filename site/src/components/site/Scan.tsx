@@ -14,7 +14,7 @@ const QUESTIONS: Q[] = [
     o: ["Daar is geen overzicht van", "Er is een overzicht, maar we lopen achter", "Bijgehouden in Excel met herinneringen", "Altijd actueel; verlopen documenten worden direct opgevraagd"] },
   { cat: "Leveranciers", q: "Is er per grondstof een risicoanalyse, met bewijs dat de leverancier de risico's beheerst?",
     o: ["Nee", "Voor een paar grondstoffen", "Voor de meeste grondstoffen", "Voor allemaal, en jaarlijks herzien"] },
-  { cat: "Traceerbaarheid", q: "Hoe lang duurt een terugroepoefening met sluitende massabalans?",
+  { cat: "Traceerbaarheid", q: "Hoe lang duurt een recalltest met sluitende massabalans?",
     o: ["Nog nooit geoefend", "Een dag of langer", "Enkele uren", "Binnen een uur"] },
   { cat: "Klachten en afwijkingen", q: "Hoe worden klachten en afwijkingen afgehandeld?",
     o: ["Per geval, niet vastgelegd", "Vastgelegd, maar de opvolging wisselt", "Vastgelegd met acties, eigenaren en termijnen", "Met oorzaakanalyse, effectiviteitscheck en inzicht in kosten"] },
@@ -30,16 +30,16 @@ const ADVICE: Record<string, string> = {
   Registraties: "Laat registraties elke ochtend automatisch controleren op volledigheid, tijdigheid en echtheid. Qlopt meldt wat ontbreekt aan de verantwoordelijke.",
   Procesbeheersing: "Zet regelkaarten op je CCP- en labmetingen. Dan zie je een verschuiving voordat er een overschrijding is.",
   Leveranciers: "Laat certificaten en specificaties automatisch uitlezen en bewaken, en verlopen documenten zelf opvragen. Koppel een risicoanalyse aan elke grondstof.",
-  Traceerbaarheid: "Leg batches en grondstoffen vast in één model. Dan wordt een terugroepoefening een zoekvraag van minuten.",
+  Traceerbaarheid: "Leg batches en grondstoffen vast in één model. Dan wordt een recalltest een zoekvraag van minuten.",
   "Klachten en afwijkingen": "Registreer klachten met batch en historie, en laat clusters automatisch opsporen. Volg acties tot ze aantoonbaar effect hebben.",
-  Documenten: "Laat documentreviews bewaken en werkinstructies op B1-niveau maken, in de talen van je medewerkers.",
+  Documenten: "Laat documentreviews bewaken en werkinstructies maken die iedereen begrijpt, in de talen van je medewerkers.",
   Auditgereedheid: "Koppel elk bewijsstuk aan de normeis waar het bij hoort. Dan staat je dossier elke dag klaar, inclusief auditmodus.",
   "Mensen en cultuur": "Houd training en bevoegdheden per persoon bij en meet je voedselveiligheidscultuur met korte pulsmetingen.",
 };
 
 const LEVELS: [number, string, string][] = [
   [90, "Auditklaar", "Sterk. Je kwaliteitssysteem staat. Qlopt kan je vooral tijd besparen, zodat je kwaliteitsmensen meer aan verbeteren toekomen."],
-  [70, "Goed op orde", "Je basis staat, maar een deel hangt nog op handwerk en oplettendheid. Daar zit je winst."],
+  [70, "Het meeste qlopt", "Je basis staat, maar een deel hangt nog op handwerk en oplettendheid. Daar zit je winst."],
   [40, "Op weg", "Er is een systeem, maar het leunt op een paar mensen. Een onaangekondigde audit of een zieke collega kan het laten wankelen."],
   [0, "Kwetsbaar", "Je kwaliteit hangt nu vooral af van inzet en geluk. Met een paar gerichte stappen ben je snel een stuk verder."],
 ];

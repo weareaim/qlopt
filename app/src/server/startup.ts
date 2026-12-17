@@ -36,6 +36,11 @@ async function start() {
   await initialAdminPassword();
   const { installSupplierStandard } = await import("./supplier-setup");
   await installSupplierStandard();
+  const { installHandbook, refreshHandbookFiles } = await import("./handbook-setup");
+  const added = await installHandbook();
+  if (added) console.log("[startup] handbook documents added:", added);
+  const refreshed = await refreshHandbookFiles();
+  if (refreshed) console.log("[startup] handbook files brought up to date:", refreshed);
   const { startScheduler } = await import("./scheduler");
   startScheduler();
 }

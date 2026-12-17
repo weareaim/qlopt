@@ -36,6 +36,7 @@ const ALL_PANELS: PanelId[] = [
   "supplier-reminders",
   "mv-questions",
   "mv-checks",
+  "mv-roles",
   "doc-chapters",
 ];
 

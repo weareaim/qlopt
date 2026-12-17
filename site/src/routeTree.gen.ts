@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AanpakRouteImport } from './routes/aanpak'
 import { Route as AuditklaarScanRouteImport } from './routes/auditklaar-scan'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as FoodRouteImport } from './routes/food'
 import { Route as PrijzenRouteImport } from './routes/prijzen'
 import { Route as ProductRouteImport } from './routes/product'
 import { Route as TeamRouteImport } from './routes/team'
@@ -36,6 +37,11 @@ const AuditklaarScanRoute = AuditklaarScanRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FoodRoute = FoodRouteImport.update({
+  id: '/food',
+  path: '/food',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrijzenRoute = PrijzenRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/aanpak': typeof AanpakRoute
   '/auditklaar-scan': typeof AuditklaarScanRoute
   '/contact': typeof ContactRoute
+  '/food': typeof FoodRoute
   '/prijzen': typeof PrijzenRoute
   '/product': typeof ProductRoute
   '/team': typeof TeamRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/aanpak': typeof AanpakRoute
   '/auditklaar-scan': typeof AuditklaarScanRoute
   '/contact': typeof ContactRoute
+  '/food': typeof FoodRoute
   '/prijzen': typeof PrijzenRoute
   '/product': typeof ProductRoute
   '/team': typeof TeamRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/aanpak': typeof AanpakRoute
   '/auditklaar-scan': typeof AuditklaarScanRoute
   '/contact': typeof ContactRoute
+  '/food': typeof FoodRoute
   '/prijzen': typeof PrijzenRoute
   '/product': typeof ProductRoute
   '/team': typeof TeamRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/aanpak'
     | '/auditklaar-scan'
     | '/contact'
+    | '/food'
     | '/prijzen'
     | '/product'
     | '/team'
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/aanpak'
     | '/auditklaar-scan'
     | '/contact'
+    | '/food'
     | '/prijzen'
     | '/product'
     | '/team'
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/aanpak'
     | '/auditklaar-scan'
     | '/contact'
+    | '/food'
     | '/prijzen'
     | '/product'
     | '/team'
@@ -128,6 +140,7 @@ export interface RootRouteChildren {
   AanpakRoute: typeof AanpakRoute
   AuditklaarScanRoute: typeof AuditklaarScanRoute
   ContactRoute: typeof ContactRoute
+  FoodRoute: typeof FoodRoute
   PrijzenRoute: typeof PrijzenRoute
   ProductRoute: typeof ProductRoute
   TeamRoute: typeof TeamRoute
@@ -162,6 +175,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/food': {
+      id: '/food'
+      path: '/food'
+      fullPath: '/food'
+      preLoaderRoute: typeof FoodRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prijzen': {
@@ -200,6 +220,7 @@ const rootRouteChildren: RootRouteChildren = {
   AanpakRoute: AanpakRoute,
   AuditklaarScanRoute: AuditklaarScanRoute,
   ContactRoute: ContactRoute,
+  FoodRoute: FoodRoute,
   PrijzenRoute: PrijzenRoute,
   ProductRoute: ProductRoute,
   TeamRoute: TeamRoute,

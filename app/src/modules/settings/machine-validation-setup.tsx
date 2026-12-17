@@ -13,7 +13,8 @@ import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { STANDARD_TEMPLATE, MV_CLASSES } from "@/domain/machine-validation";
-import type { MachineValidationTemplateRow, MvClass, MvTemplate } from "@/domain/types";
+import type { MachineValidationTemplateRow, MvAssignment, MvClass, MvTemplate } from "@/domain/types";
+import { RolePills } from "@/modules/machine-validation/roles";
 import { tr, trn } from "@/lib/i18n";
 import { ReadOnlyNote, RowList, TabIntro } from "./parts";
 
@@ -366,5 +367,146 @@ function GroupSheet({
         </Field>
       </div>
     </Sheet>
+  );
+}
+
+type Part = "fields" | "questions" | "checks";
+
+/** Settings, Machine validation: per field, question and check which role fills it in and whether it is required. */
+export function MachineValidationRolesPanel() {
+  const { can } = useReadySession();
+  const editable = can("equipment.release");
+  const row = (useRows("machine_validation_templates").data ?? [])[0] as
+    MachineValidationTemplateRow | undefined;
+  const { insert, update } = useTable("machine_validation_templates");
+  const stored = row?.template ?? STANDARD_TEMPLATE;
+  const [draft, setDraft] = React.useState<MvTemplate | null>(null);
+  const t = draft ?? stored;
+  const [saving, setSaving] = React.useState(false);
+
+  const patch = (part: Part, key: string, p: MvAssignment) => {
+    const set = <T extends { key: string }>(list: T[]) =>
+      list.map((x) => (x.key === key ? { ...x, ...p } : x));
+    setDraft({
+      ...t,
+      fields: part === "fields" ? set(t.fields) : t.fields,
+      questions: part === "questions" ? set(t.questions) : t.questions,
+      groups: part === "checks" ? t.groups.map((g) => ({ ...g, items: set(g.items) })) : t.groups,
+    });
+  };
+  const save = async () => {
+    if (!draft) return;
+    setSaving(true);
+    const template = { ...draft, version: `own-${new Date().toISOString().slice(0, 10)}` };
+    try {
+      if (row) await update.mutateAsync({ id: row.id, patch: { template } });
+      else await insert.mutateAsync({ template });
+      setDraft(null);
+      toast.success(tr("Checklist saved"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const fieldGroups = [...new Set(t.fields.map((f) => f.group))];
+  const blocks: {
+    key: string;
+    title: string;
+    part: Part;
+    items: (MvAssignment & { key: string; label: string })[];
+  }[] = [
+    ...fieldGroups.map((g) => ({
+      key: `fields-${g}`,
+      title: tr("Machine data: {group}", { group: tr(g) }),
+      part: "fields" as const,
+      items: t.fields.filter((f) => f.group === g).map((f) => ({ ...f, label: f.label })),
+    })),
+    {
+      key: "questions",
+      title: tr("Classification questions"),
+      part: "questions" as const,
+      items: t.questions.map((q) => ({ ...q, label: q.text })),
+    },
+    ...t.groups.map((g, i) => ({
+      key: `group-${g.key}`,
+      title: `${i + 1}. ${tr(g.title)}`,
+      part: "checks" as const,
+      items: g.items.map((it) => ({ ...it, label: it.text })),
+    })),
+  ];
+
+  return (
+    <div className="max-w-[860px]">
+      {!editable ? (
+        <ReadOnlyNote>{tr("Only people who may release equipment can change the checklist.")}</ReadOnlyNote>
+      ) : null}
+      <p className="mb-2 text-[14px] text-muted">
+        {tr(
+          "Click per question the roles that fill it in. It is a guide: everyone can still fill it in, and people can filter on their own questions in the dossier.",
+        )}
+      </p>
+      <p className="mb-4 text-[14px] text-muted">
+        {tr(
+          "Required: the dossier cannot be released until these are filled in. For a check this means a remark or an attachment as evidence.",
+        )}
+      </p>
+      <div className="flex flex-col gap-2">
+        {blocks.map((b) => {
+          const required = b.items.filter((i) => i.required).length;
+          return (
+            <details key={b.key} className="rounded-[var(--radius-panel)] border border-line bg-surface">
+              <summary className="flex cursor-pointer items-center gap-3 px-4 py-3 text-[14.5px] font-medium md:px-5">
+                <span className="min-w-0 flex-1">{b.title}</span>
+                {required ? (
+                  <span className="text-[12.5px] text-bad">
+                    {trn(required, "{n} required", "{n} required")}
+                  </span>
+                ) : null}
+                <span className="text-[12.5px] text-muted">
+                  {trn(b.items.length, "{n} question", "{n} questions")}
+                </span>
+              </summary>
+              <ul className="border-t border-line">
+                {b.items.map((i) => (
+                  <li
+                    key={i.key}
+                    className="flex flex-col gap-2 border-t border-line px-4 py-2.5 first:border-t-0 md:flex-row md:items-center md:px-5"
+                  >
+                    <span className="min-w-0 flex-1 text-[14px]">{tr(i.label)}</span>
+                    <RolePills
+                      template={t}
+                      value={i.roles}
+                      disabled={!editable}
+                      onChange={(roles) => patch(b.part, i.key, { roles })}
+                    />
+                    <label className="flex shrink-0 items-center gap-1.5 text-[13px]">
+                      <input
+                        type="checkbox"
+                        disabled={!editable}
+                        checked={Boolean(i.required)}
+                        onChange={(e) => patch(b.part, i.key, { required: e.target.checked })}
+                      />
+                      {tr("Mandatory")}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          );
+        })}
+      </div>
+      {editable && draft ? (
+        <div className="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-line bg-background py-3">
+          <Button variant="quiet" onClick={() => setDraft(null)} disabled={saving}>
+            {tr("Cancel")}
+          </Button>
+          <Button onClick={() => void save()} disabled={saving}>
+            {tr("Save")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
   );
 }

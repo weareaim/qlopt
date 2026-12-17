@@ -315,6 +315,7 @@ export function NewActionSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={tr("New action")}
+      centered
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>

@@ -1,12 +1,13 @@
 import * as React from "react";
-import { Bot, Check, ChevronDown, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, Bot, Check, ChevronDown, X } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Finding } from "@/domain/types";
 import { SEVERITY } from "@/domain/status";
 import { StatusDot } from "@/components/ui/status";
 import { Button } from "@/components/ui/button";
-import { SourceLink } from "@/components/app/detail";
+import { SourceLink, sourceRoute } from "@/components/app/detail";
 import { useReadySession } from "@/app/session";
 import { acceptProposal } from "@/agent/run";
 import { ago } from "@/lib/format";
@@ -21,6 +22,9 @@ const PROPOSAL_VERB: Record<string, string> = {
   task: "Schedule task",
 };
 
+/** Evidence lines shown straight away; more than this folds open on request. */
+const EVIDENCE_SHOWN = 3;
+
 /** One agent finding: what it saw, the evidence, what it prepared or did, and the decision for a person. */
 export function FindingItem({ finding, compact = false }: { finding: Finding; compact?: boolean }) {
   const { repo, actor, can, me } = useReadySession();
@@ -30,6 +34,12 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
   const sev = SEVERITY[finding.severity];
   const canAct = can("records.edit");
   const isOpen = finding.status === "open";
+  const route = sourceRoute(finding.source_type);
+  const evidence = finding.evidence ?? [];
+  // Folding away a single line saves nothing, so up to one extra line is simply shown.
+  const shown =
+    open || compact || evidence.length <= EVIDENCE_SHOWN + 1 ? evidence : evidence.slice(0, EVIDENCE_SHOWN);
+  const hidden = evidence.length - shown.length;
 
   const handle = async (fn: () => Promise<string>, undoable = false) => {
     setBusy(true);
@@ -97,42 +107,53 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
           </div>
           <p className={cn("mt-1 text-[14px] text-muted", compact && "line-clamp-2")}>{finding.detail}</p>
 
+          {/* The evidence is what a person decides on, so it is visible without a click. */}
+          {shown.length && !compact ? (
+            <dl className="mt-3 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1.5 rounded-[10px] bg-background px-3.5 py-3 text-[13.5px]">
+              {shown.map((e, i) => (
+                <React.Fragment key={i}>
+                  <dt className="text-muted">{e.label}</dt>
+                  <dd className="num font-medium">{e.value}</dd>
+                </React.Fragment>
+              ))}
+              {hidden > 0 || (open && evidence.length > EVIDENCE_SHOWN) ? (
+                <dd className="col-span-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setOpen((o) => !o)}
+                    className="inline-flex items-center gap-0.5 text-[13px] font-medium text-primary hover:underline"
+                    aria-expanded={open}
+                  >
+                    {open ? tr("Show less") : tr("Show {n} more", { n: hidden })}
+                    <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+                  </button>
+                </dd>
+              ) : null}
+            </dl>
+          ) : null}
+
+          {/* What the agent already did: plain text with its own mark, not link-coloured, since it is not a link. */}
           {finding.outcome ? (
-            <p className="mt-2 flex items-start gap-1.5 text-[13.5px] text-primary">
-              <Bot className="mt-0.5 size-3.5 shrink-0" />
-              {finding.outcome}
+            <p className="mt-2.5 flex items-start gap-2 text-[13.5px] text-foreground/85">
+              <span className="mt-px inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-tint/70 px-2 py-0.5 text-[12px] font-medium text-primary">
+                <Bot className="size-3.5" />
+                {tr("Agent")}
+              </span>
+              <span>{finding.outcome}</span>
             </p>
           ) : null}
 
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
-            <span>
-              {tr("Source:")}{" "}
-              <SourceLink type={finding.source_type} id={finding.source_id} label={finding.source_label} />
-            </span>
-            <button
-              type="button"
-              onClick={() => setOpen((o) => !o)}
-              className="-my-1.5 inline-flex min-h-8 items-center gap-0.5 rounded-[6px] px-1 hover:text-primary"
-              aria-expanded={open}
-            >
-              {tr("Evidence")}
-              <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
-            </button>
+            {!route || !isOpen || !canAct || finding.proposal ? (
+              <span>
+                {tr("Source:")}{" "}
+                <SourceLink type={finding.source_type} id={finding.source_id} label={finding.source_label} />
+              </span>
+            ) : null}
             {!isOpen && finding.handled_by ? (
               <span>{tr("Handled by {name}", { name: tr(finding.handled_by) })}</span>
             ) : null}
           </div>
-
-          {open ? (
-            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-[10px] bg-background px-3.5 py-3 text-[13.5px]">
-              {finding.evidence.map((e, i) => (
-                <React.Fragment key={i}>
-                  <dt className="text-muted">{e.label}</dt>
-                  <dd className="num">{e.value}</dd>
-                </React.Fragment>
-              ))}
-            </dl>
-          ) : null}
 
           {isOpen && canAct ? (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -144,6 +165,15 @@ export function FindingItem({ finding, compact = false }: { finding: Finding; co
                 >
                   <Check />
                   {tr(PROPOSAL_VERB[finding.proposal.kind] ?? "Accept")}
+                </Button>
+              ) : route && finding.source_id ? (
+                // Without a prepared step, the next move is in the record itself (the supplier's dossier, the lab
+                // result): one click there instead of hunting for the small source link.
+                <Button size="sm" asChild>
+                  <Link to={route} params={{ id: finding.source_id } as never}>
+                    {tr("Open {name}", { name: finding.source_label ?? tr("record") })}
+                    <ArrowRight />
+                  </Link>
                 </Button>
               ) : null}
               <Button

@@ -433,7 +433,14 @@ export interface MvCheck {
   files?: MvFile[];
 }
 
-export interface MvTemplateField {
+/** Who fills in a field, question or check (keys of the sign-off disciplines), and whether it must be
+ *  filled before release. Roles are a guide and a filter; "required" is enforced by the database (0023). */
+export interface MvAssignment {
+  roles?: string[];
+  required?: boolean;
+}
+
+export interface MvTemplateField extends MvAssignment {
   key: string;
   label: string;
   group: string;
@@ -446,14 +453,14 @@ export interface MvTemplateField {
 export interface MvTemplate {
   version: string;
   fields: MvTemplateField[];
-  questions: { key: string; text: string; class: MvClass }[];
+  questions: ({ key: string; text: string; class: MvClass } & MvAssignment)[];
   groups: {
     key: string;
     title: string;
     notice?: string;
     /** No list: the group applies to every class. */
     classes?: MvClass[];
-    items: { key: string; text: string }[];
+    items: ({ key: string; text: string } & MvAssignment)[];
   }[];
   classes: Record<MvClass, { label: string; note: string; why: string; cleaning: string }>;
   signoffs: { key: string; label: string; classes?: MvClass[] }[];

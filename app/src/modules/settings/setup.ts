@@ -28,6 +28,7 @@ export type PanelId =
   | "supplier-reminders"
   | "mv-questions"
   | "mv-checks"
+  | "mv-roles"
   | "doc-chapters";
 
 export type StepKind =
@@ -563,7 +564,7 @@ export const SETUP: ModuleDef[] = [
     steps: [
       {
         key: "start",
-        title: () => tr("Start"),
+        title: () => tr("Starting point"),
         what: () =>
           tr(
             "Choose where you start from: the standard set of supplier types and documents, or your own purchasing procedure.",
@@ -592,17 +593,6 @@ export const SETUP: ModuleDef[] = [
         permission: "suppliers.approve",
         check: (f) => f.supplierTypes > 0,
       },
-      listStep(
-        "kinds",
-        "supplier_kind",
-        () => tr("Supplier kinds"),
-        () =>
-          tr(
-            "An extra grouping of suppliers for your own use. The supplier type decides which documents are asked, not this list.",
-          ),
-        () => tr("Leave this as it is unless you need a grouping the supplier types do not give."),
-        false,
-      ),
       {
         key: "documents",
         title: () => tr("Documents"),
@@ -668,7 +658,7 @@ export const SETUP: ModuleDef[] = [
       },
       {
         key: "reminders",
-        title: () => tr("Supplier portal"),
+        title: () => tr("Portal reminders"),
         what: () => tr("Whether Qlopt mails suppliers about documents they still have to upload."),
         choices: () => [
           {
@@ -697,6 +687,17 @@ export const SETUP: ModuleDef[] = [
         permission: "suppliers.approve",
         check: (f) => f.openPositions === 0,
       },
+      listStep(
+        "kinds",
+        "supplier_kind",
+        () => tr("Own grouping"),
+        () =>
+          tr(
+            "An extra grouping of suppliers for your own use. The supplier type decides which documents are asked, not this list.",
+          ),
+        () => tr("Leave this as it is unless you need a grouping the supplier types do not give."),
+        false,
+      ),
       rulesStep(
         "agent",
         [
@@ -774,6 +775,23 @@ export const SETUP: ModuleDef[] = [
         ],
         advice: () => tr("Start with the standard checklist and adjust after the first two dossiers."),
         kind: { type: "panel", panel: "mv-checks" },
+        permission: "equipment.release",
+      },
+      {
+        key: "roles",
+        title: () => tr("Who fills in which question"),
+        what: () =>
+          tr(
+            "Per question the roles that fill it in, and which questions must be filled in before release. New dossiers get it; existing dossiers keep their checklist.",
+          ),
+        choices: () => [
+          {
+            label: tr("Roles per question"),
+            effect: tr("People filter the dossier on their own questions."),
+          },
+          { label: tr("Mandatory"), effect: tr("Release waits until the question is filled in or proven.") },
+        ],
+        kind: { type: "panel", panel: "mv-roles" },
         permission: "equipment.release",
       },
       rulesStep("agent", ["machine_validation_open"], () =>
