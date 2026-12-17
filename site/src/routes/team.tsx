@@ -36,22 +36,22 @@ function TeamPage() {
               <p className="role">Kwaliteit, invoering en verkoop</p>
               <p>Maarten ziet de grote lijnen en maakt ze praktisch. Hij weet hoe een kwaliteitssysteem overeind blijft in een drukke productieomgeving, en vertaalt normen naar wat mensen op de vloer echt doen.</p>
               <ul>
-                <li>Kwaliteitsadviseur in de voedingsindustrie</li>
+                <li>Ruim 13 jaar adviseur in (pet-)food en non-food</li>
                 <li>Opzet en invoering van kwaliteitssystemen</li>
                 <li>Eerste aanspreekpunt voor nieuwe klanten</li>
               </ul>
             </article>
             <article className="member">
-              <div className="portrait" data-photo="Portret Jan: halflang, daglicht, bij voorkeur aan tafel met een auditdossier">
-                <span className="initial" aria-hidden="true">J</span><span className="tag">Foto volgt</span>
+              <div className="portrait portrait--photo">
+                <img src="/team/jan.jpg" alt="Jan" width={800} height={1000} loading="lazy" />
               </div>
               <h3>Jan</h3>
-              <p className="role">Normen, wetgeving en audits</p>
-              <p>Jan is de man van het detail. Hij kent de normen en de wetgeving tot op de clausule, en weet wat een auditor wil zien. Hij zorgt dat Qlopt inhoudelijk ook echt qlopt.</p>
+              <p className="role">Kwaliteit en voedselveiligheid, deskundig en praktisch</p>
+              <p>Jan brengt sinds 2013 managementsystemen in de praktijk en toetst ze, bij tientallen bedrijven. Daarbij zag hij steeds hetzelfde: goede mensen die verdrinken in (onnodig) papierwerk. Hij weet wat een auditor wil én moet zien. Die kennis zit in Qlopt, zodat jij minder tijd kwijt bent aan papier en meer overhoudt voor je bedrijf.</p>
               <ul>
-                <li>Kwaliteitsadviseur in de voedingsindustrie</li>
-                <li>Normen, wetgeving en interne audits</li>
-                <li>Inhoud van het voedingspakket</li>
+                <li>Ruim 13 jaar adviseur in food, petfood en logistiek</li>
+                <li>140+ externe audits begeleid, 150+ interne audits uitgevoerd</li>
+                <li>Maakt kwaliteit makkelijker voor de klant</li>
               </ul>
             </article>
             <article className="member">

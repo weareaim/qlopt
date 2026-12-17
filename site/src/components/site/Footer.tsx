@@ -16,7 +16,7 @@ export function Footer() {
             <h2>Qlopt</h2>
             <ul>
               <li><Link to="/product">Product</Link></li>
-              <li><Link to="/voedingsindustrie">Voedingsindustrie</Link></li>
+              <li><Link to="/food">(pet-)food</Link></li>
               <li><Link to="/aanpak">Aanpak</Link></li>
               <li><Link to="/prijzen">Prijzen</Link></li>
               <li><Link to="/team">Team</Link></li>
@@ -26,7 +26,7 @@ export function Footer() {
             <h2>Begin hier</h2>
             <ul>
               <li><Link to="/auditklaar-scan">Auditklaar-scan</Link></li>
-              <li><Link to="/contact">Vraag een pilotplek aan</Link></li>
+              <li><Link to="/contact">Plan een kennismaking</Link></li>
               <li><Link to="/aanpak" hash="vragen">Veelgestelde vragen</Link></li>
             </ul>
           </div>
