@@ -314,6 +314,7 @@ export function FormSheet({
   derive,
   children,
   upload,
+  centered,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -330,6 +331,8 @@ export function FormSheet({
   derive?: (values: FormValues, changed: string) => FormValues | null | undefined;
   /** Extra content under the fields, such as a preview of the code a record will get. */
   children?: React.ReactNode | ((values: FormValues) => React.ReactNode);
+  /** Opens as a window in the middle of the screen, so the whole form is in view. */
+  centered?: boolean;
 }) {
   const [values, setValues] = React.useState<FormValues>(initial ?? {});
   const [errors, setErrors] = React.useState<Record<string, string>>({});
@@ -388,6 +391,7 @@ export function FormSheet({
       onOpenChange={onOpenChange}
       title={title}
       description={description}
+      centered={centered}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>

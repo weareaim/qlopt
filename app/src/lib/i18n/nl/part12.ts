@@ -16,7 +16,7 @@ export const NL12: Record<string, string> = {
   "Starts from your answers in {version}": "Begint met uw antwoorden uit {version}",
   "Copy answers from": "Antwoorden overnemen van",
   "Choose an article": "Kies een artikel",
-  "Answers copied. Check them for this article.": "Antwoorden overgenomen. Controleer ze voor dit artikel.",
+  "Answers copied. Check them for this article.": "Antwoorden overgenomen. Kijk even of alles qlopt voor dit artikel.",
   "Step {n} of {total}": "Stap {n} van {total}",
   "Still to fill in on this step:": "Nog in te vullen bij deze stap:",
   "Other steps still have open questions; they are marked red above.":
@@ -52,10 +52,10 @@ export const NL12: Record<string, string> = {
     "Staat deze informatie al in een document? Laat het uitlezen en controleer de voorgestelde antwoorden.",
   "Choose a document": "Kies een document",
   "{n} answers found. Untick what is not right, then apply.":
-    "{n} antwoorden gevonden. Vink uit wat niet klopt en neem de rest over.",
+    "{n} antwoorden gevonden. Vink uit wat niet qlopt en neem de rest over.",
   "Apply chosen answers": "Gekozen antwoorden overnemen",
   "Answers applied. Check every step before you submit.":
-    "Antwoorden overgenomen. Controleer elke stap voordat u indient.",
+    "Antwoorden overgenomen. Kijk bij elke stap of alles qlopt voordat u indient.",
   "No answers found in this document.": "Geen antwoorden gevonden in dit document.",
   "Reading documents with AI is not available in the demo.":
     "Documenten uitlezen met AI kan niet in de demo.",

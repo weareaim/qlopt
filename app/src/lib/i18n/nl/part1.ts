@@ -55,8 +55,8 @@ export const NL1: Record<string, string> = {
   Agent: "Agent",
   "Agent run finished": "Agentcontrole afgerond",
   All: "Alle",
-  "All checks passed": "Alle controles in orde",
-  "All checks passed.": "Alle controles in orde.",
+  "All checks passed": "Alles qlopt",
+  "All checks passed.": "Alles qlopt.",
   "All parameters within specification": "Alle parameters binnen specificatie",
   Allergen: "Allergeen",
   "Allergen validation": "Allergenenvalidatie",
@@ -146,7 +146,7 @@ export const NL1: Record<string, string> = {
   Check: "Controle",
   "Check deliveries from the last N days": "Controleer leveringen van de laatste N dagen",
   "Check now": "Nu controleren",
-  "Check passed": "Controle in orde",
+  "Check passed": "Controle qlopt",
   "Check that the action was carried out and is effective.":
     "Controleer of de actie is uitgevoerd en effectief is.",
   "Check the root cause and the action taken before closing.":
@@ -326,7 +326,7 @@ export const NL1: Record<string, string> = {
   "Every week": "Elke week",
   "Every year": "Elk jaar",
   "Every {n} months": "Elke {n} maanden",
-  "Everything is checked. Nothing needs you right now.": "Alles is gecontroleerd. Er wacht nu niets op jou.",
+  "Everything is checked. Nothing needs you right now.": "Alles gecontroleerd en alles qlopt. Er wacht nu niets op jou.",
   Evidence: "Onderbouwing",
   Expected: "Verwacht",
   "Expected is the required frequency per day times the days with any records.":

@@ -166,7 +166,7 @@ export const NL5: Record<string, string> = {
   "No meetings recorded yet.": "Nog geen overleggen vastgelegd.",
   "Meeting": "Overleg",
   "Meeting archived": "Overleg gearchiveerd",
-  "Saved": "Opgeslagen",
+  "Saved": "Opgeslagen. Qlopt!",
   "Meeting date": "Datum vergadering",
   "Present": "Aanwezig",
   "Who was present": "Geef hier aan wie aanwezig waren",

@@ -26,6 +26,7 @@ import {
   newDossier,
   progressOf,
   releaseBlockers,
+  forRole,
   type Blocker,
 } from "@/domain/machine-validation";
 import { ACTION_STATUS, MV_STATUS } from "@/domain/status";
@@ -45,6 +46,7 @@ import { ACCEPTED_FILES, formatBytes } from "@/modules/documents/file-view";
 import { NewActionSheet } from "@/modules/actions/actions";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { AssignmentTags, RoleFilter } from "./roles";
 import { tr, trn } from "@/lib/i18n";
 
 const NEW_MACHINE = "__new";
@@ -319,6 +321,7 @@ export function MachineValidationDetailPage({ id }: { id: string }) {
   const [busy, setBusy] = React.useState(false);
   const [tab, setTab] = React.useState("details");
   const [actionFor, setActionFor] = React.useState<Partial<Action> | null>(null);
+  const [role, setRole] = React.useState<string | null>(null);
   const v = q.data;
 
   React.useEffect(() => {
@@ -435,7 +438,9 @@ export function MachineValidationDetailPage({ id }: { id: string }) {
               <TabsTrigger value="release">{tr("Release")}</TabsTrigger>
             </TabsList>
             <TabsContent value="details">
+              <RoleFilter template={t} value={role} onChange={setRole} />
               <DetailsTab
+                role={role}
                 v={v}
                 draft={draft}
                 editable={editable}
@@ -446,7 +451,9 @@ export function MachineValidationDetailPage({ id }: { id: string }) {
               />
             </TabsContent>
             <TabsContent value="class">
+              <RoleFilter template={t} value={role} onChange={setRole} />
               <ClassTab
+                role={role}
                 template={t}
                 decision={draft.decision}
                 editable={editable}
@@ -454,7 +461,9 @@ export function MachineValidationDetailPage({ id }: { id: string }) {
               />
             </TabsContent>
             <TabsContent value="checks">
+              <RoleFilter template={t} value={role} onChange={setRole} />
               <ChecksTab
+                role={role}
                 template={t}
                 cls={cls}
                 checks={draft.checks}
@@ -553,6 +562,7 @@ export function MachineValidationDetailPage({ id }: { id: string }) {
 // ---------------------------------------------------------------------------
 
 function DetailsTab({
+  role,
   v,
   draft,
   editable,
@@ -561,6 +571,7 @@ function DetailsTab({
   onChange,
   onAttach,
 }: {
+  role: string | null;
   v: MachineValidation;
   draft: Draft;
   editable: boolean;
@@ -570,7 +581,7 @@ function DetailsTab({
   onAttach: (f: File | undefined) => void;
 }) {
   const departments = useListOptions("department");
-  const groups = [...new Set(v.template.fields.map((f) => f.group))];
+  const groups = [...new Set(v.template.fields.filter((f) => forRole(f, role)).map((f) => f.group))];
   const setField = (key: string, value: string) => onChange({ fields: { ...draft.fields, [key]: value } });
   return (
     <div className="flex flex-col gap-8">
@@ -605,7 +616,7 @@ function DetailsTab({
         <Section key={g} title={tr(g)}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {v.template.fields
-              .filter((f) => f.group === g)
+              .filter((f) => f.group === g && forRole(f, role))
               .map((f) => {
                 const id = `mvf-${f.key}`;
                 const value = draft.fields[f.key] ?? "";
@@ -659,6 +670,7 @@ function DetailsTab({
                         onChange={(e) => setField(f.key, e.target.value)}
                       />
                     )}
+                    <AssignmentTags template={v.template} part={f} />
                   </Field>
                 );
               })}
@@ -674,11 +686,13 @@ function DetailsTab({
 }
 
 function ClassTab({
+  role,
   template: t,
   decision,
   editable,
   onChange,
 }: {
+  role: string | null;
   template: MvTemplate;
   decision: MachineValidation["decision"];
   editable: boolean;
@@ -696,6 +710,7 @@ function ClassTab({
       <ol className="flex flex-col">
         {t.questions.map((q, i) => {
           const skipped = deciding !== -1 && i > deciding;
+          if (!forRole(q, role)) return null;
           return (
             <li
               key={q.key}
@@ -705,6 +720,7 @@ function ClassTab({
                 <span className="num w-6 shrink-0 text-[14px] text-muted">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px]">{tr(q.text)}</p>
+                  <AssignmentTags template={t} part={q} />
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Choice
                       value={decision[q.key] === true ? "yes" : decision[q.key] === false ? "no" : null}
@@ -765,6 +781,7 @@ function ClassSummary({ template: t, cls }: { template: MvTemplate; cls: MvClass
 }
 
 function ChecksTab({
+  role,
   template: t,
   cls,
   checks,
@@ -775,6 +792,7 @@ function ChecksTab({
   onAttach,
   onAction,
 }: {
+  role: string | null;
   template: MvTemplate;
   cls: MvClass | null;
   checks: Record<string, MvCheck>;
@@ -799,12 +817,14 @@ function ChecksTab({
       ) : null}
       {shown.map((g) => {
         const n = t.groups.indexOf(g) + 1;
+        if (!g.items.some((i) => forRole(i, role))) return null;
         const done = g.items.filter((i) => checks[i.key]?.status).length;
         return (
           <Section key={g.key} title={`${n}. ${tr(g.title)}`} aside={`${done}/${g.items.length}`}>
             {g.notice ? <p className="mb-2 text-[13.5px] text-muted">{tr(g.notice)}</p> : null}
             <ol className="flex flex-col">
               {g.items.map((item, i) => {
+                if (!forRole(item, role)) return null;
                 const c = checks[item.key] ?? {};
                 const showNote = Boolean(c.evidence) || c.status === "nok" || noting.has(item.key);
                 return (
@@ -815,6 +835,7 @@ function ChecksTab({
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="text-[15px]">{tr(item.text)}</p>
+                        <AssignmentTags template={t} part={item} />
                         {item.key === "release.calibration" && machine ? (
                           <p className="mt-1 text-[13px] text-muted">
                             {machine.next_due_on
@@ -861,7 +882,13 @@ function ChecksTab({
                             className="mt-2 h-10 text-[14px]"
                             disabled={!editable}
                             autoFocus={noting.has(item.key) && !c.evidence}
-                            placeholder={c.status === "nok" ? tr("What is wrong?") : tr("Evidence or remark")}
+                            placeholder={
+                              c.status === "nok"
+                                ? tr("What is wrong?")
+                                : item.required
+                                  ? tr("Evidence (required): remark or attachment")
+                                  : tr("Evidence or remark")
+                            }
                             value={c.evidence ?? ""}
                             onChange={(e) => set(item.key, { evidence: e.target.value })}
                           />
@@ -952,6 +979,13 @@ function blockerText(b: Blocker): string {
       return tr("Still to sign: {list}.", { list: b.labels.map((l) => tr(l)).join(", ") });
     case "conditions":
       return tr("Describe the conditions.");
+    case "required":
+      return trn(
+        b.labels.length,
+        "{n} required question is not filled in: {list}.",
+        "{n} required questions are not filled in: {list}.",
+        { list: b.labels.map((l) => tr(l)).join(", ") },
+      );
   }
 }
 

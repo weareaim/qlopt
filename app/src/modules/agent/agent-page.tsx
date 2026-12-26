@@ -69,7 +69,7 @@ export function AgentPage() {
         description={
           last
             ? tr(
-                "Compares every record with your HACCP plan, specifications and procedures. Last check {ago}, {n} rules.",
+                "Compares every record with your HACCP plan, specifications and procedures, every hour. Last run {ago}: {n} checks.",
                 { ago: ago(last.started_at), n: last.checked },
               )
             : tr("Compares every record with your HACCP plan, specifications and procedures.")

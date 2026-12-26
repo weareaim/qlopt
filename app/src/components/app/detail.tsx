@@ -63,6 +63,9 @@ const SOURCE_ROUTES: Partial<Record<string, string>> = {
   actions: "/actions/$id",
 };
 
+/** The page of a source record, or null when it has none. */
+export const sourceRoute = (type: string | null) => (type ? (SOURCE_ROUTES[type] ?? null) : null);
+
 /** Link to the record that something came from (a complaint, a lab result, an agent finding...). */
 export function SourceLink({
   type,

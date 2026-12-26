@@ -2,10 +2,11 @@
 // that explains each setting. The modules and their steps are data in setup.ts.
 import * as React from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Circle, Info, Lightbulb, Lock } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Circle, Flag, Info, Lightbulb, Lock } from "lucide-react";
 import { useReadySession } from "@/app/session";
 import { EmptyState, Page, PageHeader } from "@/components/app/page";
 import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status";
 import { cn } from "@/lib/utils";
 import { tr, trn } from "@/lib/i18n";
@@ -324,26 +325,164 @@ function ModulePage({
 
 const DONE = "done";
 
-function StatusIcon({ status, index, active }: { status: StepStatus; index: number; active: boolean }) {
+function statusText(s: StepStatus) {
+  return s === "done" ? tr("Set up") : s === "open" ? tr("Still to do") : tr("Optional, the defaults work");
+}
+
+/** Short status under a step in the step list: in words, so it does not rest on colour alone. */
+function shortStatus(step: StepDef, s: StepStatus) {
+  if (step.repeat) return s === "done" ? tr("Set up, under HACCP") : tr("Set up under HACCP");
+  return s === "done" ? tr("Set up") : s === "open" ? tr("Still to do") : tr("Optional");
+}
+
+function StepMark({
+  status,
+  index,
+  active,
+}: {
+  status: StepStatus | "finish";
+  index: number;
+  active: boolean;
+}) {
   return (
     <span
       className={cn(
-        "grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold",
+        "relative z-[1] grid size-7 shrink-0 place-items-center rounded-full text-[12.5px] font-semibold",
         status === "done"
           ? "bg-good text-white"
           : active
             ? "bg-primary text-white"
-            : "border border-line-strong bg-surface text-muted",
+            : status === "open"
+              ? "border-2 border-warn bg-surface text-foreground"
+              : "border border-line-strong bg-surface text-muted",
       )}
       aria-hidden
     >
-      {status === "done" ? <Check className="size-3.5" strokeWidth={3} /> : index + 1}
+      {status === "done" ? (
+        <Check className="size-4" strokeWidth={3} />
+      ) : status === "finish" ? (
+        <Flag className="size-3.5" />
+      ) : (
+        index + 1
+      )}
     </span>
   );
 }
 
-function statusText(s: StepStatus) {
-  return s === "done" ? tr("Set up") : s === "open" ? tr("Still to do") : tr("Optional, the defaults work");
+/**
+ * The steps of a module. On a computer a vertical list beside the step: number, name and status in words, so you
+ * see at a glance what is done, what is still to do and what is optional. On a phone a compact bar with a pick
+ * list. Replaces the wrapping row of pills, where checkmarks took the place of numbers and the order got lost.
+ */
+function StepList({
+  module: m,
+  index,
+  finished,
+  facts,
+  to,
+}: {
+  module: ModuleDef;
+  index: number;
+  finished: boolean;
+  facts: SetupFacts | null;
+  to: (key: string) => void;
+}) {
+  const steps = m.steps;
+  const p = moduleProgress(m, facts);
+  const progress = (
+    <div>
+      <p className="text-[13px] text-muted">
+        {trn(p.done, "1 of {total} required steps set up", "{n} of {total} required steps set up", {
+          total: p.total,
+        })}
+      </p>
+      <div
+        className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/[0.07]"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={p.total}
+        aria-valuenow={p.done}
+        aria-label={tr("Progress")}
+      >
+        <div
+          className="h-full rounded-full bg-good"
+          style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }}
+        />
+      </div>
+    </div>
+  );
+  return (
+    <>
+      {/* Phone and tablet: where am I, and a pick list to jump. */}
+      <div className="mb-6 flex flex-col gap-3 rounded-[var(--radius-panel)] border border-line bg-surface p-4 lg:hidden">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-medium text-muted">
+            {finished ? tr("Wrap-up") : tr("Step {n} of {total}", { n: index + 1, total: steps.length })}
+          </span>
+          <NativeSelect value={finished ? DONE : steps[index]?.key} onChange={(e) => to(e.target.value)}>
+            {steps.map((s, i) => (
+              <option key={s.key} value={s.key}>
+                {`${i + 1}. ${s.title()} (${shortStatus(s, stepStatus(s, facts)).toLowerCase()})`}
+              </option>
+            ))}
+            <option value={DONE}>{tr("Wrap-up")}</option>
+          </NativeSelect>
+        </label>
+        {progress}
+      </div>
+
+      {/* Computer: the steps as a vertical list beside the content. */}
+      <nav aria-label={tr("Steps")} className="hidden lg:block">
+        <div className="sticky top-6">
+          <div className="mb-4">{progress}</div>
+          <ol className="relative">
+            {[...steps, null].map((s, i) => {
+              const isFinish = s === null;
+              const st: StepStatus | "finish" = isFinish ? "finish" : stepStatus(s, facts);
+              const active = isFinish ? finished : !finished && i === index;
+              const last = isFinish;
+              return (
+                <li key={s?.key ?? DONE} className="relative">
+                  {!last ? (
+                    <span className="absolute left-[21px] top-9 bottom-[-4px] w-px bg-line" aria-hidden />
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => to(s?.key ?? DONE)}
+                    aria-current={active ? "step" : undefined}
+                    className={cn(
+                      "flex w-full items-start gap-3 rounded-[10px] px-2 py-1.5 text-left transition-colors",
+                      active ? "bg-primary-tint" : "hover:bg-foreground/[0.04]",
+                    )}
+                  >
+                    <StepMark status={st} index={i} active={active} />
+                    <span className="min-w-0 pt-0.5">
+                      <span
+                        className={cn(
+                          "block text-[14px] leading-tight",
+                          active ? "font-semibold text-primary" : "font-medium text-foreground",
+                        )}
+                      >
+                        {isFinish ? tr("Wrap-up") : s.title()}
+                      </span>
+                      <span
+                        className={cn(
+                          "mt-0.5 block text-[12.5px]",
+                          st === "done" ? "text-good" : st === "open" ? "text-warn" : "text-muted",
+                        )}
+                      >
+                        {isFinish ? tr("Overview and next module") : shortStatus(s, st as StepStatus)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </nav>
+    </>
+  );
 }
 
 function Wizard({
@@ -367,113 +506,53 @@ function Wizard({
       );
   const step = steps[index];
   const to = (key: string) => go({ module: m.key, view: "wizard", step: key });
-  const listRef = React.useRef<HTMLOListElement>(null);
-  // On phones the steps scroll sideways: keep the current step in view.
-  React.useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const list = listRef.current;
-      const active = list?.querySelector<HTMLElement>('[aria-current="step"]');
-      if (!list || !active) return;
-      const left = active.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft;
-      list.scrollLeft = Math.max(0, left - (list.clientWidth - active.offsetWidth) / 2);
-    });
-    return () => cancelAnimationFrame(id);
-  }, [index]);
 
   return (
-    <div>
-      <ol
-        ref={listRef}
-        className="relative -mx-4 mb-6 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
-        aria-label={tr("Steps")}
-      >
-        {steps.map((s, i) => {
-          const st = stepStatus(s, facts);
-          const active = i === index;
-          return (
-            <li key={s.key} className="shrink-0">
-              <button
-                type="button"
-                onClick={() => to(s.key)}
-                aria-current={active ? "step" : undefined}
-                className={cn(
-                  "flex min-h-10 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[13.5px] transition-colors",
-                  active
-                    ? "border-primary bg-primary-tint font-medium text-primary"
-                    : "border-transparent text-muted hover:bg-foreground/[0.04] hover:text-foreground",
-                )}
-              >
-                <StatusIcon status={st} index={i} active={active} />
-                {s.title()}
-                <span className="sr-only">, {statusText(st)}</span>
-              </button>
-            </li>
-          );
-        })}
-        <li className="shrink-0">
-          <button
-            type="button"
-            onClick={() => to(DONE)}
-            aria-current={finished ? "step" : undefined}
-            className={cn(
-              "flex min-h-10 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[13.5px] transition-colors",
-              finished
-                ? "border-primary bg-primary-tint font-medium text-primary"
-                : "border-transparent text-muted hover:bg-foreground/[0.04] hover:text-foreground",
-            )}
-          >
-            <span
-              className="grid size-6 place-items-center rounded-full border border-line-strong bg-surface"
-              aria-hidden
-            >
-              <Check className="size-3.5" />
-            </span>
-            {tr("Wrap-up")}
-          </button>
-        </li>
-      </ol>
-
-      {finished || !step ? (
-        <Finish module={m} facts={facts} go={go} />
-      ) : (
-        <>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
-            <div className="min-w-0">
-              <StepHeader step={step} index={index} total={steps.length} facts={facts} />
-              <Explanation step={step} className="mb-6 lg:hidden" collapsible />
-              <StepBody step={step} />
-            </div>
-            <aside className="hidden lg:block">
-              <div className="sticky top-6">
-                <Explanation step={step} />
+    <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
+      <StepList module={m} index={index} finished={finished} facts={facts} to={to} />
+      <div className="min-w-0">
+        {finished || !step ? (
+          <Finish module={m} facts={facts} go={go} />
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1fr)_300px] 2xl:gap-10">
+              <div className="min-w-0">
+                <StepHeader step={step} index={index} total={steps.length} facts={facts} />
+                <Explanation key={step.key} step={step} className="mb-6 2xl:hidden" collapsible />
+                <StepBody step={step} />
               </div>
-            </aside>
-          </div>
+              <aside className="hidden 2xl:block">
+                <div className="sticky top-6">
+                  <Explanation step={step} />
+                </div>
+              </aside>
+            </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            {index > 0 ? (
-              <Button variant="secondary" onClick={() => to(steps[index - 1].key)}>
-                <ArrowLeft />
-                {steps[index - 1].title()}
-              </Button>
-            ) : (
-              <span />
-            )}
-            {index < steps.length - 1 ? (
-              <Button onClick={() => to(steps[index + 1].key)}>
-                {stepStatus(step, facts) === "open" ? tr("Skip for now") : tr("Next")}:{" "}
-                {steps[index + 1].title()}
-                <ArrowRight />
-              </Button>
-            ) : (
-              <Button onClick={() => to(DONE)}>
-                {tr("Finish")}
-                <ArrowRight />
-              </Button>
-            )}
-          </div>
-        </>
-      )}
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+              {index > 0 ? (
+                <Button variant="secondary" onClick={() => to(steps[index - 1].key)}>
+                  <ArrowLeft />
+                  {steps[index - 1].title()}
+                </Button>
+              ) : (
+                <span />
+              )}
+              {index < steps.length - 1 ? (
+                <Button onClick={() => to(steps[index + 1].key)}>
+                  {stepStatus(step, facts) === "open" ? tr("Skip for now") : tr("Next")}:{" "}
+                  {steps[index + 1].title()}
+                  <ArrowRight />
+                </Button>
+              ) : (
+                <Button onClick={() => to(DONE)}>
+                  {tr("Finish")}
+                  <ArrowRight />
+                </Button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -493,7 +572,8 @@ function StepHeader({
   const st = stepStatus(step, facts);
   return (
     <div className="mb-5">
-      <p className="text-[13.5px] font-medium text-muted">
+      {/* On a phone the step bar above already says this. */}
+      <p className="hidden text-[13.5px] font-medium text-muted lg:block">
         {tr("Step {n} of {total}", { n: index + 1, total })}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -561,7 +641,11 @@ function Explanation({
   const frame = "rounded-[var(--radius-panel)] border border-line bg-surface";
   if (collapsible)
     return (
-      <details className={cn(frame, "group", className)}>
+      // Open on a computer, where there is room; folded on a phone, so the setting itself comes first.
+      <details
+        className={cn(frame, "group", className)}
+        open={typeof window !== "undefined" && window.matchMedia?.("(min-width: 1024px)").matches}
+      >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-[14.5px] font-medium md:px-5">
           <span className="inline-flex items-center gap-2">
             <Info className="size-4 text-primary" />

@@ -2,7 +2,7 @@ import * as React from "react";
 import { AI_FORMS } from "@/app/ai-forms";
 import { AiUploadBar, linkExtraction, type Extraction } from "@/components/app/ai-upload";
 import { useOpenForDocument } from "@/app/ai-forms";
-import { Paperclip, Plus } from "lucide-react";
+import { Paperclip, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import type { SystemMaintenance } from "@/domain/types";
@@ -173,6 +173,7 @@ function NewMaintenanceSheet({ open, onOpenChange }: { open: boolean; onOpenChan
       onOpenChange={onOpenChange}
       title={tr("New system maintenance")}
       description={tr("The number is given automatically, for example 2026-SO-001.")}
+      centered
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -217,19 +218,34 @@ function NewMaintenanceSheet({ open, onOpenChange }: { open: boolean; onOpenChan
           errors={errors}
         />
         <Field label={tr("Attachment")} htmlFor="f-attachment" error={errors.attachment}>
-          <input
-            id="f-attachment"
-            type="file"
-            accept={ACCEPTED_FILES}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="text-[14px]"
-          />
+          {file ? (
+            <div className="flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] border border-line px-3 py-2">
+              <Paperclip className="size-4 shrink-0 text-muted" />
+              <span className="min-w-0 flex-1 truncate text-[14px]">{file.name}</span>
+              <span className="shrink-0 text-[13px] text-muted">{formatBytes(file.size)}</span>
+              <button
+                type="button"
+                onClick={() => setFile(null)}
+                className="-mr-1 flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-primary-tint/60 hover:text-foreground"
+              >
+                <X className="size-4" />
+                <span className="sr-only">{tr("Remove attachment")}</span>
+              </button>
+            </div>
+          ) : (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-dashed border-line-strong px-3 py-2 text-[14px] font-medium text-primary hover:bg-primary-tint/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary">
+              <Paperclip className="size-4" />
+              {tr("Add attachment")}
+              <input
+                id="f-attachment"
+                type="file"
+                accept={ACCEPTED_FILES}
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="sr-only"
+              />
+            </label>
+          )}
         </Field>
-        {file ? (
-          <p className="text-[13px] text-muted">
-            {file.name} {formatBytes(file.size)}
-          </p>
-        ) : null}
         <button type="submit" className="hidden" />
       </form>
     </Sheet>

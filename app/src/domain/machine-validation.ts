@@ -415,11 +415,13 @@ export type Blocker =
   | { kind: "nok"; n: number }
   | { kind: "open_actions"; n: number }
   | { kind: "signoffs"; labels: string[] }
+  | { kind: "required"; labels: string[] }
   | { kind: "conditions" };
 
 /** What still stands in the way of this decision. Empty: the database will accept it. */
 export function releaseBlockers(
-  v: Pick<MachineValidation, "template" | "decision" | "checks" | "qa_conclusion" | "release_conditions">,
+  v: Pick<MachineValidation, "template" | "decision" | "checks" | "qa_conclusion" | "release_conditions"> &
+    Partial<Pick<MachineValidation, "fields">>,
   decision: Exclude<MvStatus, "open">,
   signed: Pick<MachineValidationSignoff, "discipline">[],
   openActions: number,
@@ -432,12 +434,65 @@ export function releaseBlockers(
     if (cls && p.answered < p.total) out.push({ kind: "unanswered", n: p.total - p.answered });
     if (decision === "released" && p.nok > 0) out.push({ kind: "nok", n: p.nok });
     if (decision === "released" && openActions > 0) out.push({ kind: "open_actions", n: openActions });
+    const required = missingRequired(v.template, v.fields ?? {}, v.decision, v.checks);
+    if (required.length) out.push({ kind: "required", labels: required.map((r) => r.label) });
     const missing = cls ? missingSignoffs(v.template, cls, signed) : [];
     if (missing.length) out.push({ kind: "signoffs", labels: missing.map((s) => s.label) });
     if (decision === "conditional" && !v.release_conditions?.trim()) out.push({ kind: "conditions" });
   }
   if (!v.qa_conclusion?.trim()) out.push({ kind: "conclusion" });
   return out;
+}
+
+/** Whether a check counts as proven: a remark or an attachment. */
+export function hasEvidence(c: MvCheck | undefined): boolean {
+  return Boolean(c?.evidence?.trim()) || Boolean(c?.files?.length);
+}
+
+export interface MissingRequired {
+  part: "field" | "question" | "check";
+  key: string;
+  /** English source text, shown through tr(). */
+  label: string;
+}
+
+/**
+ * Required parts not filled yet (same as mv_required_missing in the database, 0023):
+ * a required field needs a value; a required classification question needs an answer, unless an earlier
+ * question already set the class; a required check of a group that applies needs a remark or attachment.
+ */
+export function missingRequired(
+  t: MvTemplate,
+  fields: Record<string, string>,
+  decision: Decision,
+  checks: Record<string, MvCheck>,
+): MissingRequired[] {
+  const out: MissingRequired[] = [];
+  for (const f of t.fields)
+    if (f.required && !(fields[f.key] ?? "").trim()) out.push({ part: "field", key: f.key, label: f.label });
+  const deciding = decidingIndex(t, decision);
+  t.questions.forEach((q, i) => {
+    if (!q.required || (deciding !== -1 && i > deciding)) return;
+    if (decision[q.key] !== true && decision[q.key] !== false)
+      out.push({ part: "question", key: q.key, label: q.text });
+  });
+  const cls = classOf(t, decision);
+  for (const g of t.groups) {
+    if (!applies(g, cls)) continue;
+    for (const i of g.items)
+      if (i.required && !hasEvidence(checks[i.key])) out.push({ part: "check", key: i.key, label: i.text });
+  }
+  return out;
+}
+
+/** The disciplines a template knows, as roles to assign. */
+export function roleOptions(t: MvTemplate): { key: string; label: string }[] {
+  return t.signoffs.map((s) => ({ key: s.key, label: s.label }));
+}
+
+/** Whether a field, question or check is for a role; no filter shows everything. */
+export function forRole(part: { roles?: string[] }, role: string | null): boolean {
+  return role === null || (part.roles ?? []).includes(role);
 }
 
 /** A new dossier: a copy of the template, so later template changes leave it as it is. */

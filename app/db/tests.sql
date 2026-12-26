@@ -108,6 +108,23 @@ select public._expect_fail('a decided validation is closed', $$update public.mac
 select public._expect_fail('no sign-offs after the decision', $$insert into public.machine_validation_signoffs (organization_id, validation_id, discipline) select organization_id, id, 'board' from public.machine_validations$$);
 select public._expect_fail('a decided validation cannot be deleted', $$delete from public.machine_validations$$);
 
+-- Machine validation: required fields, questions and checks (0023)
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.machine_validations (organization_id, title, template, decision, checks)
+  values (:'org', 'Required parts',
+  '{"fields":[{"key":"serial","required":true,"roles":["technical"]},{"key":"note"}],
+    "questions":[{"key":"ccp","class":"A","required":true},{"key":"same","class":"C"},{"key":"late","class":"C","required":true}],
+    "groups":[{"key":"release","items":[{"key":"release.id","required":true},{"key":"release.other"}]}],
+    "signoffs":[{"key":"qa"}]}',
+  '{"same":true}', '{"release.id":{"status":"ok"},"release.other":{"status":"ok"}}');
+insert into public.machine_validation_signoffs (organization_id, validation_id, discipline)
+  select organization_id, id, 'qa' from public.machine_validations where title = 'Required parts';
+select public._expect_fail('a required question before the deciding one needs an answer', $$update public.machine_validations set status='released', qa_conclusion='Fine', fields='{"serial":"SN 1"}', checks='{"release.id":{"status":"ok","evidence":"Label photo"},"release.other":{"status":"ok"}}' where title = 'Required parts'$$);
+update public.machine_validations set decision = '{"ccp":false,"same":true}' where title = 'Required parts';
+select public._expect_fail('a required field needs a value', $$update public.machine_validations set status='released', qa_conclusion='Fine', fields='{"serial":" "}', checks='{"release.id":{"status":"ok","evidence":"Label photo"},"release.other":{"status":"ok"}}' where title = 'Required parts'$$);
+select public._expect_fail('a required check needs evidence', $$update public.machine_validations set status='released', qa_conclusion='Fine', fields='{"serial":"SN 1"}' where title = 'Required parts'$$);
+select public._expect_ok('an attachment counts as evidence; a question after the class is not needed', $$update public.machine_validations set status='released', qa_conclusion='Fine', fields='{"serial":"SN 1"}', checks='{"release.id":{"status":"ok","files":[{"path":"x","name":"x.pdf","size":1,"mime":null}]},"release.other":{"status":"ok"}}' where title = 'Required parts'$$);
+
 -- Hazard analysis of raw materials: outcome and relevance follow the method; nothing is deleted
 select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
 insert into public.product_groups (organization_id, code, name) values (:'org', 'PLUIM', 'Poultry meat');

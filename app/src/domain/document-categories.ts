@@ -1,6 +1,5 @@
-// The default chapters of an IFS / BRCGS quality manual. Kept in step with
-// db/migrations/0005_document_categories_and_files.sql (seed_document_categories).
-// Names and descriptions are English and shown translated.
+// The chapters of the Qlopt example handbook (Handboek Qlopt), each with its own code. Kept in step with
+// db/migrations/0024_handbook_chapters.sql (handbook_chapters). Names and descriptions are English and shown translated.
 export const DEFAULT_CATEGORIES: {
   number: number;
   prefix: string;
@@ -10,97 +9,93 @@ export const DEFAULT_CATEGORIES: {
 }[] = [
   {
     number: 1,
-    prefix: "GEN",
-    name: "General",
-    description: "Contents, changes, definitions and standard reference",
+    prefix: "IN",
+    name: "Introduction and standards",
+    description: "Contents, legislation, definitions and references to the standards",
     icon: "book-open",
   },
   {
     number: 2,
-    prefix: "ORG",
-    name: "Organisation",
-    description: "Organisation, tasks and responsibilities",
+    prefix: "OL",
+    name: "Organisation and leadership",
+    description: "Company, policy, structure, responsibilities and management review",
     icon: "building",
   },
   {
     number: 3,
-    prefix: "PRD",
-    name: "Products and services",
-    description: "Products and services",
+    prefix: "AD",
+    name: "Product range and services",
+    description: "Description of products and services",
     icon: "package",
   },
   {
     number: 4,
-    prefix: "PRC",
-    name: "Process flows and descriptions",
+    prefix: "PO",
+    name: "Process overviews",
     description: "Site plan and process flow diagrams",
     icon: "workflow",
   },
   {
     number: 5,
-    prefix: "PRP",
-    name: "Prerequisite programmes",
+    prefix: "BV",
+    name: "Prerequisites",
     description: "Basic conditions for hygienic production",
     icon: "shield-check",
   },
   {
     number: 6,
-    prefix: "HRA",
-    name: "Hazard and risk analysis",
+    prefix: "RB",
+    name: "Risk assessment",
     description: "Hazard and risk analyses",
     icon: "triangle-alert",
   },
   {
     number: 7,
-    prefix: "CCP",
-    name: "Specific control measures",
-    description: "Critical control points and their monitoring",
-    icon: "target",
-  },
-  {
-    number: 8,
-    prefix: "OPS",
-    name: "Realisation processes",
-    description: "Purchasing, production, storage and delivery",
+    prefix: "PP",
+    name: "Primary processes",
+    description: "Purchasing, sales, receipt, storage, production and dispatch",
     icon: "factory",
   },
   {
-    number: 9,
-    prefix: "SUP",
-    name: "Supporting processes",
-    description: "Hygiene, cleaning, maintenance and training",
+    number: 8,
+    prefix: "BO",
+    name: "Operations and support",
+    description: "Hygiene, cleaning, pest control, allergens, maintenance, measuring equipment and staff",
     icon: "wrench",
   },
   {
-    number: 10,
-    prefix: "MSR",
-    name: "Measures",
-    description: "Nonconformities, complaints, actions and traceability",
+    number: 9,
+    prefix: "IV",
+    name: "Incidents and improvement",
+    description: "Corrective actions, traceability, complaints, recall and food defence",
     icon: "clipboard-check",
   },
   {
-    number: 11,
-    prefix: "VAL",
-    name: "Validation",
-    description: "Validation of processes and shelf life",
+    number: 10,
+    prefix: "VW",
+    name: "Validation and change management",
+    description: "Validation of control measures and product and process development",
     icon: "badge-check",
   },
   {
-    number: 12,
-    prefix: "VER",
-    name: "Verification",
-    description: "Audits, analyses and verification",
+    number: 11,
+    prefix: "MV",
+    name: "Monitoring and verification",
+    description: "Verification, internal audits, supplier assessment and product verification",
     icon: "search-check",
   },
-  { number: 13, prefix: "APP", name: "Appendices", description: "Other appendices", icon: "paperclip" },
 ];
 
-/** Next code in a category: its prefix plus the next free two-digit number (PRP-01, PRP-02, ...). */
+/**
+ * Next code in a category: its prefix plus the next free two-digit number, written as in the handbook
+ * (IN01, IN02, ...). Appendices and forms (OL02-BL01, IN04.01) count as their main document; codes from
+ * before the handbook (PRP-03) count too.
+ */
 export function nextDocumentCode(prefix: string, existingCodes: string[]): string {
-  const re = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-(\\d+)$`, "i");
+  const re = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-?(\\d+)`, "i");
   const max = existingCodes.reduce((m, c) => {
     const hit = re.exec(c.trim());
     return hit ? Math.max(m, Number(hit[1])) : m;
   }, 0);
-  return `${prefix}-${String(max + 1).padStart(2, "0")}`;
+  return `${prefix}${String(max + 1).padStart(2, "0")}`;
 }

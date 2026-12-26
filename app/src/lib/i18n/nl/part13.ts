@@ -61,7 +61,7 @@ export const NL13: Record<string, string> = {
     "Leveranciersaudit inclusief analyse-uitslagen uitvoeren en beoordelen",
   "Category 1.1 (infants / medical)": "Categorie 1.1 (zuigelingen / medisch)",
   "Check {n}": "Controle {n}",
-  "Checklist saved": "Checklist opgeslagen",
+  "Checklist saved": "Checklist opgeslagen. Qlopt!",
   "Choose a file": "Kies een bestand",
   "Choose at least the column with the supplier number or name.":
     "Kies minstens de kolom met het leveranciersnummer of de naam.",
@@ -206,13 +206,13 @@ export const NL13: Record<string, string> = {
   "Read purchasing procedure": "Inkoopprocedure laten lezen",
   "Reminds QA of supplier management positions that are still open.":
     "Herinnert QA aan standpunten over leveranciersbeheer die nog open staan.",
-  "Remove this group from the checklist?": "Deze groep uit de checklist verwijderen?",
-  "Replace your checklist by the standard checklist?": "Je checklist vervangen door de standaardchecklist?",
+  "Remove this group from the checklist?": "Deze groep uit de checklist verwijderen. Qlopt dat?",
+  "Replace your checklist by the standard checklist?": "Je checklist vervangen door de standaardchecklist. Qlopt dat?",
   "Required by an answer in the specification": "Verplicht door een antwoord in de specificatie",
   "Required only when the specification says": "Alleen verplicht als de specificatie dat aangeeft",
   Revoke: "Intrekken",
   "Revoke {name}? Systems that use this key lose access at once.":
-    "{name} intrekken? Systemen die deze sleutel gebruiken, verliezen direct toegang.",
+    "Systemen die {name} gebruiken, verliezen direct toegang. Qlopt het om de sleutel in te trekken?",
   Revoked: "Ingetrokken",
   "Row {n}": "Regel {n}",
   "Save as open": "Opslaan als open",

@@ -294,6 +294,6 @@ export const NL8: Record<string, string> = {
   // Own password
   "Current password": "Huidig wachtwoord",
   "Enter your current password.": "Vul je huidige wachtwoord in.",
-  "Your current password is not correct.": "Je huidige wachtwoord klopt niet.",
+  "Your current password is not correct.": "Je huidige wachtwoord qlopt niet.",
   "Choose a password that differs from your current one.": "Kies een ander wachtwoord dan je huidige.",
 };

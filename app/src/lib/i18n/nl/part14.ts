@@ -38,10 +38,10 @@ export const NL14: Record<string, string> = {
   Secondary: "Secundair",
   "Take over": "Overnemen",
   "Taken over. Check the forms and complete them.":
-    "Overgenomen. Controleer de formulieren en maak ze compleet.",
+    "Overgenomen. Kijk of alles in de formulieren qlopt en maak ze compleet.",
   "Tertiary (transport)": "Tertiair (transport)",
   "Untick what is not right, then take over. Nothing is sent yet.":
-    "Vink uit wat niet klopt en neem de rest over. Er wordt nog niets verstuurd.",
+    "Vink uit wat niet qlopt en neem de rest over. Er wordt nog niets verstuurd.",
   "Upload several documents at once": "Meerdere documenten tegelijk uploaden",
   "Upload {n} document": "{n} document uploaden",
   "Upload {n} documents": "{n} documenten uploaden",

@@ -526,7 +526,7 @@ export const RULES: RuleDef[] = [
                 source_label: sup.name,
                 evidence: [
                   { label: T("Scheme"), value: c.scheme },
-                  { label: T("Valid until"), value: c.valid_until },
+                  { label: T("Valid until"), value: d(c.valid_until) },
                   { label: T("Status"), value: T(sup.status) },
                 ],
                 proposal: {
@@ -580,7 +580,10 @@ export const RULES: RuleDef[] = [
                 .sort()
                 .join(",")}`,
               severity: urgent ? ("warning" as const) : ("info" as const),
-              title: T("{name}: {n} documents to request", { name: sup.name, n: open.length }),
+              title:
+                open.length === 1
+                  ? T("{name}: 1 document to request", { name: sup.name })
+                  : T("{name}: {n} documents to request", { name: sup.name, n: open.length }),
               detail: urgent
                 ? T("Required documents are missing, expired or rejected. Request them from the supplier.")
                 : T("Documents expire within three months. Request the new versions in time."),
@@ -857,7 +860,7 @@ export const RULES: RuleDef[] = [
               source_id: d.id,
               source_label: d.number,
               evidence: [
-                { label: T("Received"), value: d.received_on },
+                { label: T("Received"), value: fmtDate(d.received_on) },
                 { label: T("Received by"), value: d.received_by ?? T("n/a") },
               ],
               proposal: {
@@ -903,7 +906,7 @@ export const RULES: RuleDef[] = [
             source_id: a.id,
             source_label: a.number,
             evidence: [
-              { label: T("Due"), value: a.due_date! },
+              { label: T("Due"), value: d(a.due_date) },
               { label: T("Owner"), value: personName(s, a.owner_id) },
             ],
             effect: {

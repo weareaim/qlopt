@@ -4,12 +4,15 @@ import {
   STANDARD_TEMPLATE as T,
   classOf,
   decidingIndex,
+  forRole,
+  missingRequired,
   missingSignoffs,
   newDossier,
   progressOf,
   relevantItemKeys,
   releaseBlockers,
 } from "./machine-validation";
+import type { MvTemplate } from "./types";
 
 const keys = T.questions.map((q) => q.key);
 const answers = (yes: number | null) => Object.fromEntries(keys.map((k, i) => [k, yes === i]));
@@ -111,5 +114,58 @@ describe("release", () => {
     const d = newDossier();
     expect(d.template).toEqual(T);
     expect(d.template).not.toBe(T);
+  });
+});
+
+describe("required questions and roles (Jan's machine app)", () => {
+  const t: MvTemplate = {
+    ...T,
+    fields: T.fields.map((f) => (f.key === "serial" ? { ...f, required: true, roles: ["technical"] } : f)),
+    questions: T.questions.map((q, i) => (i === 0 || i === 5 ? { ...q, required: true } : q)),
+    groups: T.groups.map((g) => ({
+      ...g,
+      items: g.items.map((it, n) => (n === 0 ? { ...it, required: true, roles: ["qa"] } : it)),
+    })),
+  };
+  const yesC = { ...answers(4), [keys[0]]: false };
+  const firstKeys = t.groups.filter((g) => !g.classes || g.classes.includes("C")).map((g) => g.items[0].key);
+
+  it("a required field needs a value", () => {
+    const missing = missingRequired(t, { serial: " " }, yesC, {});
+    expect(missing.filter((m) => m.part === "field").map((m) => m.key)).toEqual(["serial"]);
+    expect(missingRequired(t, { serial: "SN 1" }, yesC, {}).some((m) => m.part === "field")).toBe(false);
+  });
+  it("a required question is needed up to the question that sets the class", () => {
+    const q = (d: Record<string, boolean | null>) =>
+      missingRequired(t, {}, d, {})
+        .filter((m) => m.part === "question")
+        .map((m) => m.key);
+    expect(q({ [keys[4]]: true })).toEqual([keys[0]]);
+    expect(q(yesC)).toEqual([]);
+    expect(q({})).toEqual([keys[0], keys[5]]);
+  });
+  it("a required check needs a remark or an attachment, only in groups of the class", () => {
+    const checks = (c: object) =>
+      missingRequired(t, { serial: "x" }, yesC, Object.fromEntries(firstKeys.map((k) => [k, c])));
+    expect(checks({ status: "ok" }).map((m) => m.key)).toEqual(firstKeys);
+    expect(checks({ status: "ok", evidence: "Photo" })).toEqual([]);
+    expect(checks({ status: "ok", files: [{ path: "x", name: "x", size: 1, mime: null }] })).toEqual([]);
+  });
+  it("blocks release, not rejection", () => {
+    const v = {
+      template: t,
+      fields: {},
+      decision: yesC,
+      checks: {},
+      qa_conclusion: "x",
+      release_conditions: "y",
+    };
+    expect(releaseBlockers(v, "conditional", [], 0).map((b) => b.kind)).toContain("required");
+    expect(releaseBlockers(v, "rejected", [], 0)).toEqual([]);
+  });
+  it("the role filter shows only the parts of that role", () => {
+    expect(forRole({ roles: ["qa"] }, "qa")).toBe(true);
+    expect(forRole({ roles: ["qa"] }, "technical")).toBe(false);
+    expect(forRole({}, null)).toBe(true);
   });
 });

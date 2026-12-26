@@ -187,6 +187,7 @@ function NewComplaintSheet({ open, onOpenChange }: { open: boolean; onOpenChange
       open={open}
       onOpenChange={onOpenChange}
       title={tr("New complaint")}
+      centered
       fields={fields}
       initial={{ received_on: today(), kind: "customer", food_safety: false }}
       derive={(v, changed) => {

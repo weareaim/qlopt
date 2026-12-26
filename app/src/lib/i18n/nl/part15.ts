@@ -12,7 +12,7 @@ export const NL15: Record<string, string> = {
   "Audit date": "Auditdatum",
   "Basil, paprika": "Basilicum, paprika",
   "Between 0 and 1": "Tussen 0 en 1",
-  "Changes saved": "Wijzigingen opgeslagen",
+  "Changes saved": "Wijzigingen opgeslagen. Qlopt!",
   "Choose a country": "Kies een land",
   "Choose a file first.": "Kies eerst een bestand.",
   "Choose another file": "Ander bestand kiezen",
@@ -86,4 +86,32 @@ export const NL15: Record<string, string> = {
   "Your own estimate. A higher risk calls for more checks.":
     "Je eigen inschatting. Een hoger risico vraagt om meer controles.",
   "name@company.com": "naam@bedrijf.nl",
+  // Quality agent screen
+  "Compares every record with your HACCP plan, specifications and procedures, every hour. Last run {ago}: {n} checks.":
+    "Toetst elk uur elke registratie aan je HACCP-plan, specificaties en procedures. Laatste ronde {ago}: {n} controles.",
+  "{name}: 1 document to request": "{name}: 1 document op te vragen",
+  "Show less": "Minder tonen",
+  "Show {n} more": "Nog {n} tonen",
+  Agent: "Agent",
+  "Open {name}": "{name} openen",
+  record: "registratie",
+  // Setup wizard: step list
+  "1 of {total} required steps set up": "1 van {total} verplichte stappen ingericht",
+  "{n} of {total} required steps set up": "{n} van {total} verplichte stappen ingericht",
+  "1 form": "1 formulier",
+  "{n} forms": "{n} formulieren",
+  "Open a form to see its questions. Switch a question off to stop asking it.":
+    "Open een formulier om de vragen te zien. Zet een vraag uit om hem niet meer te stellen.",
+  "1 question": "1 vraag",
+  "{n} questions": "{n} vragen",
+  "asked with {docs}": "gevraagd bij {docs}",
+  "not linked to a document yet, so not asked": "nog niet gekoppeld aan een document, dus niet gevraagd",
+  "always asked": "altijd gevraagd",
+  "Overview and next module": "Overzicht en volgende module",
+  "Own grouping": "Eigen indeling",
+  "Portal reminders": "Herinneringen portaal",
+  Progress: "Voortgang",
+  "Set up under HACCP": "In te richten onder HACCP",
+  "Set up, under HACCP": "Ingericht onder HACCP",
+  "Starting point": "Startpunt",
 };
