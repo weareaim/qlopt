@@ -28,6 +28,7 @@ import {
   type Step,
 } from "@/domain/forms/engine";
 import { formText } from "@/domain/forms/en";
+import { CHAIN, chainAnswers, type ChainCertificateRead } from "@/domain/forms/standard";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { CountrySelect } from "@/components/ui/country-select";
 import { EmailSuggestion } from "@/components/app/form";
@@ -48,6 +49,8 @@ export interface FormContext {
   hazards: HazardRow[];
   /** Uploads a file for a file field; returns its stored path. Absent when reading only. */
   upload?: (file: File) => Promise<string>;
+  /** Reads an uploaded chain assurance certificate with AI. Absent when reading only. */
+  readCertificate?: (path: string) => Promise<{ error?: string; read?: ChainCertificateRead }>;
   /** Opens a stored file. */
   openFile?: (path: string) => void;
   /** Per form: the questions this organisation does not ask (form_settings). */
@@ -225,6 +228,91 @@ function FileInput({
   return <UploadButton label={label} ctx={ctx} onUploaded={onChange} />;
 }
 
+/**
+ * Certificate of a chain assurance system: after the upload AI fills in scope and expiry date below it.
+ * Removing the file also clears those two: they belong to that certificate.
+ */
+function CertificateInput({
+  d,
+  set,
+  ctx,
+  label,
+}: {
+  d: FormData;
+  set: Change;
+  ctx: FormContext;
+  label: string;
+}) {
+  const [busy, setBusy] = React.useState(false);
+  const [note, setNote] = React.useState<{ tone: "good" | "warn"; text: string } | null>(null);
+  const answers = React.useRef(d);
+  answers.current = d;
+  const change = async (path: string | null) => {
+    setNote(null);
+    set(CHAIN.file, path);
+    if (!path) {
+      set(CHAIN.scope, null);
+      set(CHAIN.until, null);
+      return;
+    }
+    if (!ctx.readCertificate) return;
+    setBusy(true);
+    try {
+      const { read, error } = await ctx.readCertificate(path);
+      // Another choice or file in the meantime: this result no longer belongs here.
+      if (val(answers.current, CHAIN.file) !== path) return;
+      if (!read) throw new Error(error ?? "The document could not be read. Try again.");
+      if (!read.matches) {
+        setNote({
+          tone: "warn",
+          text: tr(
+            "This does not look like a certificate of a chain assurance system. Check the file, or fill in the scope and expiry date yourself.",
+          ),
+        });
+        return;
+      }
+      for (const [k, v] of Object.entries(chainAnswers(read, answers.current))) set(k, v);
+      const from = [read.system, read.holder].filter(Boolean).join(", ");
+      setNote(
+        read.scope && read.valid_until
+          ? {
+              tone: "good",
+              text: tr("Read from the certificate ({from}). Check the scope and expiry date below.", {
+                from,
+              }),
+            }
+          : {
+              tone: "warn",
+              text: tr("Not everything is on the certificate ({from}). Fill in what is still empty below.", {
+                from,
+              }),
+            },
+      );
+    } catch (e) {
+      setNote({
+        tone: "warn",
+        text: `${tr(e instanceof Error ? e.message : String(e))} ${tr("The file is saved. Fill in the scope and expiry date yourself.")}`,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div>
+      <FileInput value={val(d, CHAIN.file)} label={label} ctx={ctx} onChange={(x) => void change(x)} />
+      <div aria-live="polite">
+        {busy ? (
+          <p className="mt-1.5 text-[13px] text-muted">{tr("Reading the document…")}</p>
+        ) : note ? (
+          <p className={cn("mt-1.5 text-[13px]", note.tone === "good" ? "text-good" : "text-warn")}>
+            {note.text}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Fields
 // ---------------------------------------------------------------------------
@@ -312,6 +400,8 @@ function Input_({
         </Tick>
       );
     case "file":
+      if (f.reads === "chain_certificate" && !readOnly && ctx.upload)
+        return <CertificateInput d={d} set={set} ctx={ctx} label={t(f.label)} />;
       return (
         <FileInput
           value={v}

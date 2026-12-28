@@ -15,6 +15,7 @@ import {
   type ExtractField,
   type ExtractedValue,
 } from "@/domain/ai-extract";
+import type { ChainCertificateRead } from "@/domain/forms/standard";
 
 export const AI_MODEL = process.env.QLOPT_AI_MODEL || "claude-sonnet-5-5";
 const API_URL =
@@ -721,4 +722,111 @@ export async function classifyDocument(args: {
     buildClassifySchema(args.candidates),
   );
   return cleanClassification(input, args.candidates);
+}
+
+const CERTIFICATE_SCHEMA = {
+  type: "object",
+  properties: {
+    matches: {
+      type: "boolean",
+      description:
+        "True when the document is a certificate or proof of participation in a chain assurance system.",
+    },
+    reason: { type: "string", description: "One short sentence: why it is or is not such a certificate." },
+    system: { type: ["string", "null"], description: "Name of the system, for example Riskplaza or GMP+." },
+    holder: { type: ["string", "null"], description: "Company the certificate was issued to." },
+    scope: {
+      type: ["string", "null"],
+      description: "Scope as written: products, activities and site. Not summarised, not translated.",
+    },
+    valid_until: {
+      type: ["string", "null"],
+      description: "Expiry date as YYYY-MM-DD. Null when the document does not state one.",
+    },
+  },
+  required: ["matches", "reason", "system", "holder", "scope", "valid_until"],
+  additionalProperties: false,
+};
+
+/** Checks the model's answer: a date that is not a real date is left empty, so the supplier fills it in. */
+export function chainCertificateFrom(body: {
+  stop_reason?: string | null;
+  content?: { type: string; text?: string }[];
+}): ChainCertificateRead {
+  const failed = () => new ExtractError("The document could not be read. Try again.", 502);
+  if (body.stop_reason !== "end_turn") throw failed();
+  let raw: Record<string, unknown>;
+  try {
+    raw = JSON.parse(body.content?.find((c) => c.type === "text")?.text ?? "");
+  } catch {
+    throw failed();
+  }
+  if (!raw || typeof raw !== "object") throw failed();
+  const str = (v: unknown, max: number) =>
+    typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+  const date = str(raw.valid_until, 10);
+  const real =
+    date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`))
+      ? new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date
+      : false;
+  const matches = raw.matches === true;
+  return {
+    matches,
+    reason: str(raw.reason, 400) ?? "",
+    system: matches ? str(raw.system, 120) : null,
+    holder: matches ? str(raw.holder, 200) : null,
+    scope: matches ? str(raw.scope, 2000) : null,
+    valid_until: matches && real ? date : null,
+  };
+}
+
+/**
+ * Reads the scope and expiry date from a chain assurance certificate (Riskplaza or another system).
+ * Uses structured output instead of a forced tool call, which newer models refuse.
+ */
+export async function readChainCertificate(args: {
+  name: string;
+  mime: string | null;
+  data: Buffer;
+}): Promise<ChainCertificateRead> {
+  const key = aiKey();
+  if (!key) throw new ExtractError("Reading documents with AI is not set up on this server.", 503);
+  const doc = await documentBlock(args.name, args.mime, args.data);
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: AI_MODEL,
+      max_tokens: 16000,
+      output_config: { format: { type: "json_schema", schema: CERTIFICATE_SCHEMA } },
+      messages: [
+        {
+          role: "user",
+          content: [
+            doc,
+            {
+              type: "text",
+              text:
+                "A supplier of a food company uploaded this document as its certificate of a chain assurance system " +
+                "(in Dutch 'ketengarantiesysteem'), such as Riskplaza. Report what the document itself states. " +
+                "valid_until is the expiry date (geldig tot, valid until, expires on), never the issue, audit or print date. " +
+                "Dates in European documents are day-month-year. " +
+                "Never guess and never answer from general knowledge: use null for what the document does not state.",
+            },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    console.error("[extract] chain certificate", res.status, detail.slice(0, 500));
+    throw new ExtractError(
+      res.status === 429 || res.status === 529
+        ? "The AI service is busy. Try again in a minute."
+        : "The document could not be read. Try again.",
+      502,
+    );
+  }
+  return chainCertificateFrom(await res.json());
 }

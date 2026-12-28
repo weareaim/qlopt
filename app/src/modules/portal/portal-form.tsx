@@ -24,7 +24,7 @@ import { useSession } from "@/app/session";
 import { buildDossier } from "@/domain/supplier-dossier";
 import type { Supplier } from "@/domain/types";
 import { StatusPill } from "@/components/ui/status";
-import type { FormSlot, PortalData, PrefillResult, SubmitFormResult } from "./api";
+import type { CertificateResult, FormSlot, PortalData, PrefillResult, SubmitFormResult } from "./api";
 
 export interface PortalFormApi {
   upload(supplierId: string, file: File): Promise<string>;
@@ -33,6 +33,7 @@ export interface PortalFormApi {
   submitForm(slot: FormSlot, data: FormData): Promise<SubmitFormResult>;
   saveProfile(data: FormData): Promise<SubmitFormResult>;
   prefill(typeKey: string, path: string): Promise<PrefillResult>;
+  readCertificate(path: string): Promise<CertificateResult>;
 }
 
 export type FormTarget =
@@ -133,6 +134,7 @@ export function PortalForm({
     productGroups: data.productGroups,
     hazards: data.hazards,
     upload: (f) => api.upload(data.supplier.id, f),
+    readCertificate: (p) => api.readCertificate(p),
     openFile: (p) => void api.fileUrl(p).then((u) => window.open(u, "_blank", "noopener")),
   };
 

@@ -11,7 +11,10 @@ import {
 } from "./engine";
 import {
   ALLERGEN_FORM,
+  CHAIN,
+  chainAnswers,
   IB64_OPTIES,
+  specificationValidUntil,
   PPWR_FORM,
   SPECIFICATION_FORM,
   STANDARD_FORMS,
@@ -165,6 +168,58 @@ describe("versions", () => {
     expect(d).toEqual({ rol: "Fabrikant van de verpakking", soort: "Verzamelverpakking" });
   });
 
+  it("a chain assurance system asks which one, its certificate, scope and an expiry date to come", () => {
+    const step = { steps: SPECIFICATION_FORM.steps.filter((s) => s.key === "borging") };
+    const open = (d: Record<string, string>) =>
+      missingFields(
+        step,
+        { ib64_opties: IB64_OPTIES[0], omgeving_listeria: "Nee", omgeving_reden: "x", ...d },
+        [],
+        "2026-12-28",
+      ).map((m) => m.label);
+    expect(open({})).toEqual([
+      "Welke?",
+      "Certificaat van het ketengarantiesysteem",
+      "Scope van het certificaat",
+      "Certificaat geldig tot",
+    ]);
+    const filled = { [CHAIN.file]: "x.pdf", [CHAIN.scope]: "Kruiden", [CHAIN.until]: "2027-06-30" };
+    expect(open({ ...filled, [CHAIN.system]: "Riskplaza" })).toEqual([]);
+    expect(open({ ...filled, [CHAIN.system]: "Anders" })).toEqual(["Anders, namelijk"]);
+    expect(open({ ...filled, [CHAIN.system]: "Riskplaza", [CHAIN.until]: "2026-12-27" })).toEqual([
+      "Certificaat geldig tot (deze datum is verstreken)",
+    ]);
+    expect(open({ ib64_opties: IB64_OPTIES[2] })).toEqual([]);
+  });
+
+  it("the specification is valid no longer than the chain certificate", () => {
+    const d = { ib64_opties: IB64_OPTIES[0], [CHAIN.system]: "Riskplaza", [CHAIN.until]: "2027-06-30" };
+    expect(specificationValidUntil(d, 36, "2026-12-28")).toBe("2027-06-30");
+    expect(specificationValidUntil({ ...d, [CHAIN.until]: "2031-01-01" }, 36, "2026-12-28")).toBe(
+      "2029-12-28",
+    );
+    expect(specificationValidUntil({ ...d, ib64_opties: IB64_OPTIES[2] }, 36, "2026-12-28")).toBeNull();
+  });
+
+  it("what was read fills in the answers, but never overrules the chosen system", () => {
+    const read = {
+      matches: true,
+      reason: "",
+      system: "GMP+ FSA",
+      holder: "X",
+      scope: "Handel",
+      valid_until: "2027-06-30",
+    };
+    const both = { [CHAIN.scope]: "Handel", [CHAIN.until]: "2027-06-30" };
+    expect(chainAnswers(read, {})).toEqual({ ...both, [CHAIN.system]: "Anders", [CHAIN.other]: "GMP+ FSA" });
+    expect(chainAnswers({ ...read, system: "RiskPlaza+" }, {})).toEqual({
+      ...both,
+      [CHAIN.system]: "Riskplaza",
+    });
+    expect(chainAnswers(read, { [CHAIN.system]: "Riskplaza" })).toEqual(both);
+    expect(chainAnswers({ ...read, matches: false }, {})).toEqual({});
+  });
+
   it("conditions for extra documents", () => {
     expect(specConditions({ ib64_opties: IB64_OPTIES[1], bedrijfstype: "Handelaar" })).toEqual({
       ib64_gfsi: true,
@@ -258,7 +313,13 @@ describe("per organisation", () => {
 describe("hidden answer options", async () => {
   const { withHidden, optionKey } = await import("./engine");
   const form = {
-    steps: [{ key: "s", title: "S", fields: [{ type: "radio" as const, key: "q", label: "Q", options: ["a", "b"] }] }],
+    steps: [
+      {
+        key: "s",
+        title: "S",
+        fields: [{ type: "radio" as const, key: "q", label: "Q", options: ["a", "b"] }],
+      },
+    ],
   };
   it("leaves out options the organisation does not offer, but never all of them", () => {
     const one = withHidden(form, [optionKey("q", "a")]);

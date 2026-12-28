@@ -3,6 +3,7 @@
 import { FormAnswersSheet, formOf } from "@/modules/forms/form-answers-sheet";
 import type { FormContext } from "@/modules/forms/form-fields";
 import { changedFields, type FormData } from "@/domain/forms/engine";
+import { chainCertificate, specificationValidUntil } from "@/domain/forms/standard";
 import * as React from "react";
 import { parseDecimal } from "@/components/app/form";
 import { useQueryClient } from "@tanstack/react-query";
@@ -950,11 +951,15 @@ function ReviewSheet({
     setErrorState(text ? { field, text } : null);
   React.useEffect(() => {
     if (open && doc) {
-      setV({ valid_until: doc.valid_until ?? "", scheme: doc.scheme ?? "", review_note: "" });
+      const proposed = doc.form_data
+        ? specificationValidUntil(doc.form_data as FormData, type?.validity_months ?? null, today())
+        : null;
+      setV({ valid_until: doc.valid_until ?? proposed ?? "", scheme: doc.scheme ?? "", review_note: "" });
       setErrorState(null);
     }
-  }, [open, doc]);
+  }, [open, doc, type]);
   if (!doc || !type) return null;
+  const chain = doc.form_data ? chainCertificate(doc.form_data as FormData) : null;
   const reviewable = doc.status === "submitted" && can("suppliers.approve");
 
   const decide = async (status: "approved" | "rejected") => {
@@ -1034,6 +1039,28 @@ function ReviewSheet({
         ) : (
           <p className="text-[14px] text-muted">{doc.note ?? tr("Without file")}</p>
         )}
+        {chain ? (
+          <div className="rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-3 text-[14px]">
+            <p className="font-medium">{tr("Chain assurance: {name}", { name: chain.name })}</p>
+            <p className="mt-0.5 text-muted">
+              {chain.validUntil
+                ? tr("Certificate valid until {date}", { date: formatDate(chain.validUntil) })
+                : tr("No expiry date")}
+            </p>
+            {chain.scope ? <p className="mt-1.5 whitespace-pre-line">{chain.scope}</p> : null}
+            {chain.file ? (
+              <Button
+                className="mt-2"
+                variant="secondary"
+                size="sm"
+                onClick={() => void openStoredFile(chain.file!)}
+              >
+                <FileText />
+                {tr("Open certificate")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         {reviewable ? (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1043,9 +1070,11 @@ function ReviewSheet({
                 required={type.is_certificate}
                 error={error?.field === "until" ? error.text : undefined}
                 hint={
-                  type.validity_months && !type.is_certificate
-                    ? tr("Empty: valid for {n} months after approval.", { n: type.validity_months })
-                    : undefined
+                  chain?.validUntil && v.valid_until === chain.validUntil
+                    ? tr("Taken from the chain certificate: a new version is asked when it expires.")
+                    : type.validity_months && !type.is_certificate
+                      ? tr("Empty: valid for {n} months after approval.", { n: type.validity_months })
+                      : undefined
                 }
               >
                 <Input

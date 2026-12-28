@@ -168,6 +168,18 @@ export const IB64_OPTIES = [
   `${ORG} voert 1x per 3 jaar een (online) documentatieaudit uit`,
 ];
 
+/** The chain assurance system behind the first option: which one, its certificate, and what that covers. */
+export const CHAIN = {
+  system: "ib64_keten_systeem",
+  other: "ib64_keten_anders",
+  file: "ib64_keten_certificaat",
+  scope: "ib64_keten_scope",
+  until: "ib64_keten_geldig_tot",
+};
+export const RISKPLAZA = "Riskplaza";
+export const CHAIN_OTHER = "Anders";
+
+const keten: Cond = { field: "ib64_opties", has: IB64_OPTIES[0] };
 const handelaar = is("bedrijfstype", "Handelaar");
 const dierlijk = is("dierlijk", YES);
 const docAudit: Cond = { field: "ib64_opties", has: IB64_OPTIES[4] };
@@ -423,6 +435,46 @@ const SPEC_STEPS: Step[] = [
     fields: [
       { type: "radio", key: "ib64_opties", label: "Gekozen borging", options: IB64_OPTIES, required: true },
       {
+        type: "radio",
+        key: CHAIN.system,
+        label: "Welke?",
+        options: [RISKPLAZA, CHAIN_OTHER],
+        required: true,
+        when: keten,
+      },
+      {
+        type: "text",
+        key: CHAIN.other,
+        label: "Anders, namelijk",
+        required: true,
+        when: { all: [keten, is(CHAIN.system, CHAIN_OTHER)] },
+      },
+      {
+        type: "file",
+        key: CHAIN.file,
+        label: "Certificaat van het ketengarantiesysteem",
+        help: "Upload het certificaat als PDF of foto. De scope en de vervaldatum worden eruit gelezen; controleer ze hieronder.",
+        reads: "chain_certificate",
+        required: true,
+        when: keten,
+      },
+      {
+        type: "textarea",
+        key: CHAIN.scope,
+        label: "Scope van het certificaat",
+        help: "Voor welke producten, activiteiten en locatie het certificaat geldt, zoals het op het certificaat staat.",
+        required: true,
+        when: keten,
+      },
+      {
+        type: "date",
+        key: CHAIN.until,
+        label: "Certificaat geldig tot",
+        notPast: true,
+        required: true,
+        when: keten,
+      },
+      {
         type: "file",
         key: "ib64_gr_grondstoffen",
         label: "Gevaren- en risicoanalyse grondstoffen",
@@ -622,6 +674,56 @@ export function specConditions(d: FormData): Record<string, boolean> {
     no_gfsi: holds(needsQualityRequirements, d),
     trader_without_ab: val(d, "bedrijfstype") === "Handelaar" && val(d, "agents_brokers") !== YES,
   };
+}
+
+/** The chain assurance the specification relies on, or null when another assurance was chosen. */
+export function chainCertificate(d: FormData) {
+  if (!holds(keten, d) || !val(d, CHAIN.system)) return null;
+  const system = val(d, CHAIN.system);
+  return {
+    name: system === CHAIN_OTHER ? val(d, CHAIN.other) : system,
+    scope: val(d, CHAIN.scope),
+    validUntil: /^\d{4}-\d{2}-\d{2}$/.test(val(d, CHAIN.until)) ? val(d, CHAIN.until) : null,
+    file: val(d, CHAIN.file) || null,
+  };
+}
+
+/**
+ * The expiry date to propose when approving a specification: its assurance falls away when the chain
+ * certificate expires, so never later than that. Null: the validity of the document type decides.
+ */
+export function specificationValidUntil(d: FormData, validityMonths: number | null, today: string) {
+  const until = chainCertificate(d)?.validUntil;
+  if (!until) return null;
+  if (!validityMonths) return until;
+  const max = new Date(`${today}T00:00:00Z`);
+  max.setUTCMonth(max.getUTCMonth() + validityMonths);
+  const limit = max.toISOString().slice(0, 10);
+  return until < limit ? until : limit;
+}
+
+/** What AI read from an uploaded chain certificate (/api/chain-certificate). */
+export interface ChainCertificateRead {
+  matches: boolean;
+  reason: string;
+  system: string | null;
+  holder: string | null;
+  scope: string | null;
+  valid_until: string | null;
+}
+
+/** The answers that follow from the certificate. The system only when the supplier has not chosen one yet. */
+export function chainAnswers(read: ChainCertificateRead, current: FormData): Record<string, string> {
+  if (!read.matches) return {};
+  const out: Record<string, string> = {};
+  if (read.scope) out[CHAIN.scope] = read.scope;
+  if (read.valid_until) out[CHAIN.until] = read.valid_until;
+  if (read.system && !val(current, CHAIN.system)) {
+    const riskplaza = /risk\s*plaza/i.test(read.system);
+    out[CHAIN.system] = riskplaza ? RISKPLAZA : CHAIN_OTHER;
+    if (!riskplaza) out[CHAIN.other] = read.system;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------

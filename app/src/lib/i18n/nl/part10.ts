@@ -244,4 +244,17 @@ export const NL10: Record<string, string> = {
   rejected: "afgekeurd",
   "expires {date}": "verloopt {date}",
   "Request documents from {name}: {list}": "Documenten opvragen bij {name}: {list}",
+  "This does not look like a certificate of a chain assurance system. Check the file, or fill in the scope and expiry date yourself.":
+    "Dit lijkt geen certificaat van een ketengarantiesysteem. Controleer het bestand, of vul de scope en de vervaldatum zelf in.",
+  "Read from the certificate ({from}). Check the scope and expiry date below.":
+    "Gelezen uit het certificaat ({from}). Controleer hieronder de scope en de vervaldatum.",
+  "Not everything is on the certificate ({from}). Fill in what is still empty below.":
+    "Niet alles staat op het certificaat ({from}). Vul hieronder aan wat nog leeg is.",
+  "The file is saved. Fill in the scope and expiry date yourself.":
+    "Het bestand is bewaard. Vul de scope en de vervaldatum zelf in.",
+  "Chain assurance: {name}": "Ketengarantiesysteem: {name}",
+  "Certificate valid until {date}": "Certificaat geldig tot {date}",
+  "Open certificate": "Certificaat openen",
+  "Taken from the chain certificate: a new version is asked when it expires.":
+    "Overgenomen van het ketencertificaat: als dat verloopt, wordt een nieuwe versie gevraagd.",
 };

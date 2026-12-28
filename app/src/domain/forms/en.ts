@@ -212,6 +212,16 @@ export const FORM_EN: Record<string, string> = {
   "Gekozen borging": "Chosen assurance",
   "Deelname aan een ketengarantiesysteem voor het product":
     "Participation in a chain assurance system for the product",
+  "Welke?": "Which one?",
+  Riskplaza: "Riskplaza",
+  "Anders, namelijk": "Other, namely",
+  "Certificaat van het ketengarantiesysteem": "Certificate of the chain assurance system",
+  "Upload het certificaat als PDF of foto. De scope en de vervaldatum worden eruit gelezen; controleer ze hieronder.":
+    "Upload the certificate as a PDF or photo. The scope and expiry date are read from it; check them below.",
+  "Scope van het certificaat": "Scope of the certificate",
+  "Voor welke producten, activiteiten en locatie het certificaat geldt, zoals het op het certificaat staat.":
+    "The products, activities and site the certificate covers, as stated on the certificate.",
+  "Certificaat geldig tot": "Certificate valid until",
   "GFSI-certificaat met volledig auditrapport waaruit blijkt dat de relevante gevaren beheerst zijn":
     "GFSI certificate with the complete audit report, showing that the relevant hazards are controlled",
   "Specifiek analyseresultaat per partij (minimaal wortel van het aantal leveringen)":
@@ -555,6 +565,7 @@ export const FORM_EN: Record<string, string> = {
   "Vul een e-mailadres in zoals naam@bedrijf.nl": "Enter an email address like name@company.com",
   "geen geldig e-mailadres": "not a valid email address",
   "geen geldige datum": "not a valid date",
+  "deze datum is verstreken": "this date has passed",
   "geen getal": "not a number",
   "Bijvoorbeeld 0 tot 4": "For example 0 to 4",
   Monsternameplan: "Sampling plan",
