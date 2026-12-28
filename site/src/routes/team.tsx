@@ -59,7 +59,7 @@ function TeamPage() {
                 <img src="/team/michiel.jpg" alt="Michiel" width={800} height={1000} loading="lazy" />
               </div>
               <h3>Michiel</h3>
-              <p className="role">Techniek, platform en marketing</p>
+              <p className="role">Creatief Strateeg, techniek, platform en marketing</p>
               <p>Michiel bouwt al twintig jaar digitale producten. Hij richtte HVMP Marketing op, was medeoprichter van evenementenregistratieplatform Invitado, dat hij in 2022 verkocht, en bouwt met we are AIM AI-oplossingen voor het MKB.</p>
               <ul>
                 <li>Oprichter van we are AIM</li>
