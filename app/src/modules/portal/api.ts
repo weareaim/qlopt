@@ -6,7 +6,7 @@ import type { Repo } from "@/data/repo";
 import type { ListeriaQuestion } from "@/domain/types";
 import { MAX_FILE_BYTES } from "@/data/repo";
 import { cleanAnswers, missingFields, withHidden, type FormData } from "@/domain/forms/engine";
-import { COMPANY_FORM, STANDARD_FORMS } from "@/domain/forms/standard";
+import { COMPANY_FORM, STANDARD_FORMS, type ChainCertificateRead } from "@/domain/forms/standard";
 
 export type { FormSlot, PortalChoice, PortalData, PortalSubmission, SubmitFormResult };
 
@@ -30,7 +30,11 @@ export interface PortalApi {
   ): Promise<void>;
   /** AI proposals for a form from an uploaded document; nothing is saved. */
   prefill(contactId: string, typeKey: string, path: string): Promise<PrefillResult>;
+  /** Scope and expiry date from an uploaded chain assurance certificate; nothing is saved. */
+  readCertificate(contactId: string, path: string): Promise<CertificateResult>;
 }
+
+export type CertificateResult = { error?: string; read?: ChainCertificateRead };
 
 export type QuickStartResult = {
   error?: string;
@@ -100,6 +104,17 @@ export const serverPortal: PortalApi = {
     return (await res
       .json()
       .catch(() => ({ error: "The document could not be read. Try again." }))) as PrefillResult;
+  },
+  async readCertificate(contactId, path) {
+    const res = await fetch("/api/chain-certificate", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ contact: contactId, path }),
+    });
+    return (await res
+      .json()
+      .catch(() => ({ error: "The document could not be read. Try again." }))) as CertificateResult;
   },
   async quickStart(contactId, paths, website) {
     const res = await fetch("/api/portal-quickstart", {
@@ -275,6 +290,9 @@ export function demoPortal(repo: Repo, userId: string): PortalApi {
       return { error: null, version };
     },
     async prefill() {
+      return { error: "Reading documents with AI is not available in the demo." };
+    },
+    async readCertificate() {
       return { error: "Reading documents with AI is not available in the demo." };
     },
     async saveProfile(contactId, data) {

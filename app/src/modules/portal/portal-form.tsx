@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import {
   carryOver,
+  holds,
   missingFields,
   prefillTargets,
   type FormData,
@@ -24,7 +25,7 @@ import { useSession } from "@/app/session";
 import { buildDossier } from "@/domain/supplier-dossier";
 import type { Supplier } from "@/domain/types";
 import { StatusPill } from "@/components/ui/status";
-import type { FormSlot, PortalData, PrefillResult, SubmitFormResult } from "./api";
+import type { CertificateResult, FormSlot, PortalData, PrefillResult, SubmitFormResult } from "./api";
 
 export interface PortalFormApi {
   upload(supplierId: string, file: File): Promise<string>;
@@ -33,6 +34,7 @@ export interface PortalFormApi {
   submitForm(slot: FormSlot, data: FormData): Promise<SubmitFormResult>;
   saveProfile(data: FormData): Promise<SubmitFormResult>;
   prefill(typeKey: string, path: string): Promise<PrefillResult>;
+  readCertificate(path: string): Promise<CertificateResult>;
 }
 
 export type FormTarget =
@@ -133,6 +135,7 @@ export function PortalForm({
     productGroups: data.productGroups,
     hazards: data.hazards,
     upload: (f) => api.upload(data.supplier.id, f),
+    readCertificate: (p) => api.readCertificate(p),
     openFile: (p) => void api.fileUrl(p).then((u) => window.open(u, "_blank", "noopener")),
   };
 
@@ -254,6 +257,17 @@ export function PortalForm({
   const stepMissing = new Set(missing.filter((m) => m.step === step).map((m) => m.label));
   const current = form.steps[step];
   const missingSteps = new Set(missing.map((m) => m.step));
+  const uploads =
+    current.uploads && target.kind === "document" && holds(current.uploads.when, answers) ? (
+      <StepUploads
+        intro={t(current.uploads.intro)}
+        keys={current.uploads.types}
+        article={target.article}
+        data={data}
+        onUpload={onUpload}
+      />
+    ) : null;
+  const uploadsAfter = current.uploads?.after;
 
   return (
     <div>
@@ -361,17 +375,16 @@ export function PortalForm({
           </div>
         ) : null}
         <div className="mt-5">
-          <StepFields step={current} d={answers} set={set} ctx={ctx} missing={stepMissing} />
-        </div>
-        {current.uploads && target.kind === "document" ? (
-          <StepUploads
-            intro={t(current.uploads.intro)}
-            keys={current.uploads.types}
-            article={target.article}
-            data={data}
-            onUpload={onUpload}
+          <StepFields
+            step={current}
+            d={answers}
+            set={set}
+            ctx={ctx}
+            missing={stepMissing}
+            after={uploadsAfter ? { field: uploadsAfter, content: uploads } : undefined}
           />
-        ) : null}
+        </div>
+        {uploadsAfter ? null : uploads}
       </section>
 
       {last && form.submitNote ? <p className="mt-4 text-[13.5px] text-muted">{t(form.submitNote)}</p> : null}

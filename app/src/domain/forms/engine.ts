@@ -37,10 +37,17 @@ export type Field =
       unit?: string;
       /** Shown greyed out in an empty field, for the format only (name@company.com). */
       placeholder?: string;
+      /** Date fields: a date in the past is not accepted (expiry date of a certificate). */
+      notPast?: boolean;
     })
   | (Base & { type: "radio" | "checks"; options: string[]; optionsFrom?: "product_groups" })
   | (Base & { type: "check" })
-  | (Base & { type: "file"; info?: string })
+  | (Base & {
+      type: "file";
+      info?: string;
+      /** What AI reads from the file into the fields next to it; the supplier checks it. */
+      reads?: "chain_certificate";
+    })
   | { type: "info"; key: string; label: string; text: string[]; when?: Cond }
   | (Base & {
       type: "matrix";
@@ -58,13 +65,14 @@ export type Field =
 /**
  * uploads: in this step, also the upload places of these document types (keys) for the same article, so the
  * supplier adds its own documents without leaving the form. Each file is a document version of its own.
+ * Shown at the end of the step, or below the field "after"; only when the condition holds.
  */
 export type Step = {
   key: string;
   title: string;
   intro?: string;
   fields: Field[];
-  uploads?: { intro: string; types: string[] };
+  uploads?: { intro: string; types: string[]; when?: Cond; after?: string };
 };
 
 export interface FormDefinition {
@@ -274,8 +282,8 @@ export function missingFields(
         continue;
       }
       if (f.required && isEmpty(d, f.key)) out.push({ step: i, label: fl });
-      else if (!isEmpty(d, f.key) && invalidValue(f, val(d, f.key)))
-        out.push({ step: i, label: `${fl} (${t(invalidValue(f, val(d, f.key))!)})` });
+      else if (!isEmpty(d, f.key) && invalidValue(f, val(d, f.key), today))
+        out.push({ step: i, label: `${fl} (${t(invalidValue(f, val(d, f.key), today)!)})` });
     }
   });
   return out.filter((m, i) => out.findIndex((x) => x.label === m.label) === i);
@@ -285,10 +293,15 @@ export function missingFields(
  * Why a filled-in answer cannot be accepted, in the form's language (Dutch, translated by t), or null.
  * Checked on screen while filling in and again on the server when submitting.
  */
-export function invalidValue(f: Field, v: string): string | null {
+export function invalidValue(
+  f: Field,
+  v: string,
+  today = new Date().toISOString().slice(0, 10),
+): string | null {
   if (!v.trim()) return null;
   if (f.type === "email" && !isEmail(v)) return "geen geldig e-mailadres";
   if (f.type === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return "geen geldige datum";
+  if (f.type === "date" && f.notPast && v < today) return "deze datum is verstreken";
   if (f.type === "number" && !/^-?\d+([.,]\d+)?$/.test(v.trim())) return "geen getal";
   return null;
 }

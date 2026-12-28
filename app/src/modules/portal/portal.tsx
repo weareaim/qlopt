@@ -69,6 +69,7 @@ const forCustomer = (api: PortalApi, contactId: string): CustomerPortal => ({
   submitForm: (slot, data) => api.submitForm(contactId, slot, data),
   saveProfile: (data) => api.saveProfile(contactId, data),
   prefill: (typeKey, path) => api.prefill(contactId, typeKey, path),
+  readCertificate: (path) => api.readCertificate(contactId, path),
   answerListeria: (articleId, key, value) => api.answerListeria(contactId, articleId, key, value),
   quickStart: (paths, website) => api.quickStart(contactId, paths, website),
 });
@@ -863,6 +864,7 @@ const previewPortal = (
     submitForm: no,
     saveProfile: no,
     prefill: no,
+    readCertificate: no,
     answerListeria: no,
     quickStart: no,
   };

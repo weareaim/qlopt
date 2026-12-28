@@ -21,6 +21,8 @@ import {
   type HazardRow,
 } from "@/domain/forms/engine";
 import { COMPANY_FORM, STANDARD_FORMS } from "@/domain/forms/standard";
+import { checkInBackground } from "./audit-report";
+import { AUDIT_REPORT_TYPE } from "@/domain/audit-report";
 import { NL } from "@/lib/i18n/nl";
 
 export interface PortalData {
@@ -186,7 +188,7 @@ export async function portalSubmit(userId: string, contactId: string, s: PortalS
   // Only a file the contact uploaded into the own supplier's folder.
   if (!s.file_path.startsWith(`${c.organization_id}/supplier-documents/${c.supplier_id}/`))
     throw new Error("No access");
-  return asPortal(userId, c.id, async (tx) => {
+  const version = await asPortal(userId, c.id, async (tx) => {
     const [row] = await tx`insert into public.supplier_documents
         (organization_id, supplier_id, article_id, type_key, file_path, file_name, mime_type, size,
          valid_until, scheme, issuer, note, uploaded_via)
@@ -195,6 +197,9 @@ export async function portalSubmit(userId: string, contactId: string, s: PortalS
       returning version`;
     return Number(row.version);
   });
+  if (s.type_key === AUDIT_REPORT_TYPE)
+    checkInBackground(c.supplier_id as string, { id: userId, name: `${c.full_name} (supplier)` });
+  return version;
 }
 
 // ---------------------------------------------------------------------------
@@ -271,7 +276,7 @@ export async function portalSubmitForm(
     _signed_at: new Date().toISOString(),
   };
   const c = await contactOf(userId, contactId);
-  return asPortal(userId, c!.id, async (tx) => {
+  const result = await asPortal(userId, c!.id, async (tx) => {
     const [row] = await tx`insert into public.supplier_documents
         (organization_id, supplier_id, article_id, type_key, form_data, uploaded_via)
       values (${c!.organization_id}, ${c!.supplier_id}, ${slot.article_id}, ${slot.type_key}, ${tx.json(formData)}, 'supplier')
@@ -281,6 +286,10 @@ export async function portalSubmitForm(
       and coalesce(article_id, ${zero}::uuid) = coalesce(${slot.article_id}::uuid, ${zero}::uuid)`;
     return { error: null, version: Number(row.version) };
   });
+  // The product groups may differ from those the audit report was checked against.
+  if (form.key === "supplier_specification")
+    checkInBackground(c!.supplier_id as string, { id: userId, name: `${c!.full_name} (supplier)` });
+  return result;
 }
 
 /** Company and contact details of the supplier; only this part of the supplier changes. */

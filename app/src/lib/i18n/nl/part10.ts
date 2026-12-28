@@ -244,4 +244,35 @@ export const NL10: Record<string, string> = {
   rejected: "afgekeurd",
   "expires {date}": "verloopt {date}",
   "Request documents from {name}: {list}": "Documenten opvragen bij {name}: {list}",
+  "This does not look like a certificate of a chain assurance system. Check the file, or fill in the scope and expiry date yourself.":
+    "Dit lijkt geen certificaat van een ketengarantiesysteem. Controleer het bestand, of vul de scope en de vervaldatum zelf in.",
+  "Read from the certificate ({from}). Check the scope and expiry date below.":
+    "Gelezen uit het certificaat ({from}). Controleer hieronder de scope en de vervaldatum.",
+  "Not everything is on the certificate ({from}). Fill in what is still empty below.":
+    "Niet alles staat op het certificaat ({from}). Vul hieronder aan wat nog leeg is.",
+  "The file is saved. Fill in the scope and expiry date yourself.":
+    "Het bestand is bewaard. Vul de scope en de vervaldatum zelf in.",
+  "First check by AI": "Eerste beoordeling door AI",
+  "A proposal: check it against the report. You decide.":
+    "Een voorstel: controleer het aan de hand van het rapport. Jij beslist.",
+  "Start check": "Beoordeling starten",
+  "Check again": "Opnieuw beoordelen",
+  "The report is being read. This can take a few minutes.":
+    "Het rapport wordt gelezen. Dit kan een paar minuten duren.",
+  "This report has not been checked yet.": "Dit rapport is nog niet door AI beoordeeld.",
+  "This does not look like a GFSI audit report.": "Dit lijkt geen GFSI-auditrapport.",
+  "This does not look like the complete audit report.": "Dit lijkt niet het volledige auditrapport.",
+  "{a} found, {b} unclear, {c} not found": "{a} gevonden, {b} onduidelijk, {c} niet gevonden",
+  "Raw material: {name}": "Grondstof: {name}",
+  "Checked {time}": "Beoordeeld {time}",
+  "page {n}": "pagina {n}",
+  Found: "Gevonden",
+  Unclear: "Onduidelijk",
+  "The product groups of this supplier are not known yet. Link them, or wait for the specification.":
+    "De productgroepen van deze leverancier zijn nog niet bekend. Koppel ze, of wacht op de specificatie.",
+  "Chain assurance: {name}": "Ketengarantiesysteem: {name}",
+  "Certificate valid until {date}": "Certificaat geldig tot {date}",
+  "Open certificate": "Certificaat openen",
+  "Taken from the chain certificate: a new version is asked when it expires.":
+    "Overgenomen van het ketencertificaat: als dat verloopt, wordt een nieuwe versie gevraagd.",
 };
