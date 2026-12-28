@@ -212,6 +212,8 @@ export const FORM_EN: Record<string, string> = {
   "Gekozen borging": "Chosen assurance",
   "Deelname aan een ketengarantiesysteem voor het product":
     "Participation in a chain assurance system for the product",
+  "Upload hier het volledige auditrapport, niet alleen het certificaat. Uit het rapport moet blijken dat de grondstoffen die u levert en de relevante gevaren zijn opgenomen. Het bestand wordt direct opgeslagen.":
+    "Upload the complete audit report here, not only the certificate. The report must show that the raw materials you supply and the relevant hazards are included. The file is saved immediately.",
   "Welke?": "Which one?",
   Riskplaza: "Riskplaza",
   "Anders, namelijk": "Other, namely",

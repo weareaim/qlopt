@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import {
   carryOver,
+  holds,
   missingFields,
   prefillTargets,
   type FormData,
@@ -256,6 +257,17 @@ export function PortalForm({
   const stepMissing = new Set(missing.filter((m) => m.step === step).map((m) => m.label));
   const current = form.steps[step];
   const missingSteps = new Set(missing.map((m) => m.step));
+  const uploads =
+    current.uploads && target.kind === "document" && holds(current.uploads.when, answers) ? (
+      <StepUploads
+        intro={t(current.uploads.intro)}
+        keys={current.uploads.types}
+        article={target.article}
+        data={data}
+        onUpload={onUpload}
+      />
+    ) : null;
+  const uploadsAfter = current.uploads?.after;
 
   return (
     <div>
@@ -363,17 +375,16 @@ export function PortalForm({
           </div>
         ) : null}
         <div className="mt-5">
-          <StepFields step={current} d={answers} set={set} ctx={ctx} missing={stepMissing} />
-        </div>
-        {current.uploads && target.kind === "document" ? (
-          <StepUploads
-            intro={t(current.uploads.intro)}
-            keys={current.uploads.types}
-            article={target.article}
-            data={data}
-            onUpload={onUpload}
+          <StepFields
+            step={current}
+            d={answers}
+            set={set}
+            ctx={ctx}
+            missing={stepMissing}
+            after={uploadsAfter ? { field: uploadsAfter, content: uploads } : undefined}
           />
-        ) : null}
+        </div>
+        {uploadsAfter ? null : uploads}
       </section>
 
       {last && form.submitNote ? <p className="mt-4 text-[13.5px] text-muted">{t(form.submitNote)}</p> : null}

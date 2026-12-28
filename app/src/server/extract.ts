@@ -748,20 +748,60 @@ const CERTIFICATE_SCHEMA = {
   additionalProperties: false,
 };
 
-/** Checks the model's answer: a date that is not a real date is left empty, so the supplier fills it in. */
-export function chainCertificateFrom(body: {
+/** The JSON of a structured answer. One that was cut off, declined or off-schema is refused. */
+export function structuredFrom(body: {
   stop_reason?: string | null;
   content?: { type: string; text?: string }[];
-}): ChainCertificateRead {
-  const failed = () => new ExtractError("The document could not be read. Try again.", 502);
-  if (body.stop_reason !== "end_turn") throw failed();
-  let raw: Record<string, unknown>;
+}): Record<string, unknown> {
+  complete(body);
   try {
-    raw = JSON.parse(body.content?.find((c) => c.type === "text")?.text ?? "");
+    if (body.stop_reason !== "end_turn") throw new Error(String(body.stop_reason));
+    const raw = JSON.parse(body.content?.find((c) => c.type === "text")?.text ?? "");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("no object");
+    return raw;
   } catch {
-    throw failed();
+    throw new ExtractError("The document could not be read. Try again.", 502);
   }
-  if (!raw || typeof raw !== "object") throw failed();
+}
+
+/** One document and a question, answered as JSON in the given schema (newer models refuse a forced tool call). */
+export async function readStructured(
+  doc: Record<string, unknown>,
+  prompt: string,
+  schema: unknown,
+  what: string,
+  opts: { maxTokens: number; effort?: "low" | "medium" | "high" },
+): Promise<Record<string, unknown>> {
+  const key = aiKey();
+  if (!key) throw new ExtractError("Reading documents with AI is not set up on this server.", 503);
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: AI_MODEL,
+      max_tokens: opts.maxTokens,
+      output_config: {
+        ...(opts.effort ? { effort: opts.effort } : {}),
+        format: { type: "json_schema", schema },
+      },
+      messages: [{ role: "user", content: [doc, { type: "text", text: prompt }] }],
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    console.error(`[extract] ${what}`, res.status, detail.slice(0, 500));
+    throw new ExtractError(
+      res.status === 429 || res.status === 529
+        ? "The AI service is busy. Try again in a minute."
+        : "The document could not be read. Try again.",
+      502,
+    );
+  }
+  return structuredFrom(await res.json());
+}
+
+/** Checks the model's answer: a date that is not a real date is left empty, so the supplier fills it in. */
+export function chainCertificateFrom(raw: Record<string, unknown>): ChainCertificateRead {
   const str = (v: unknown, max: number) =>
     typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
   const date = str(raw.valid_until, 10);
@@ -780,53 +820,20 @@ export function chainCertificateFrom(body: {
   };
 }
 
-/**
- * Reads the scope and expiry date from a chain assurance certificate (Riskplaza or another system).
- * Uses structured output instead of a forced tool call, which newer models refuse.
- */
+/** Reads the scope and expiry date from a chain assurance certificate (Riskplaza or another system). */
 export async function readChainCertificate(args: {
   name: string;
   mime: string | null;
   data: Buffer;
 }): Promise<ChainCertificateRead> {
-  const key = aiKey();
-  if (!key) throw new ExtractError("Reading documents with AI is not set up on this server.", 503);
   const doc = await documentBlock(args.name, args.mime, args.data);
-  const res = await fetch(API_URL, {
-    method: "POST",
-    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({
-      model: AI_MODEL,
-      max_tokens: 16000,
-      output_config: { format: { type: "json_schema", schema: CERTIFICATE_SCHEMA } },
-      messages: [
-        {
-          role: "user",
-          content: [
-            doc,
-            {
-              type: "text",
-              text:
-                "A supplier of a food company uploaded this document as its certificate of a chain assurance system " +
-                "(in Dutch 'ketengarantiesysteem'), such as Riskplaza. Report what the document itself states. " +
-                "valid_until is the expiry date (geldig tot, valid until, expires on), never the issue, audit or print date. " +
-                "Dates in European documents are day-month-year. " +
-                "Never guess and never answer from general knowledge: use null for what the document does not state.",
-            },
-          ],
-        },
-      ],
-    }),
-  });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    console.error("[extract] chain certificate", res.status, detail.slice(0, 500));
-    throw new ExtractError(
-      res.status === 429 || res.status === 529
-        ? "The AI service is busy. Try again in a minute."
-        : "The document could not be read. Try again.",
-      502,
-    );
-  }
-  return chainCertificateFrom(await res.json());
+  const prompt =
+    "A supplier of a food company uploaded this document as its certificate of a chain assurance system " +
+    "(in Dutch 'ketengarantiesysteem'), such as Riskplaza. Report what the document itself states. " +
+    "valid_until is the expiry date (geldig tot, valid until, expires on), never the issue, audit or print date. " +
+    "Dates in European documents are day-month-year. " +
+    "Never guess and never answer from general knowledge: use null for what the document does not state.";
+  return chainCertificateFrom(
+    await readStructured(doc, prompt, CERTIFICATE_SCHEMA, "chain certificate", { maxTokens: 16000 }),
+  );
 }

@@ -65,13 +65,14 @@ export type Field =
 /**
  * uploads: in this step, also the upload places of these document types (keys) for the same article, so the
  * supplier adds its own documents without leaving the form. Each file is a document version of its own.
+ * Shown at the end of the step, or below the field "after"; only when the condition holds.
  */
 export type Step = {
   key: string;
   title: string;
   intro?: string;
   fields: Field[];
-  uploads?: { intro: string; types: string[] };
+  uploads?: { intro: string; types: string[]; when?: Cond; after?: string };
 };
 
 export interface FormDefinition {

@@ -884,6 +884,7 @@ export function StepFields({
   ctx,
   readOnly,
   missing = new Set(),
+  after,
 }: {
   step: Step;
   d: FormData;
@@ -891,6 +892,8 @@ export function StepFields({
   ctx: FormContext;
   readOnly?: boolean;
   missing?: Set<string>;
+  /** Extra content below one field (the upload places of a step). */
+  after?: { field: string; content: React.ReactNode };
 }) {
   const t = textFor(ctx);
   return (
@@ -933,6 +936,7 @@ export function StepFields({
                 ) : null}
               </>
             )}
+            {after?.field === f.key ? after.content : null}
           </div>
         );
       })}

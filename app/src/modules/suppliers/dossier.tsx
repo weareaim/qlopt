@@ -41,6 +41,8 @@ import { Switch } from "@/components/ui/switch";
 import { ListeriaPanel } from "./listeria-panel";
 import { takePending, useOpenForDocument } from "@/app/ai-forms";
 import { DossierImportSheet } from "./dossier-import-sheet";
+import { AuditReportCheck } from "./audit-report-check";
+import { AUDIT_REPORT_TYPE } from "@/domain/audit-report";
 import { AssuranceSheet, GroupStatusLine, useGroupStatus } from "./assurance";
 import { MAX_FILE_BYTES } from "@/data/repo";
 import { ACCEPTED_FILES, FileView, formatBytes } from "@/modules/documents/file-view";
@@ -1032,6 +1034,9 @@ function ReviewSheet({
       }
     >
       <div className="flex flex-col gap-4">
+        {type.key === AUDIT_REPORT_TYPE && doc.file_path ? (
+          <AuditReportCheck key={doc.id} documentId={doc.id} mayRun={can("suppliers.approve")} />
+        ) : null}
         {doc.file_path ? (
           <FileView path={doc.file_path} name={doc.file_name} mime={doc.mime_type} size={doc.size} />
         ) : doc.form_data ? (

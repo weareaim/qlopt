@@ -29,6 +29,7 @@ import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SuppliersRouteImport } from './routes/suppliers'
 import { Route as ActionsIdRouteImport } from './routes/actions_.$id'
+import { Route as ApiAuditReportCheckRouteImport } from './routes/api/audit-report-check'
 import { Route as ApiChainCertificateRouteImport } from './routes/api/chain-certificate'
 import { Route as ApiExtractRouteImport } from './routes/api/extract'
 import { Route as ApiFilesRouteImport } from './routes/api/files'
@@ -156,6 +157,11 @@ const SuppliersRoute = SuppliersRouteImport.update({
 const ActionsIdRoute = ActionsIdRouteImport.update({
   id: '/actions_/$id',
   path: '/actions/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuditReportCheckRoute = ApiAuditReportCheckRouteImport.update({
+  id: '/api/audit-report-check',
+  path: '/api/audit-report-check',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChainCertificateRoute = ApiChainCertificateRouteImport.update({
@@ -320,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/actions/$id': typeof ActionsIdRoute
+  '/api/audit-report-check': typeof ApiAuditReportCheckRoute
   '/api/chain-certificate': typeof ApiChainCertificateRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
@@ -370,6 +377,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/actions/$id': typeof ActionsIdRoute
+  '/api/audit-report-check': typeof ApiAuditReportCheckRoute
   '/api/chain-certificate': typeof ApiChainCertificateRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
@@ -421,6 +429,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRoute
   '/actions_/$id': typeof ActionsIdRoute
+  '/api/audit-report-check': typeof ApiAuditReportCheckRoute
   '/api/chain-certificate': typeof ApiChainCertificateRoute
   '/api/extract': typeof ApiExtractRoute
   '/api/files': typeof ApiFilesRoute
@@ -473,6 +482,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/actions/$id'
+    | '/api/audit-report-check'
     | '/api/chain-certificate'
     | '/api/extract'
     | '/api/files'
@@ -523,6 +533,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/actions/$id'
+    | '/api/audit-report-check'
     | '/api/chain-certificate'
     | '/api/extract'
     | '/api/files'
@@ -573,6 +584,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/actions_/$id'
+    | '/api/audit-report-check'
     | '/api/chain-certificate'
     | '/api/extract'
     | '/api/files'
@@ -624,6 +636,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SuppliersRoute: typeof SuppliersRoute
   ActionsIdRoute: typeof ActionsIdRoute
+  ApiAuditReportCheckRoute: typeof ApiAuditReportCheckRoute
   ApiChainCertificateRoute: typeof ApiChainCertificateRoute
   ApiExtractRoute: typeof ApiExtractRoute
   ApiFilesRoute: typeof ApiFilesRoute
@@ -794,6 +807,13 @@ declare module '@tanstack/react-router' {
       path: '/actions/$id'
       fullPath: '/actions/$id'
       preLoaderRoute: typeof ActionsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/audit-report-check': {
+      id: '/api/audit-report-check'
+      path: '/api/audit-report-check'
+      fullPath: '/api/audit-report-check'
+      preLoaderRoute: typeof ApiAuditReportCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chain-certificate': {
@@ -1016,6 +1036,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SuppliersRoute: SuppliersRoute,
   ActionsIdRoute: ActionsIdRoute,
+  ApiAuditReportCheckRoute: ApiAuditReportCheckRoute,
   ApiChainCertificateRoute: ApiChainCertificateRoute,
   ApiExtractRoute: ApiExtractRoute,
   ApiFilesRoute: ApiFilesRoute,

@@ -180,6 +180,7 @@ export const RISKPLAZA = "Riskplaza";
 export const CHAIN_OTHER = "Anders";
 
 const keten: Cond = { field: "ib64_opties", has: IB64_OPTIES[0] };
+const gfsiRapport: Cond = { field: "ib64_opties", has: IB64_OPTIES[1] };
 const handelaar = is("bedrijfstype", "Handelaar");
 const dierlijk = is("dierlijk", YES);
 const docAudit: Cond = { field: "ib64_opties", has: IB64_OPTIES[4] };
@@ -432,6 +433,13 @@ const SPEC_STEPS: Step[] = [
     title: "Borging volgens NVWA Informatieblad 64",
     intro:
       "De NVWA verwacht dat wij de inkoop van grondstoffen borgen volgens Informatieblad 64. Kies hoe u dat doet.",
+    uploads: {
+      intro:
+        "Upload hier het volledige auditrapport, niet alleen het certificaat. Uit het rapport moet blijken dat de grondstoffen die u levert en de relevante gevaren zijn opgenomen. Het bestand wordt direct opgeslagen.",
+      types: ["gfsi_audit_report"],
+      when: gfsiRapport,
+      after: "ib64_opties",
+    },
     fields: [
       { type: "radio", key: "ib64_opties", label: "Gekozen borging", options: IB64_OPTIES, required: true },
       {
