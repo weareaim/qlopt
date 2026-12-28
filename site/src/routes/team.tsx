@@ -29,8 +29,8 @@ function TeamPage() {
           <h2 className="sr-only">Het team</h2>
           <div className="team">
             <article className="member">
-              <div className="portrait" data-photo="Portret Maarten: halflang, daglicht, bij voorkeur op een productievloer in hygiënekleding">
-                <span className="initial" aria-hidden="true">M</span><span className="tag">Foto volgt</span>
+              <div className="portrait portrait--photo">
+                <img src="/team/maarten.jpg" alt="Maarten" width={800} height={1000} loading="lazy" />
               </div>
               <h3>Maarten</h3>
               <p className="role">Kwaliteit, invoering en verkoop</p>
@@ -55,8 +55,8 @@ function TeamPage() {
               </ul>
             </article>
             <article className="member">
-              <div className="portrait" data-photo="Portret Michiel: halflang, daglicht, in dezelfde stijl als Maarten en Jan">
-                <span className="initial" aria-hidden="true">M</span><span className="tag">Foto volgt</span>
+              <div className="portrait portrait--photo">
+                <img src="/team/michiel.jpg" alt="Michiel" width={800} height={1000} loading="lazy" />
               </div>
               <h3>Michiel</h3>
               <p className="role">Techniek, platform en marketing</p>

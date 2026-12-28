@@ -45,7 +45,7 @@ function AanpakPage() {
           <dl className="rows">
             <div><dt>De basis</dt><dd>Handboek of eigen handboek, takenoverzicht, dagelijkse bewaking, documenten en registraties.</dd></div>
             <div><dt>Onderdelen</dt><dd>Optionele aanvullende onderdelen zoals leveranciersportaal, machinevalidatie, productontwikkeling en meer.</dd></div>
-            <div><dt>Prijs en implementatie</dt><dd>Eenmalige aanschaf inclusief inrichting en implementatie (jij wordt eigenaar). Maandelijkse hosting op basis van het aantal te verwerken documenten. Meerwerk melden we altijd vooraf. <a href="/prijzen">Zie prijzen</a>.</dd></div>
+            <div><dt>Prijs en implementatie</dt><dd>Qlopt koop je eenmalig: je krijgt blijvend gebruiksrecht op je eigen versie. Je gegevens, handboek en inrichting zijn van jou. De inrichting betaal je per gewerkte dag, het platform per maand op basis van het aantal verwerkte documenten. Meerwerk melden we altijd vooraf. <a href="/prijzen">Zie prijzen</a>.</dd></div>
           </dl>
         </div>
       </section>
@@ -75,7 +75,7 @@ function AanpakPage() {
             <details><summary>Vervangt Qlopt onze kwaliteitsmanager?</summary><p>Nee. Qlopt neemt het coördinatiewerk over: controleren, opvolgen, verwerken en voorbereiden. Je kwaliteitsmanager houdt de regie en krijgt tijd voor verbeteren. Heb je geen kwaliteitsmanager, dan vullen wij en de assistent samen een groot deel van die rol in, en beslis jij.</p></details>
             <details><summary>Hebben we een IT-afdeling nodig?</summary><p>Nee. Wij nemen de techniek en de koppelingen voor onze rekening. Heb je wel een IT-afdeling of externe IT-partner, dan stemmen we met hen af over inloggen, beveiliging en back-ups.</p></details>
             <details><summary>Wat als de AI een fout maakt?</summary><p>Daarom begint de assistent per taak als stagiair en krijgt hij pas meer ruimte als hij laat zien dat hij het kan. Besluiten over voedselveiligheid, vrijgave en goedkeuring neemt altijd een mens. Elke stap staat in een logboek en is terug te draaien.</p></details>
-            <details><summary>Waar staat onze data?</summary><p>In de EU, inclusief back-ups en AI-verwerking. We trainen geen modellen op jouw data. Je kunt op elk moment een volledige export maken.</p></details>
+            <details><summary>Waar staat onze data?</summary><p>Hosting en back-ups staan in de EU. Documenten lezen we met AI van Anthropic, dat kan ook buiten de EU gebeuren. Er worden geen modellen getraind op jouw data. Je kunt op elk moment een volledige export maken.</p></details>
             <details><summary>Welke normen ondersteunen jullie?</summary><p>Qlopt ondersteunt de GFSI-normen, zoals BRCGS, IFS en FSSC 22000, en daarnaast ISO 9001, ISO 22000 en de levensmiddelenwetgeving.</p></details>
             <details><summary>Hoe snel draait het?</summary><p>De scan duurt een week, het koppelen twee tot drie weken. Daarna groeit de assistent per taak in zijn rol.</p></details>
           </div>

@@ -94,6 +94,24 @@ export interface ReadResult {
   values: Record<string, ExtractedValue>;
 }
 
+interface ToolReply {
+  stop_reason?: string | null;
+  content?: { type: string; input?: Record<string, unknown> }[];
+}
+
+/**
+ * An answer cut off at max_tokens still parses, but misses its last lines. Showing that as a finished
+ * list would hide hazards or documents, so it is refused.
+ */
+export function complete(body: ToolReply): ToolReply {
+  if (body.stop_reason === "max_tokens")
+    throw new ExtractError(
+      "This document is too long to read in one go. Split it into smaller parts and upload them one by one.",
+      422,
+    );
+  return body;
+}
+
 /** One forced tool call to the Claude API; returns the tool input. */
 async function callTool(doc: Block, prompt: string, name: string, description: string, schema: unknown) {
   const key = aiKey();
@@ -119,7 +137,7 @@ async function callTool(doc: Block, prompt: string, name: string, description: s
       502,
     );
   }
-  const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
+  const body = complete((await res.json()) as ToolReply);
   const input = body.content?.find((c) => c.type === "tool_use")?.input;
   if (!input) throw new ExtractError("The document could not be read. Try again.", 502);
   return input;
@@ -259,7 +277,7 @@ export async function readHazardTable(args: {
       502,
     );
   }
-  const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
+  const body = complete((await res.json()) as ToolReply);
   const input = body.content?.find((c) => c.type === "tool_use")?.input;
   if (!input) throw new ExtractError("The document could not be read. Try again.", 502);
   const str = (v: unknown, max: number) =>
@@ -373,7 +391,7 @@ export async function readFormAnswers(args: {
       502,
     );
   }
-  const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
+  const body = complete((await res.json()) as ToolReply);
   const input = body.content?.find((c) => c.type === "tool_use")?.input;
   if (!input) throw new ExtractError("The document could not be read. Try again.", 502);
   const answers = (Array.isArray(input.answers) ? input.answers : [])
@@ -509,7 +527,7 @@ export async function readProcedure(args: {
       502,
     );
   }
-  const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
+  const body = complete((await res.json()) as ToolReply);
   const input = body.content?.find((c) => c.type === "tool_use")?.input;
   if (!input) throw new ExtractError("The document could not be read. Try again.", 502);
   const str = (v: unknown, max: number) =>
@@ -666,7 +684,7 @@ export async function readQuickStart(args: {
       502,
     );
   }
-  const body = (await res.json()) as { content?: { type: string; input?: Record<string, unknown> }[] };
+  const body = complete((await res.json()) as ToolReply);
   const input = body.content?.find((c) => c.type === "tool_use")?.input;
   if (!input) throw new ExtractError("The documents could not be read. Try again.", 502);
   return (Array.isArray(input.answers) ? input.answers : [])

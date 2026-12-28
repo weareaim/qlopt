@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 
 // Zonder backend: na versturen opent het mailprogramma met de aanvraag.
 // Koppel dit later aan Lovable Cloud of een mailservice.
+// Er is nog geen algemeen adres; de aanvraag gaat naar alle drie.
+const ONTVANGERS = "michiel@weareaim.nl,maarten@adviesbureauvisser.nl,jan@adviesbureauposthumus.nl";
+
 export function ContactForm() {
   const [message, setMessage] = useState("");
   const [interest, setInterest] = useState("kennismaking");
@@ -25,7 +28,7 @@ export function ContactForm() {
         if (!form.reportValidity()) return;
         const body = [...new FormData(form).entries()].map(([k, v]) => `${k}: ${String(v)}`).join("\n");
         setSent(true);
-        window.location.href = `mailto:hallo@qlopt.nl?subject=${encodeURIComponent("Aanvraag via de website")}&body=${encodeURIComponent(body)}`;
+        window.location.href = `mailto:${ONTVANGERS}?subject=${encodeURIComponent("Aanvraag via de website")}&body=${encodeURIComponent(body)}`;
       }}
     >
       <div className="row">
