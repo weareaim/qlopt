@@ -253,6 +253,7 @@ export const NL13: Record<string, string> = {
   "Tick what to add. Existing supplier types and documents stay as they are.":
     "Vink aan wat je wilt toevoegen. Bestaande leverancierstypen en documenten blijven zoals ze zijn.",
   "Trade products after an approved audit": "Handelsproducten na een goedgekeurde audit",
+  "Not certified for FSSC 22000, BRCGS or IFS": "Niet gecertificeerd voor FSSC 22000, BRCGS of IFS",
   "Trader without BRCGS Agents and Brokers": "Handelaar zonder BRCGS Agents and Brokers",
   "Treated without recontamination / footnote 4": "Behandeld zonder hercontaminatie / voetnoot 4",
   "Unknown product group": "Onbekende productgroep",

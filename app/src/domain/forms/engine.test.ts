@@ -169,6 +169,7 @@ describe("versions", () => {
     expect(specConditions({ ib64_opties: IB64_OPTIES[1], bedrijfstype: "Handelaar" })).toEqual({
       ib64_gfsi: true,
       animal_welfare: false,
+      no_gfsi: true,
       trader_without_ab: true,
     });
   });

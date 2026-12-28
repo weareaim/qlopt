@@ -127,6 +127,10 @@ function conditionsFrom(
 const requiredHere = (type: SupplierDocumentType, conditions: Record<string, boolean>) =>
   type.required || Boolean(type.required_when && conditions[type.required_when]);
 
+/** An alternative that depends on an answer is only shown once the answer says so, or when it was delivered. */
+const shown = (s: DocSlot) =>
+  s.required || !s.type.alt_group || !s.type.required_when || s.versions.length > 0;
+
 export function buildDossier(
   supplier: Pick<Supplier, "id" | "supplier_type">,
   types: SupplierDocumentType[],
@@ -154,14 +158,28 @@ export function buildDossier(
       coveredBy: null,
     };
   };
+  const askedSlots = asked
+    .filter((t) => t.scope === "supplier")
+    .map((t) => slot(t, null))
+    .filter(shown);
+  // An approved alternative that is no longer asked of this type of supplier (such as an earlier supplier
+  // audit) keeps covering its group until it expires, but no new version is asked.
+  const groups = new Set(askedSlots.map((s) => s.type.alt_group).filter(Boolean));
+  const earlierSlots = types
+    .filter((t) => t.active && t.scope === "supplier" && groups.has(t.alt_group) && !asked.includes(t))
+    .map((t) => ({ ...slot(t, null), todo: false, required: false }))
+    .filter((s) => s.state === "valid" || s.state === "expiring");
   const supplierSlots = applyAlternatives(
-    asked.filter((t) => t.scope === "supplier").map((t) => slot(t, null)),
+    [...askedSlots, ...earlierSlots].sort((a, b) => a.type.sort - b.type.sort),
   );
   const articleTypes = asked.filter((t) => t.scope === "article");
   const articleSlots = articles
     .filter((a) => a.supplier_id === supplier.id && !a.discontinued)
     .sort((a, b) => a.article_number.localeCompare(b.article_number))
-    .map((article) => ({ article, slots: applyAlternatives(articleTypes.map((t) => slot(t, article))) }));
+    .map((article) => ({
+      article,
+      slots: applyAlternatives(articleTypes.map((t) => slot(t, article)).filter(shown)),
+    }));
   const all = [...supplierSlots, ...articleSlots.flatMap((a) => a.slots)];
   return {
     supplierSlots,

@@ -363,7 +363,9 @@ function PortalDossier({
         open={bulk}
         onClose={() => setBulk(false)}
         title={tr("Upload several documents at once")}
-        types={typesFor(data.types, data.supplier.supplier_type)}
+        types={typesFor(data.types, data.supplier.supplier_type).filter(
+          (t) => t.scope === "article" || dossier.supplierSlots.some((s) => s.type.key === t.key),
+        )}
         articles={data.articles.filter((a) => !a.discontinued)}
         otherNumbers={new Set()}
         writer={{

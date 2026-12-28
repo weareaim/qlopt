@@ -172,6 +172,42 @@ describe("may deliver", () => {
 });
 
 describe("documents required by answers in the specification", () => {
+  const assurance = (type: string, docs: SupplierDocument[]) =>
+    buildDossier({ id: "s1", supplier_type: type }, types, [], docs, TODAY)
+      .supplierSlots.filter((s) => s.type.alt_group === "Food safety assurance")
+      .map((s) => s.type.key);
+  const specWith = (form_data: SupplierDocument["form_data"]) =>
+    doc("supplier_specification", "submitted", null, { form_data });
+
+  it("the self-assessment is only shown when the specification says there is no GFSI certificate", () => {
+    const none = specWith({ "normen.brc.gecertificeerd": "Nee", "normen.iso-9001.gecertificeerd": "Ja" });
+    const brc = specWith({ "normen.brc.gecertificeerd": "Ja" });
+    for (const type of ["raw_material", "auxiliary"]) {
+      expect(assurance(type, [])).toEqual(["gfsi_certificate"]);
+      expect(assurance(type, [brc])).toEqual(["gfsi_certificate"]);
+      expect(assurance(type, [none])).toEqual(["gfsi_certificate", "self_assessment"]);
+    }
+    const covered = buildDossier(
+      supplier,
+      types,
+      [],
+      [none, doc("self_assessment", "approved", "2028-01-01")],
+      TODAY,
+    );
+    expect(covered.tasks.some((t) => t.type.alt_group === "Food safety assurance")).toBe(false);
+  });
+  it("a self-assessment that was delivered stays in the dossier", () => {
+    expect(assurance("raw_material", [doc("self_assessment", "approved", "2028-01-01")])).toContain(
+      "self_assessment",
+    );
+  });
+  it("a supplier audit is no longer asked for goods, only for outsourced production", () => {
+    expect(assurance("raw_material", [])).not.toContain("supplier_audit");
+    expect(assurance("raw_material", [doc("supplier_audit", "approved", "2026-01-01")])).not.toContain(
+      "supplier_audit",
+    );
+    expect(assurance("service_production", [])).toContain("supplier_audit");
+  });
   it("the GFSI audit report becomes required when the specification chooses it", () => {
     const sup = { id: "s1", supplier_type: "raw_material" };
     const before = buildDossier(sup, types, [], [], TODAY);
