@@ -25,7 +25,10 @@ export interface DocumentTypeTemplate {
   required?: boolean;
   /** Documents with the same group are alternatives: one of them is enough. */
   alt_group?: string;
-  /** Only required when an answer in the supplier specification says so (phase 5). */
+  /**
+   * Only required when an answer in the supplier specification says so (phase 5).
+   * Together with alt_group: only shown as an alternative when the answer says so.
+   */
   required_when?: string;
   /** Can be filled in online with this form (src/domain/forms/standard.ts). */
   form?: string;
@@ -142,7 +145,8 @@ export const DOCUMENT_TYPES: DocumentTypeTemplate[] = [
     key: "supplier_audit",
     name: "Supplier audit (report)",
     scope: "supplier",
-    supplier_types: ["raw_material", "auxiliary", "service_production"],
+    // For goods the customer carries out the audit itself, when chosen under Informatieblad 64.
+    supplier_types: ["service_production"],
     validity_months: 36,
     alt_group: ASSURANCE,
     description:
@@ -153,8 +157,10 @@ export const DOCUMENT_TYPES: DocumentTypeTemplate[] = [
     key: "self_assessment",
     name: "Self-assessment food defence and food fraud",
     scope: "supplier",
-    supplier_types: ["raw_material"],
+    supplier_types: ["raw_material", "auxiliary"],
     validity_months: 36,
+    required: false,
+    required_when: "no_gfsi",
     alt_group: ASSURANCE,
     description:
       "Only for suppliers without GFSI certificate assessed as low risk. Both forms (one PDF is fine). Verify traceability at the start and periodically.",

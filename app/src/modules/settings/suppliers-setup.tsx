@@ -38,6 +38,7 @@ const STEPS = [
 /** Answers in the supplier specification that can make a document required (specConditions). */
 export const REQUIRED_WHEN = [
   { value: "ib64_gfsi", label: () => tr("Assurance through the GFSI certificate with audit report") },
+  { value: "no_gfsi", label: () => tr("Not certified for FSSC 22000, BRCGS or IFS") },
   { value: "animal_welfare", label: () => tr("Supplies products with an animal welfare mark") },
   { value: "trader_without_ab", label: () => tr("Trader without BRCGS Agents and Brokers") },
 ];
