@@ -27,9 +27,9 @@ export const Route = createFileRoute("/prijzen")({
   head: () => ({
     meta: [
       { title: "Prijzen, Qlopt" },
-      { name: "description", content: `Eén prijs voor het hele bedrijf: ${euro(MAANDPRIJS)} per maand inclusief ${getal(INBEGREPEN)} verwerkte documenten. Inrichting en koppelingen op aanvraag.` },
+      { name: "description", content: `Eén prijs voor het hele bedrijf: ${euro(MAANDPRIJS)} per maand inclusief ${getal(INBEGREPEN)} verwerkte documenten. Eenmalige kosten op aanvraag.` },
       { property: "og:title", content: "Prijzen, Qlopt" },
-      { property: "og:description", content: `Eén prijs voor het hele bedrijf: ${euro(MAANDPRIJS)} per maand inclusief ${getal(INBEGREPEN)} verwerkte documenten. Inrichting en koppelingen op aanvraag.` },
+      { property: "og:description", content: `Eén prijs voor het hele bedrijf: ${euro(MAANDPRIJS)} per maand inclusief ${getal(INBEGREPEN)} verwerkte documenten. Eenmalige kosten op aanvraag.` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -53,7 +53,7 @@ function Rekenhulp() {
         <div><dt>{getal(extra)} extra documenten à {euro(PER_EXTRA, 2)}</dt><dd>{euro(extra * PER_EXTRA)}</dd></div>
         <div className="calc-total"><dt>Per maand</dt><dd>{euro(totaal)}</dd></div>
         <div><dt>Per jaar</dt><dd>{euro(totaal * 12)}</dd></div>
-        <div><dt>Inrichting en koppelingen</dt><dd>Op aanvraag</dd></div>
+        <div><dt>Eenmalig: Qlopt, inrichting en koppelingen</dt><dd>Op aanvraag</dd></div>
       </dl>
       <p className="small">Alle bedragen exclusief btw.</p>
     </div>
@@ -66,7 +66,7 @@ function PrijzenPage() {
       <section className="page-hero">
         <div className="wrap">
           <h1>Eén prijs voor het hele bedrijf.</h1>
-          <p className="lede">Je betaalt per maand voor de documenten die Qlopt voor je verwerkt. Gebruikers, registraties en modules rekenen we niet apart. Inrichting en koppelingen spreken we vooraf met je af.</p>
+          <p className="lede">Je betaalt per maand voor de documenten die Qlopt voor je verwerkt. Gebruikers, registraties en modules rekenen we niet apart. De eenmalige kosten voor Qlopt, de inrichting en koppelingen spreken we vooraf met je af.</p>
         </div>
       </section>
 
@@ -82,9 +82,9 @@ function PrijzenPage() {
               <li>Acties, documentbeheer en auditmodus</li>
               <li>Dagelijkse bewaking door de assistent</li>
               <li>Onbeperkt gebruikers</li>
-              <li>Data in de EU, volledige export wanneer je wilt</li>
+              <li>Hosting en back-ups in de EU, volledige export wanneer je wilt</li>
             </ul>
-            <p className="small">Extra documenten: {euro(PER_EXTRA, 2)} per stuk. Inrichting en implementatie: op aanvraag*, bovenop de {euro(MAANDPRIJS)} per maand. Maandelijks opzegbaar.</p>
+            <p className="small">Extra documenten: {euro(PER_EXTRA, 2)} per stuk. Aanschaf van Qlopt en inrichting: eenmalig, op aanvraag*, bovenop de {euro(MAANDPRIJS)} per maand. Maandelijks opzegbaar.</p>
             <div className="btns"><Link className="btn" to="/contact">Vraag een voorstel aan</Link></div>
           </article>
 
@@ -106,10 +106,11 @@ function PrijzenPage() {
       <section className="block block--dark">
         <div className="wrap split">
           <div>
-            <h2>Inrichting en koppelingen op aanvraag.</h2>
+            <h2>Eenmalige kosten op aanvraag.</h2>
             <p className="lede">Naast de maandprijs maken we vooraf een voorstel voor wat jouw bedrijf nodig heeft om met Qlopt te starten.</p>
           </div>
           <dl className="rows">
+            <div><dt>Qlopt*</dt><dd>Op aanvraag. Eenmalig, voor blijvend gebruiksrecht op je eigen versie, met alle huidige modules. Je gegevens, handboek en inrichting zijn van jou. De basis van Qlopt blijft van ons.</dd></div>
             <div><dt>Inrichting van de software*</dt><dd>Op aanvraag. Eenmalig advies, inrichting en borging van de kwaliteit: scan, bestaande documenten inlezen, registraties en grenswaarden instellen, je team leren werken met Qlopt.</dd></div>
             <div><dt>Koppelingen</dt><dd>Op aanvraag. Koppelingen met je ERP, lab of mail, zodat gegevens niet dubbel ingevoerd worden.</dd></div>
             <div><dt>Meerwerk</dt><dd>Op aanvraag. Extra begeleiding of interne audits spreken we vooraf met je af.</dd></div>
@@ -176,7 +177,7 @@ function PrijzenPage() {
         <div className="wrap split">
           <div>
             <h2>Veelgestelde vragen</h2>
-            <p className="lede">Staat je vraag er niet bij? Mail ons op <a href="mailto:hallo@qlopt.nl">hallo@qlopt.nl</a>.</p>
+            <p className="lede">Staat je vraag er niet bij? <Link to="/contact">Neem contact op</Link>.</p>
           </div>
           <div className="faq">
             <details><summary>Waarom is de inrichting op aanvraag?</summary><p>De inrichting hangt af van je norm, je bestaande documenten en de koppelingen die je nodig hebt. Na de scan of een kennismaking krijg je een voorstel met een maximum aantal dagen en het bedrag dat daarbij hoort. Je betaalt alleen de dagen die we werken.</p></details>

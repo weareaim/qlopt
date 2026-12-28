@@ -30,10 +30,12 @@ export function Footer() {
               <li><Link to="/aanpak" hash="vragen">Veelgestelde vragen</Link></li>
             </ul>
           </div>
-          <div>
+          <div className="footer-contact">
             <h2>Contact</h2>
             <ul>
-              <li><a href="mailto:hallo@qlopt.nl">hallo@qlopt.nl</a></li>
+              <li><a href="mailto:michiel@weareaim.nl">michiel@weareaim.nl</a></li>
+              <li><a href="mailto:maarten@adviesbureauvisser.nl">maarten@adviesbureauvisser.nl</a></li>
+              <li><a href="mailto:jan@adviesbureauposthumus.nl">jan@adviesbureauposthumus.nl</a></li>
               <li>Regio Nijmegen</li>
             </ul>
           </div>

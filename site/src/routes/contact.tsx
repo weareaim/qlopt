@@ -28,7 +28,7 @@ function ContactPage() {
               <li>Kennismaking op locatie of online</li>
               <li>Eerlijk advies, ook als Qlopt niet past</li>
             </ul>
-            <p style={{"marginTop": "2rem"}}>Liever direct mailen? <a href="mailto:hallo@qlopt.nl">hallo@qlopt.nl</a></p>
+            <p style={{"marginTop": "2rem"}}>Liever direct mailen? Onze adressen staan onderaan de pagina.</p>
           </div>
           <div className="scan">
             <ContactForm />

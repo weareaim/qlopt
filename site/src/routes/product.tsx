@@ -191,7 +191,7 @@ function ProductPage() {
             <div><dt>ERP</dt><dd>Koppeling met je ERP-pakket. Grondstoffen, batches, stuklijsten en leveranciers komen vanzelf binnen.</dd></div>
             <div><dt>Microsoft 365 en Google</dt><dd>Inloggen met je bestaande account, een mailbox voor de intake, documenten waar ze al staan.</dd></div>
             <div><dt>Labs</dt><dd>Analysecertificaten uit labportalen en labmail worden gelezen en aan de juiste batch gekoppeld.</dd></div>
-            <div><dt>Data in de EU</dt><dd>Hosting, back-ups en AI-verwerking blijven in Europa. Geen training op jouw data, en op elk moment een volledige export.</dd></div>
+            <div><dt>Waar je data staat</dt><dd>Hosting en back-ups in de EU. AI-verwerking via Anthropic, dat kan ook buiten de EU gebeuren. Geen training op jouw data, en op elk moment een volledige export.</dd></div>
           </dl>
         </div>
       </section>
