@@ -14,6 +14,7 @@ import {
   type FormData,
   type FormDefinition,
   type Step,
+  holds,
   has,
   val,
 } from "./engine";
@@ -618,6 +619,7 @@ export function specConditions(d: FormData): Record<string, boolean> {
   return {
     ib64_gfsi: has(d, "ib64_opties", IB64_OPTIES[1]),
     animal_welfare: val(d, "dierlijk") === YES && val(d, "beter_leven") === YES,
+    no_gfsi: holds(needsQualityRequirements, d),
     trader_without_ab: val(d, "bedrijfstype") === "Handelaar" && val(d, "agents_brokers") !== YES,
   };
 }
