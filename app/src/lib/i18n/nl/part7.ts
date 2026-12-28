@@ -46,6 +46,8 @@ export const NL7: Record<string, string> = {
   "The AI service is busy. Try again in a minute.":
     "De AI-dienst is druk. Probeer het over een minuut opnieuw.",
   "The document could not be read. Try again.": "Het document kon niet worden gelezen. Probeer het opnieuw.",
+  "This document is too long to read in one go. Split it into smaller parts and upload them one by one.":
+    "Dit document is te lang om in één keer te lezen. Splits het in kleinere delen en upload ze een voor een.",
   "You may not register records.": "Je mag geen registraties vastleggen.",
   "Invalid request.": "Ongeldig verzoek.",
   "Invalid file.": "Ongeldig bestand.",
