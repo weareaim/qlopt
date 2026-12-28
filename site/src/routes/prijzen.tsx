@@ -117,6 +117,24 @@ function PrijzenPage() {
         </div>
       </section>
 
+      <section className="block block--rvs" id="agile">
+        <div className="wrap">
+          <div className="split" style={{ marginBottom: "2.5rem" }}>
+            <h2>Je betaalt de dagen die we werken.</h2>
+            <div>
+              <p>Vooraf spreken we een maximum aantal dagen af. Zijn we eerder klaar, dan betaal je minder. Boven het maximum gaan we alleen verder na jouw akkoord.</p>
+              <p>De inrichting doen we agile, in sprints van twee weken. De eisen van je norm liggen vast, de volgorde bepaal jij. We volgen daarbij de waarden van het <a href="https://agilemanifesto.org/iso/nl/manifesto.html" target="_blank" rel="noreferrer">Agile Manifest</a>.</p>
+            </div>
+          </div>
+          <ol className="steps">
+            <li><span className="when">Start van de sprint</span><div><h3>Kiezen</h3><p>Jij bepaalt welk onderdeel eerst komt, bijvoorbeeld leveranciers of klachten.</p></div></li>
+            <li><span className="when">Twee weken</span><div><h3>Bouwen</h3><p>Wij richten het in, samen met je team en met je eigen registraties.</p></div></li>
+            <li><span className="when">Einde van de sprint</span><div><h3>Laten zien</h3><p>Je ziet het werken op de vloer en zegt wat er anders moet.</p></div></li>
+            <li><span className="when">Daarna</span><div><h3>Bijstellen</h3><p>Je gaat door, wisselt de volgorde of stopt. Je zit niet vast aan het hele traject.</p></div></li>
+          </ol>
+        </div>
+      </section>
+
       <section className="block">
         <div className="wrap split">
           <div>
@@ -161,7 +179,7 @@ function PrijzenPage() {
             <p className="lede">Staat je vraag er niet bij? Mail ons op <a href="mailto:hallo@qlopt.nl">hallo@qlopt.nl</a>.</p>
           </div>
           <div className="faq">
-            <details><summary>Waarom is de inrichting op aanvraag?</summary><p>De inrichting hangt af van je norm, je bestaande documenten en de koppelingen die je nodig hebt. Na de scan of een kennismaking krijg je een voorstel met een vast bedrag.</p></details>
+            <details><summary>Waarom is de inrichting op aanvraag?</summary><p>De inrichting hangt af van je norm, je bestaande documenten en de koppelingen die je nodig hebt. Na de scan of een kennismaking krijg je een voorstel met een maximum aantal dagen en het bedrag dat daarbij hoort. Je betaalt alleen de dagen die we werken.</p></details>
             <details><summary>Betaal ik per gebruiker of per module?</summary><p>Nee. Je betaalt één maandprijs voor het hele bedrijf, met onbeperkt gebruikers en alle registraties. Alleen het aantal verwerkte documenten bepaalt of er iets bij komt.</p></details>
             <details><summary>Wat gebeurt er als ik in een maand meer documenten heb?</summary><p>Dan betaal je {euro(PER_EXTRA, 2)} per extra document. Er is geen limiet en Qlopt blijft gewoon werken. Je ziet in Qlopt hoeveel documenten er die maand verwerkt zijn.</p></details>
             <details><summary>Wat zit er in de inrichting?</summary><p>Onze kwaliteitsadviseurs stemmen registraties, grenswaarden en taken af op jouw bedrijf en norm, lezen je bestaande documenten in en leren je team werken met Qlopt. Daarna borgen we samen dat het systeem blijft werken.</p></details>
