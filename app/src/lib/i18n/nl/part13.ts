@@ -109,6 +109,8 @@ export const NL13: Record<string, string> = {
   "Fill in the name.": "Vul de naam in.",
   "Fill in the shelf life of the article to go on.":
     "Vul de houdbaarheid van het artikel in om verder te gaan.",
+  "Set Ready-to-eat to yes above, fill in the shelf life and save to go on.":
+    "Zet Kant-en-klaar hierboven op ja, vul de houdbaarheid in en sla op om verder te gaan.",
   "Fill in the title.": "Vul de titel in.",
   "Follows from the answers, not yet decided": "Volgt uit de antwoorden, nog niet vastgesteld",
   "Footnote 4: among others fresh uncut vegetables and fruit, bread, drinks, sugar, honey, confectionery, live bivalve molluscs, salt.":

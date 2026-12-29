@@ -96,7 +96,11 @@ export function ListeriaPanel({
         </ul>
       ) : null}
       {result.missing.includes("shelf_life") ? (
-        <p className="text-[13.5px] text-warn">{tr("Fill in the shelf life of the article to go on.")}</p>
+        <p className="text-[13.5px] text-warn">
+          {article.ready_to_eat
+            ? tr("Fill in the shelf life of the article to go on.")
+            : tr("Set Ready-to-eat to yes above, fill in the shelf life and save to go on.")}
+        </p>
       ) : null}
 
       <ol className="flex flex-col gap-3">

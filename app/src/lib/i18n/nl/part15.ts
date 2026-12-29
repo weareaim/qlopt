@@ -69,8 +69,8 @@ export const NL15: Record<string, string> = {
   "Ready-to-eat": "Kant-en-klaar (ready-to-eat)",
   "The Listeria assessment is only for ready-to-eat products. When in doubt: yes.":
     "De Listeria-beoordeling geldt alleen voor kant-en-klare producten. Bij twijfel: ja.",
-  "Only someone who may approve suppliers can change this.":
-    "Alleen wie leveranciers mag goedkeuren, kan dit wijzigen.",
+  "Only someone who may approve suppliers can choose no.":
+    "Alleen wie leveranciers mag goedkeuren, kan nee kiezen.",
   "Status and assessment change elsewhere on this page.":
     "Status en beoordeling wijzig je elders op deze pagina.",
   "Supplier number in your ERP": "Leveranciersnummer in je ERP",
