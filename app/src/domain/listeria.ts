@@ -1,7 +1,9 @@
 // Decision tree for a Listeria monocytogenes shelf-life study, per article: NVWA handbook food microbiology,
 // figure 1 (based on the EU guidance document on L. monocytogenes shelf-life studies) and Regulation (EC)
-// 2073/2005. From Jan Posthumus' listeria.ts. The database applies the same tree (listeria_evaluate in
-// 0022); QA decides, and the database refuses an outcome that does not follow from the answers.
+// 2073/2005 as it applies since 1 July 2026 (amended by Regulation (EU) 2024/2895: without substantiation the
+// limit "not detected in 25 g" holds during the whole shelf life, no longer only until the product leaves the
+// producer). The frozen rule in step 4 comes from the handbook (June 2025), not from the regulation. From Jan Posthumus' listeria.ts. The database applies the same tree (listeria_evaluate in
+// 0027); QA decides, and the database refuses an outcome that does not follow from the answers.
 // Texts are English source texts shown through tr().
 import type { ListeriaAnswer, ListeriaOutcome, ListeriaQuestion, SupplierArticle } from "./types";
 
@@ -40,7 +42,7 @@ export const LISTERIA_QUESTIONS: { key: ListeriaQuestion; step: number; text: st
     key: "study",
     step: 5,
     text: "Is there a shelf-life study (predictive model, historical data or challenge test) showing that Listeria does not grow above 100 cfu/g during the shelf life?",
-    help: "The report must hold the parts of §5.3 of the handbook. QA assesses the study.",
+    help: "The producer must be able to show this to the NVWA. The report must hold the parts of §5.3 of the handbook. QA assesses the study.",
   },
 ];
 
@@ -62,7 +64,8 @@ export const LISTERIA_OUTCOMES: Record<
   },
   category_1_1: {
     label: "Category 1.1 (infants / medical)",
-    consequence: "The specific criterion of Regulation 2073/2005 annex I, category 1.1, applies.",
+    consequence:
+      "Listeria not detected in 25 g (n=10, c=0) during the shelf life (Regulation 2073/2005 annex I, category 1.1).",
     tone: "warn",
   },
   no_growth: {
@@ -80,7 +83,7 @@ export const LISTERIA_OUTCOMES: Record<
   not_assured: {
     label: "Shelf life not assured",
     consequence:
-      "Every batch must be shown free of Listeria (absent in 25 g, n=5) before it leaves the factory.",
+      "Category 1.2 without substantiation: Listeria not detected in 25 g (n=5, c=0) during the whole shelf life, also once the product is on the market. Batches that are not known to meet this may not be sold.",
     tone: "bad",
   },
   incomplete: {
@@ -100,7 +103,11 @@ export type ListeriaResult = {
   studyRequired: boolean;
 };
 
-type Info = Pick<SupplierArticle, "shelf_life_days" | "ph" | "aw">;
+/** The assessment is only for ready-to-eat foods; as long as that is not known, step 1 of the tree asks. */
+export const listeriaApplies = (a: Pick<SupplierArticle, "category" | "ready_to_eat">) =>
+  a.category !== "packaging" && a.category !== "cleaning" && a.ready_to_eat !== false;
+
+type Info = Pick<SupplierArticle, "shelf_life_days" | "ph" | "aw" | "ready_to_eat">;
 type Answers = Partial<Record<ListeriaQuestion, boolean>>;
 
 /** Step 4 from product information: shelf life under 5 days, or pH/aw limits of Regulation 2073/2005 (footnote 8). */
@@ -118,8 +125,10 @@ export function productInfoReasons(p: Info): string[] {
 
 export function evaluateListeria(p: Info, a: Answers): ListeriaResult {
   const base = { reasons: [] as string[], studyRequired: false };
-  if (a.reduction === undefined) return { ...base, outcome: "incomplete", missing: ["reduction"] };
-  if (a.reduction) return { ...base, outcome: "not_rte", missing: [] };
+  // The article itself may already say whether it is ready-to-eat; that goes before the answer to step 1.
+  const reduction = p.ready_to_eat == null ? a.reduction : !p.ready_to_eat;
+  if (reduction === undefined) return { ...base, outcome: "incomplete", missing: ["reduction"] };
+  if (reduction) return { ...base, outcome: "not_rte", missing: [] };
   if (a.heat === undefined) return { ...base, outcome: "incomplete", missing: ["heat"] };
   if (a.heat) return { ...base, outcome: "footnote4", missing: [] };
   if (a.infant === undefined) return { ...base, outcome: "incomplete", missing: ["infant"] };
@@ -163,13 +172,12 @@ export function answersOf(
 }
 
 /** The questions to show: up to and including the first one that ends the tree, plus the study when asked. */
-export function visibleQuestions(
-  article: Pick<SupplierArticle, "shelf_life_days" | "ph" | "aw">,
-  a: Partial<Record<ListeriaQuestion, boolean>>,
-) {
+export function visibleQuestions(article: Info, a: Partial<Record<ListeriaQuestion, boolean>>) {
   const r = evaluateListeria(article, a);
   const out: ListeriaQuestion[] = [];
+  if (article.ready_to_eat === false) return out;
   for (const q of ["reduction", "heat", "infant"] as const) {
+    if (q === "reduction" && article.ready_to_eat) continue;
     out.push(q);
     if (a[q] !== false) return out;
   }

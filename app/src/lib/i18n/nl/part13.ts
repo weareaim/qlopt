@@ -99,8 +99,8 @@ export const NL13: Record<string, string> = {
     "Leeg: geen vervaldatum, of de datum op het certificaat.",
   "Empty: the strictest type of the articles in this group.":
     "Leeg: het zwaarste type van de artikelen in deze groep.",
-  "Every batch must be shown free of Listeria (absent in 25 g, n=5) before it leaves the factory.":
-    "Elke partij moet aantoonbaar vrij zijn van Listeria (afwezig in 25 g, n=5) voordat hij de fabriek verlaat.",
+  "Category 1.2 without substantiation: Listeria not detected in 25 g (n=5, c=0) during the whole shelf life, also once the product is on the market. Batches that are not known to meet this may not be sold.":
+    "Categorie 1.2 zonder onderbouwing: Listeria niet aangetoond in 25 g (n=5, c=0) gedurende de hele houdbaarheid, ook als het product al in de handel is. Partijen waarvan niet bekend is of ze hieraan voldoen, mogen niet worden verkocht.",
   "Every six months": "Per halfjaar",
   "Every two months": "Tweemaandelijks",
   "Explanation for the supplier": "Toelichting voor de leverancier",
@@ -207,7 +207,8 @@ export const NL13: Record<string, string> = {
   "Reminds QA of supplier management positions that are still open.":
     "Herinnert QA aan standpunten over leveranciersbeheer die nog open staan.",
   "Remove this group from the checklist?": "Deze groep uit de checklist verwijderen. Qlopt dat?",
-  "Replace your checklist by the standard checklist?": "Je checklist vervangen door de standaardchecklist. Qlopt dat?",
+  "Replace your checklist by the standard checklist?":
+    "Je checklist vervangen door de standaardchecklist. Qlopt dat?",
   "Required by an answer in the specification": "Verplicht door een antwoord in de specificatie",
   "Required only when the specification says": "Alleen verplicht als de specificatie dat aangeeft",
   Revoke: "Intrekken",
@@ -242,10 +243,10 @@ export const NL13: Record<string, string> = {
   "Supplies products with an animal welfare mark": "Levert producten met een dierenwelzijnskeurmerk",
   "The checklist for releasing a machine. A new dossier gets a copy of it; existing dossiers keep the checklist they started with.":
     "De checklist voor het vrijgeven van een machine. Een nieuw dossier krijgt er een kopie van; bestaande dossiers houden de checklist waarmee ze begonnen.",
-  "The report must hold the parts of §5.3 of the handbook. QA assesses the study.":
-    "Het rapport moet de onderdelen van §5.3 van het handboek bevatten. QA beoordeelt de studie.",
-  "The specific criterion of Regulation 2073/2005 annex I, category 1.1, applies.":
-    "Het specifieke criterium van Verordening 2073/2005 bijlage I, categorie 1.1, is van toepassing.",
+  "The producer must be able to show this to the NVWA. The report must hold the parts of §5.3 of the handbook. QA assesses the study.":
+    "De producent moet dit aan de NVWA kunnen aantonen. Het rapport moet de onderdelen van §5.3 van het handboek bevatten. QA beoordeelt de studie.",
+  "Listeria not detected in 25 g (n=10, c=0) during the shelf life (Regulation 2073/2005 annex I, category 1.1).":
+    "Listeria niet aangetoond in 25 g (n=10, c=0) gedurende de houdbaarheid (Verordening 2073/2005 bijlage I, categorie 1.1).",
   "The supplier can fill this document in online instead of uploading it.":
     "De leverancier kan dit document online invullen in plaats van uploaden.",
   "The type of a supplier decides which documents are asked. Product groups link a supplier to the hazard analysis.":

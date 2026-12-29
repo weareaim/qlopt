@@ -653,6 +653,8 @@ export interface SupplierArticle extends BaseRow {
   shelf_life_days: number | null;
   ph: number | null;
   aw: number | null;
+  /** False: no Listeria assessment (listeriaApplies). Null: not known yet, step 1 of the tree asks. */
+  ready_to_eat?: boolean | null;
   /** Set by QA, checked by the database (listeria_evaluate); void when answers or product data change. */
   listeria_outcome?: ListeriaOutcome | null;
   listeria_decided_by?: string | null;

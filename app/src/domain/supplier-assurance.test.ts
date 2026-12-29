@@ -9,9 +9,13 @@ const link = {
   audit_includes_analyses: true,
   analysis_frequency: null,
 };
-const art = (product_type: "trade" | "private_label" | null, listeria_outcome: "study_ok" | null = null) => ({
+const art = (
+  product_type: "trade" | "private_label" | "processing" | null,
+  listeria_outcome: "study_ok" | null = null,
+) => ({
   product_group_id: "g1",
   product_type,
+  category: null,
   discontinued: false,
   listeria_outcome,
 });
@@ -48,6 +52,20 @@ describe("supplier assurance per product group", () => {
         "2026-12-14",
       ).ok,
     ).toBe(true);
+  });
+
+  it("asks no Listeria outcome for packaging and for articles that are not ready-to-eat", () => {
+    const articles = [
+      { ...art("processing"), ready_to_eat: false },
+      { ...art("processing"), category: "packaging" as const },
+    ];
+    const decided = { ...link, analysis_frequency: "quarterly" as const };
+    expect(groupStatus(decided, articles, 3, "2026-12-14")).toMatchObject({ ok: true, listeriaOpen: 0 });
+    // Not known yet: still open.
+    expect(groupStatus(decided, [...articles, art("processing")], 3, "2026-12-14")).toMatchObject({
+      ok: false,
+      listeriaOpen: 1,
+    });
   });
 
   it("takes the audit validity from the decided position", () => {

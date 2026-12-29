@@ -45,6 +45,7 @@ import { ListeriaPanel } from "./listeria-panel";
 import { takePending, useOpenForDocument } from "@/app/ai-forms";
 import { DossierImportSheet } from "./dossier-import-sheet";
 import { AuditReportCheck } from "./audit-report-check";
+import { listeriaApplies } from "@/domain/listeria";
 import { AUDIT_REPORT_TYPE } from "@/domain/audit-report";
 import { AssuranceSheet, GroupStatusLine, useGroupStatus } from "./assurance";
 import { MAX_FILE_BYTES } from "@/data/repo";
@@ -1260,6 +1261,7 @@ function ArticleSheet({
     shelf_life_days: string;
     ph: string;
     aw: string;
+    ready_to_eat: string;
     discontinued: boolean;
   };
   const from = (a: SupplierArticle | null): Draft => ({
@@ -1274,6 +1276,7 @@ function ArticleSheet({
     shelf_life_days: a?.shelf_life_days?.toString() ?? "",
     ph: a?.ph?.toString() ?? "",
     aw: a?.aw?.toString() ?? "",
+    ready_to_eat: a?.ready_to_eat == null ? "" : a.ready_to_eat ? "yes" : "no",
     discontinued: a?.discontinued ?? false,
   });
   const [d, setD] = React.useState<Draft>(from(null));
@@ -1330,6 +1333,7 @@ function ArticleSheet({
         shelf_life_days: numOrNull(d.shelf_life_days),
         ph: numOrNull(d.ph),
         aw: numOrNull(d.aw),
+        ready_to_eat: d.ready_to_eat === "" ? null : d.ready_to_eat === "yes",
         discontinued: d.discontinued,
       };
       if (article) await update.mutateAsync({ id: article.id, patch });
@@ -1348,16 +1352,20 @@ function ArticleSheet({
     setD({ ...d, [k]: value });
     if (errors[k]) setErrors({ ...errors, [k]: undefined });
   };
+  const category = (d.category || null) as SupplierArticle["category"];
+  const isFood = category !== "packaging" && category !== "cleaning";
+  const assess = listeriaApplies({ category, ready_to_eat: d.ready_to_eat === "no" ? false : null });
   const sel = (
     k: keyof Draft,
     label: string,
     options: [string, string][],
-    { hint, required }: { hint?: string; required?: boolean } = {},
+    { hint, required, disabled }: { hint?: string; required?: boolean; disabled?: boolean } = {},
   ) => (
     <Field label={label} htmlFor={`art-${k}`} hint={hint} required={required} error={errors[k]}>
       <NativeSelect
         id={`art-${k}`}
         value={String(d[k])}
+        disabled={disabled}
         aria-invalid={errors[k] ? true : undefined}
         onChange={(e) => edit(k, e.target.value)}
       >
@@ -1444,9 +1452,33 @@ function ArticleSheet({
           {txt("ph", "pH", { inputMode: "decimal", hint: tr("For example 4,2") })}
           {txt("aw", tr("Water activity (aw)"), { inputMode: "decimal", hint: tr("Between 0 and 1") })}
         </div>
-        <p className="-mt-2 text-[13px] text-muted">
-          {tr("Shelf life, pH and water activity decide the Listeria assessment below.")}
-        </p>
+        {isFood ? (
+          <>
+            {assess ? (
+              <p className="-mt-2 text-[13px] text-muted">
+                {article
+                  ? tr("Shelf life, pH and water activity decide the Listeria assessment below.")
+                  : tr(
+                      "Shelf life, pH and water activity decide the Listeria assessment, which opens after saving.",
+                    )}
+              </p>
+            ) : null}
+            {sel(
+              "ready_to_eat",
+              tr("Ready-to-eat"),
+              [
+                ["yes", tr("Yes")],
+                ["no", tr("No")],
+              ],
+              {
+                disabled: !can("suppliers.approve"),
+                hint: can("suppliers.approve")
+                  ? tr("The Listeria assessment is only for ready-to-eat products. When in doubt: yes.")
+                  : tr("Only someone who may approve suppliers can change this."),
+              },
+            )}
+          </>
+        ) : null}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {txt("ean", "EAN", { inputMode: "numeric", autoComplete: "off" })}
           {sel(
@@ -1470,7 +1502,7 @@ function ArticleSheet({
           </p>
         ) : null}
         <button type="submit" className="hidden" />
-        {article && article.category !== "packaging" && article.category !== "cleaning" ? (
+        {article && assess ? (
           <section className="mt-2 border-t border-line pt-4">
             <h3 className="mb-1 text-[15px] font-semibold">{tr("Listeria assurance")}</h3>
             <p className="mb-3 text-[13px] text-muted">

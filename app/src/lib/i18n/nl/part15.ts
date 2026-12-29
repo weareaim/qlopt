@@ -64,6 +64,13 @@ export const NL15: Record<string, string> = {
   "Shelf life": "Houdbaarheid",
   "Shelf life, pH and water activity decide the Listeria assessment below.":
     "Houdbaarheid, pH en wateractiviteit bepalen de Listeria-beoordeling hieronder.",
+  "Shelf life, pH and water activity decide the Listeria assessment, which opens after saving.":
+    "Houdbaarheid, pH en wateractiviteit bepalen de Listeria-beoordeling. Die verschijnt na het opslaan.",
+  "Ready-to-eat": "Kant-en-klaar (ready-to-eat)",
+  "The Listeria assessment is only for ready-to-eat products. When in doubt: yes.":
+    "De Listeria-beoordeling geldt alleen voor kant-en-klare producten. Bij twijfel: ja.",
+  "Only someone who may approve suppliers can change this.":
+    "Alleen wie leveranciers mag goedkeuren, kan dit wijzigen.",
   "Status and assessment change elsewhere on this page.":
     "Status en beoordeling wijzig je elders op deze pagina.",
   "Supplier number in your ERP": "Leveranciersnummer in je ERP",

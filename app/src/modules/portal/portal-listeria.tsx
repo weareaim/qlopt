@@ -4,16 +4,20 @@
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { answersOf, LISTERIA_OUTCOMES, LISTERIA_QUESTIONS, visibleQuestions } from "@/domain/listeria";
+import {
+  answersOf,
+  listeriaApplies,
+  LISTERIA_OUTCOMES,
+  LISTERIA_QUESTIONS,
+  visibleQuestions,
+} from "@/domain/listeria";
 import type { ListeriaQuestion, SupplierArticle } from "@/domain/types";
 import type { PortalData } from "@/server/portal";
 import { tr } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export const asksListeria = (a: SupplierArticle) =>
-  (a.product_type === "private_label" || a.product_type === "processing") &&
-  a.category !== "packaging" &&
-  a.category !== "cleaning";
+  (a.product_type === "private_label" || a.product_type === "processing") && listeriaApplies(a);
 
 export function PortalListeria({
   article,
@@ -28,7 +32,7 @@ export function PortalListeria({
   const [busy, setBusy] = React.useState(false);
   const a = answersOf(data.listeria, article.id);
   const decided = article.listeria_outcome ?? null;
-  const shown = visibleQuestions({ shelf_life_days: article.shelf_life_days, ph: null, aw: null }, a);
+  const shown = visibleQuestions({ ...article, ph: null, aw: null }, a);
   const set = async (key: ListeriaQuestion, value: boolean | null) => {
     setBusy(true);
     try {
