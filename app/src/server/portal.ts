@@ -22,6 +22,7 @@ import {
 } from "@/domain/forms/engine";
 import { COMPANY_FORM, STANDARD_FORMS } from "@/domain/forms/standard";
 import { checkInBackground } from "./audit-report";
+import { studyArticles } from "@/domain/listeria";
 import { AUDIT_REPORT_TYPE } from "@/domain/audit-report";
 import { NL } from "@/lib/i18n/nl";
 
@@ -43,6 +44,8 @@ export interface PortalData {
   formSettings: Record<string, string[]>;
   /** Answers to the Listeria decision tree for this supplier's articles. */
   listeria: Pick<ListeriaAnswer, "article_id" | "question_key" | "value" | "source">[];
+  /** Articles that need a Listeria shelf-life study (worked out here: the supplier does not see pH and aw). */
+  studyFor: string[];
 }
 
 export interface PortalChoice {
@@ -94,7 +97,7 @@ export async function portalData(userId: string, contactId: string): Promise<Por
     const types = await tx`select to_jsonb(t) as row from public.supplier_document_types t
       where t.organization_id = ${c.organization_id} order by t.sort`;
     const articles =
-      await tx`select to_jsonb(a) - 'ph' - 'aw' - 'listeria_decided_by' as row from public.supplier_articles a
+      await tx`select to_jsonb(a) - 'listeria_decided_by' as row from public.supplier_articles a
       where a.supplier_id = ${c.supplier_id} order by a.article_number`;
     const listeria =
       await tx`select l.article_id, l.question_key, l.value, l.source from public.listeria_answers l
@@ -141,7 +144,11 @@ export async function portalData(userId: string, contactId: string): Promise<Por
       supplier: sup as PortalData["supplier"],
       supplierTypeNames: typeNames.map((t) => t.name as string),
       types: types.map((r) => r.row) as SupplierDocumentType[],
-      articles: articles.map((r) => r.row) as SupplierArticle[],
+      articles: articles.map((r) => ({ ...(r.row as SupplierArticle), ph: null, aw: null })),
+      studyFor: studyArticles(
+        articles.map((r) => r.row as SupplierArticle),
+        listeria as unknown as PortalData["listeria"],
+      ),
       documents: documents.map((r) => r.row) as SupplierDocument[],
       listeria: listeria.map((r) => ({ ...r })) as PortalData["listeria"],
     };
@@ -436,7 +443,7 @@ export async function sendSupplierReminders(today: string): Promise<number> {
           and (c.last_reminded_at is null or c.last_reminded_at < now() - make_interval(days => ${REMINDER_DAYS}))`,
     );
     if (!contacts.length) continue;
-    const [types, suppliers, articles, documents] = await asSystem(async (tx) => [
+    const [types, suppliers, articles, documents, answers] = await asSystem(async (tx) => [
       (
         await tx`select to_jsonb(t) as row from public.supplier_document_types t where organization_id = ${org.id}`
       ).map((r) => r.row) as SupplierDocumentType[],
@@ -449,11 +456,14 @@ export async function sendSupplierReminders(today: string): Promise<number> {
       (
         await tx`select to_jsonb(d) as row from public.supplier_documents d where organization_id = ${org.id}`
       ).map((r) => r.row) as SupplierDocument[],
+      (await tx`select article_id, question_key, value from public.listeria_answers
+        where organization_id = ${org.id}`) as unknown as PortalData["listeria"],
     ]);
+    const studyFor = studyArticles(articles, answers);
     for (const c of contacts) {
       const supplier = suppliers.find((s) => s.id === c.supplier_id);
       if (!supplier) continue;
-      const dossier = buildDossier(supplier, types, articles, documents, today);
+      const dossier = buildDossier(supplier, types, articles, documents, today, studyFor);
       if (!dossier.tasks.length) continue;
       const locale = String(c.locale);
       const items = dossier.tasks.map(

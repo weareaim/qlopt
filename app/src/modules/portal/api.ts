@@ -4,6 +4,7 @@
 import type { FormSlot, PortalChoice, PortalData, PortalSubmission, SubmitFormResult } from "@/server/portal";
 import type { Repo } from "@/data/repo";
 import type { ListeriaQuestion } from "@/domain/types";
+import { studyArticles } from "@/domain/listeria";
 import { MAX_FILE_BYTES } from "@/data/repo";
 import { cleanAnswers, missingFields, withHidden, type FormData } from "@/domain/forms/engine";
 import { COMPANY_FORM, STANDARD_FORMS, type ChainCertificateRead } from "@/domain/forms/standard";
@@ -357,6 +358,10 @@ export async function portalDataOf(
       }),
     drafts: drafts.filter((d) => d.supplier_id === supplier.id),
     formSettings: Object.fromEntries(settings.map((x) => [x.form_key, x.hidden])),
+    studyFor: studyArticles(
+      articles.filter((a) => a.supplier_id === supplier.id),
+      listeria,
+    ),
     listeria: listeria.filter((l) => own.includes(l.article_id)),
     contact,
     organization: { name: orgs[0]?.name ?? "" },

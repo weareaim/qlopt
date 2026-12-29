@@ -17,6 +17,7 @@ import type {
   MachineValidation,
   Position,
   ProductGroup,
+  ListeriaAnswer,
   SupplierArticle,
   SupplierProductGroup,
   SupplierDocument,
@@ -34,6 +35,7 @@ import { dateLocale, num, type Locale } from "@/lib/i18n";
 import { T, agentLocale, setAgentLocale } from "./locale";
 import { classOf, progressOf } from "@/domain/machine-validation";
 import { buildDossier } from "@/domain/supplier-dossier";
+import { studyArticles } from "@/domain/listeria";
 import { auditValidityYears, GROUP_STATES, groupStatus } from "@/domain/supplier-assurance";
 
 export { T, setAgentLocale };
@@ -52,6 +54,7 @@ export interface Snapshot {
   supplier_documents?: SupplierDocument[];
   supplier_document_types?: SupplierDocumentType[];
   supplier_articles?: SupplierArticle[];
+  listeria_answers?: ListeriaAnswer[];
   supplier_product_groups?: SupplierProductGroup[];
   product_groups?: ProductGroup[];
   positions?: Position[];
@@ -565,6 +568,7 @@ export const RULES: RuleDef[] = [
             s.supplier_articles ?? [],
             s.supplier_documents ?? [],
             s.today,
+            studyArticles(s.supplier_articles ?? [], s.listeria_answers ?? []),
           );
           // Certificates have their own rule (supplier_certificates).
           const open = dossier.tasks.filter((t) => !t.type.is_certificate);

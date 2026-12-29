@@ -2,7 +2,7 @@ import type { Certificate, Delivery, Supplier } from "@/domain/types";
 import type { Tone } from "@/components/ui/status";
 import { daysFromToday } from "@/lib/format";
 import { tr } from "@/lib/i18n";
-import type { Dossier } from "@/domain/supplier-dossier";
+import { stopsDelivery, type Dossier } from "@/domain/supplier-dossier";
 
 export const CERT_WARN_DAYS = 45;
 
@@ -107,7 +107,7 @@ export function deliveryChecks(
   ];
   if (dossier) {
     // Certificates are checked above; expiring documents do not stop a delivery.
-    const open = dossier.tasks.filter((t) => t.state !== "expiring" && !t.type.is_certificate);
+    const open = dossier.tasks.filter((t) => stopsDelivery(t) && !t.type.is_certificate);
     checks.push({
       key: "dossier",
       ok: open.length === 0,

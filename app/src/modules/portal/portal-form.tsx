@@ -436,7 +436,14 @@ function StepUploads({
   data: PortalData;
   onUpload: (t: { type: SupplierDocumentType; article: SupplierArticle | null }) => void;
 }) {
-  const dossier = buildDossier(data.supplier as Supplier, data.types, data.articles, data.documents, today());
+  const dossier = buildDossier(
+    data.supplier as Supplier,
+    data.types,
+    data.articles,
+    data.documents,
+    today(),
+    data.studyFor,
+  );
   const slots = (
     article
       ? (dossier.articleSlots.find((a) => a.article.id === article.id)?.slots ?? [])

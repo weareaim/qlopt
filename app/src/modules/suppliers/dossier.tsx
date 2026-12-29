@@ -45,7 +45,7 @@ import { ListeriaPanel } from "./listeria-panel";
 import { takePending, useOpenForDocument } from "@/app/ai-forms";
 import { DossierImportSheet } from "./dossier-import-sheet";
 import { AuditReportCheck } from "./audit-report-check";
-import { listeriaApplies } from "@/domain/listeria";
+import { listeriaApplies, studyArticles } from "@/domain/listeria";
 import { AUDIT_REPORT_TYPE } from "@/domain/audit-report";
 import { AssuranceSheet, GroupStatusLine, useGroupStatus } from "./assurance";
 import { MAX_FILE_BYTES } from "@/data/repo";
@@ -75,8 +75,9 @@ export function useDossierData() {
   const supplierTypes = useRows("supplier_types", { order: { column: "sort" } }).data ?? [];
   const articles = useRows("supplier_articles").data ?? [];
   const documents = useRows("supplier_documents").data ?? [];
+  const answers = useRows("listeria_answers").data ?? [];
   useSupplierSetup(supplierTypes.length);
-  return { types, supplierTypes, articles, documents };
+  return { types, supplierTypes, articles, documents, studyFor: studyArticles(articles, answers) };
 }
 
 /** Installs the standard set once when the organisation has none yet (server side, idempotent). */
@@ -96,10 +97,15 @@ function useSupplierSetup(count: number) {
 
 export function dossierOf(
   s: Supplier,
-  d: { types: SupplierDocumentType[]; articles: SupplierArticle[]; documents: SupplierDocument[] },
+  d: {
+    types: SupplierDocumentType[];
+    articles: SupplierArticle[];
+    documents: SupplierDocument[];
+    studyFor: string[];
+  },
   on = today(),
 ): Dossier {
-  return buildDossier(s, d.types, d.articles, d.documents, on);
+  return buildDossier(s, d.types, d.articles, d.documents, on, d.studyFor);
 }
 
 // ---------------------------------------------------------------------------

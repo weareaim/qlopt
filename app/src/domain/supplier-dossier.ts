@@ -197,9 +197,25 @@ function conditionsFrom(
 const requiredHere = (type: SupplierDocumentType, conditions: Record<string, boolean>) =>
   type.required || Boolean(type.required_when && conditions[type.required_when]);
 
-/** An alternative that depends on an answer is only shown once the answer says so, or when it was delivered. */
+/** required_when of the shelf-life study: follows from the Listeria decision tree of the article. */
+export const LISTERIA_STUDY = "listeria_study";
+
+/**
+ * An alternative or a Listeria study that depends on an answer is only shown once the answer says so, or when
+ * it was delivered.
+ */
 const shown = (s: DocSlot) =>
-  s.required || !s.type.alt_group || !s.type.required_when || s.versions.length > 0;
+  s.required ||
+  s.versions.length > 0 ||
+  !s.type.required_when ||
+  (!s.type.alt_group && s.type.required_when !== LISTERIA_STUDY);
+
+/**
+ * Whether an open task stops deliveries. Expiring documents do not yet; the Listeria study never does: without
+ * it the product may be sold when Listeria is not detected in 25 g (Regulation 2073/2005, category 1.2).
+ */
+export const stopsDelivery = (t: DocSlot) =>
+  t.state !== "expiring" && t.type.required_when !== LISTERIA_STUDY;
 
 export function buildDossier(
   supplier: Pick<Supplier, "id" | "supplier_types">,
@@ -207,6 +223,8 @@ export function buildDossier(
   articles: SupplierArticle[],
   documents: SupplierDocument[],
   on: ISODate,
+  /** Articles that need a Listeria shelf-life study (studyArticles in listeria.ts). */
+  studyFor: string[] = [],
 ): Dossier {
   const own = supplier.supplier_types ?? [];
   const asked = typesFor(types, own);
@@ -217,6 +235,10 @@ export function buildDossier(
       .filter((d) => d.type_key === type.key && (d.article_id ?? null) === (article?.id ?? null))
       .sort((a, b) => b.version - a.version);
     const s = docState(versions, on);
+    const required = requiredHere(type, {
+      ...conditions,
+      [LISTERIA_STUDY]: article !== null && studyFor.includes(article.id),
+    });
     return {
       type,
       article,
@@ -224,8 +246,8 @@ export function buildDossier(
       state: s.state,
       latest: versions[0] ?? null,
       // An optional document only becomes a task once something was uploaded for it.
-      todo: s.todo && (requiredHere(type, conditions) || versions.length > 0),
-      required: requiredHere(type, conditions),
+      todo: s.todo && (required || versions.length > 0),
+      required,
       askedFor: of.filter((k) => type.supplier_types.includes(k)),
       coveredBy: null,
     };
@@ -291,7 +313,7 @@ export function mayDeliver(
   if (supplier.status === "blocked") reasons.push("Supplier is blocked");
   if (supplier.status === "conditional" && !supplier.exception_reason)
     reasons.push("Approved under conditions without a recorded reason");
-  const blocking = dossier.tasks.filter((t) => t.state !== "expiring");
+  const blocking = dossier.tasks.filter(stopsDelivery);
   if (blocking.length) reasons.push("Required documents missing, expired or rejected");
   // Without its type we do not know which documents an article needs.
   if (dossier.articleSlots.some((a) => a.needsType)) reasons.push("Articles without a supplier type");

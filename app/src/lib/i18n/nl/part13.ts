@@ -221,6 +221,12 @@ export const NL13: Record<string, string> = {
     "Wetenschappelijk onderbouwd: geen groei boven 100 kve/g",
   "Set up supplier management for your company. Start from the standard set or your own purchasing procedure; every step can be changed later.":
     "Richt leveranciersbeheer in voor je bedrijf. Begin met de standaardset of met je eigen inkoopprocedure; elke stap kun je later aanpassen.",
+  "Shelf-life study Listeria monocytogenes": "Houdbaarheidsstudie Listeria monocytogenes",
+  "Predictive model, historical data or challenge test showing that Listeria stays at or below 100 cfu/g during the shelf life. With the parts of §5.3 of the NVWA handbook food microbiology.":
+    "Voorspellend model, historische gegevens of challengetest waaruit blijkt dat Listeria gedurende de houdbaarheid niet boven 100 kve/g komt. Met de onderdelen van §5.3 van het NVWA-handboek levensmiddelenmicrobiologie.",
+  "Listeria shelf-life study needed (step 5 of the decision tree)":
+    "Listeria-houdbaarheidsstudie nodig (stap 5 van de beslisboom)",
+  "Required when a Listeria study is needed": "Verplicht als een Listeria-studie nodig is",
   "Shelf life not assured": "Houdbaarheid niet geborgd",
   "Shelf life substantiated by a study": "Houdbaarheid onderbouwd met een studie",
   "Shelf life {n} days (under 5 days)": "Houdbaarheid {n} dagen (minder dan 5 dagen)",

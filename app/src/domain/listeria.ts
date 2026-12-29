@@ -171,6 +171,24 @@ export function answersOf(
   ) as Partial<Record<ListeriaQuestion, boolean>>;
 }
 
+/**
+ * The articles whose tree reaches step 5: the supplier is asked for the shelf-life study. Only private label
+ * and further processing, the articles whose Listeria questions are asked.
+ */
+export function studyArticles(
+  articles: SupplierArticle[],
+  answers: Pick<ListeriaAnswer, "article_id" | "question_key" | "value">[],
+): string[] {
+  return articles
+    .filter(
+      (a) =>
+        (a.product_type === "private_label" || a.product_type === "processing") &&
+        listeriaApplies(a) &&
+        evaluateListeria(a, answersOf(answers, a.id)).studyRequired,
+    )
+    .map((a) => a.id);
+}
+
 /** The questions to show: up to and including the first one that ends the tree, plus the study when asked. */
 export function visibleQuestions(article: Info, a: Partial<Record<ListeriaQuestion, boolean>>) {
   const r = evaluateListeria(article, a);
