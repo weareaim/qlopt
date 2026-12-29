@@ -1295,6 +1295,11 @@ function ArticleSheet({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, article]);
+  const category = (d.category || null) as SupplierArticle["category"];
+  const isFood = category !== "packaging" && category !== "cleaning";
+  const assess = listeriaApplies({ category, ready_to_eat: d.ready_to_eat === "no" ? false : null });
+  /** Shelf life, pH and aw only serve the Listeria assessment: asked for ready-to-eat products. */
+  const asksProductData = isFood && d.ready_to_eat === "yes";
   const numOrNull = (s: string) => (s.trim() === "" ? null : parseDecimal(s));
   /** Field by field, so each message sits under the field it is about. */
   const check = (): Partial<Record<keyof Draft, string>> => {
@@ -1306,12 +1311,12 @@ function ArticleSheet({
     if (!d.name.trim()) e.name = tr("Fill in the name of the article");
     if (types.length > 1 && !d.supplier_type)
       e.supplier_type = tr("Choose which supplier type this article belongs to");
-    const days = numOrNull(d.shelf_life_days);
+    const days = asksProductData ? numOrNull(d.shelf_life_days) : null;
     if (days !== null && (!Number.isInteger(days) || days < 0))
       e.shelf_life_days = tr("Enter a whole number of days");
-    const ph = numOrNull(d.ph);
+    const ph = asksProductData ? numOrNull(d.ph) : null;
     if (ph !== null && (Number.isNaN(ph) || ph < 0 || ph > 14)) e.ph = tr("Enter a pH between 0 and 14");
-    const aw = numOrNull(d.aw);
+    const aw = asksProductData ? numOrNull(d.aw) : null;
     if (aw !== null && (Number.isNaN(aw) || aw < 0 || aw > 1)) e.aw = tr("Enter a value between 0 and 1");
     const ean = d.ean.replace(/\s/g, "");
     if (ean && !/^(\d{8}|\d{12,14})$/.test(ean)) e.ean = tr("An EAN has 8, 12, 13 or 14 digits");
@@ -1336,9 +1341,12 @@ function ArticleSheet({
         category: (d.category || null) as SupplierArticle["category"],
         packaging_level: (d.packaging_level || null) as SupplierArticle["packaging_level"],
         ean: d.ean.replace(/\s/g, "") || null,
-        shelf_life_days: numOrNull(d.shelf_life_days),
-        ph: numOrNull(d.ph),
-        aw: numOrNull(d.aw),
+        // Hidden values are left as they are in an existing article, and not recorded for a new one.
+        ...(asksProductData
+          ? { shelf_life_days: numOrNull(d.shelf_life_days), ph: numOrNull(d.ph), aw: numOrNull(d.aw) }
+          : article
+            ? {}
+            : { shelf_life_days: null, ph: null, aw: null }),
         ready_to_eat: d.ready_to_eat === "" ? null : d.ready_to_eat === "yes",
         discontinued: d.discontinued,
       };
@@ -1358,20 +1366,16 @@ function ArticleSheet({
     setD({ ...d, [k]: value });
     if (errors[k]) setErrors({ ...errors, [k]: undefined });
   };
-  const category = (d.category || null) as SupplierArticle["category"];
-  const isFood = category !== "packaging" && category !== "cleaning";
-  const assess = listeriaApplies({ category, ready_to_eat: d.ready_to_eat === "no" ? false : null });
   const sel = (
     k: keyof Draft,
     label: string,
     options: [string, string][],
-    { hint, required, disabled }: { hint?: string; required?: boolean; disabled?: boolean } = {},
+    { hint, required }: { hint?: string; required?: boolean } = {},
   ) => (
     <Field label={label} htmlFor={`art-${k}`} hint={hint} required={required} error={errors[k]}>
       <NativeSelect
         id={`art-${k}`}
         value={String(d[k])}
-        disabled={disabled}
         aria-invalid={errors[k] ? true : undefined}
         onChange={(e) => edit(k, e.target.value)}
       >
@@ -1453,36 +1457,38 @@ function ArticleSheet({
             Object.entries(CATEGORIES).map(([k, f]) => [k, f()]),
           )}
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {txt("shelf_life_days", tr("Shelf life"), { inputMode: "numeric", hint: tr("In days") })}
-          {txt("ph", "pH", { inputMode: "decimal", hint: tr("For example 4,2") })}
-          {txt("aw", tr("Water activity (aw)"), { inputMode: "decimal", hint: tr("Between 0 and 1") })}
-        </div>
-        {isFood ? (
-          <>
-            {assess ? (
-              <p className="-mt-2 text-[13px] text-muted">
-                {article
-                  ? tr("Shelf life, pH and water activity decide the Listeria assessment below.")
-                  : tr(
-                      "Shelf life, pH and water activity decide the Listeria assessment, which opens after saving.",
-                    )}
-              </p>
-            ) : null}
-            {sel(
+        {isFood
+          ? sel(
               "ready_to_eat",
               tr("Ready-to-eat"),
               [
                 ["yes", tr("Yes")],
-                ["no", tr("No")],
+                // The database refuses "no" without this permission.
+                ...(can("suppliers.approve") || d.ready_to_eat === "no"
+                  ? [["no", tr("No")] as [string, string]]
+                  : []),
               ],
               {
-                disabled: !can("suppliers.approve"),
                 hint: can("suppliers.approve")
                   ? tr("The Listeria assessment is only for ready-to-eat products. When in doubt: yes.")
-                  : tr("Only someone who may approve suppliers can change this."),
+                  : tr("Only someone who may approve suppliers can choose no."),
               },
-            )}
+            )
+          : null}
+        {asksProductData ? (
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {txt("shelf_life_days", tr("Shelf life"), { inputMode: "numeric", hint: tr("In days") })}
+              {txt("ph", "pH", { inputMode: "decimal", hint: tr("For example 4,2") })}
+              {txt("aw", tr("Water activity (aw)"), { inputMode: "decimal", hint: tr("Between 0 and 1") })}
+            </div>
+            <p className="-mt-2 text-[13px] text-muted">
+              {article
+                ? tr("Shelf life, pH and water activity decide the Listeria assessment below.")
+                : tr(
+                    "Shelf life, pH and water activity decide the Listeria assessment, which opens after saving.",
+                  )}
+            </p>
           </>
         ) : null}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
