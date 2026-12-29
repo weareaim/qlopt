@@ -12,7 +12,7 @@ import {
 } from "./repo";
 import { getDemoFile, putDemoFile } from "./demo-files";
 
-const KEY = "verity-demo-v2";
+const KEY = "verity-demo-v3";
 
 type Store = { [K in TableName]: Tables[K][] } & {
   __audit: AuditEntry[];

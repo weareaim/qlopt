@@ -19,6 +19,9 @@ import type {
   SupplierType,
 } from "@/domain/types";
 import {
+  articleTypeChoices,
+  articleTypeOf,
+  askedOfArticle,
   buildDossier,
   mayDeliver,
   typesFor,
@@ -106,7 +109,10 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
   const data = useDossierData();
   const { can } = useReadySession();
   const dossier = dossierOf(supplier, data);
-  const type = data.supplierTypes.find((t) => t.key === supplier.supplier_type) ?? null;
+  const own = supplier.supplier_types ?? [];
+  const groupsAsked = data.supplierTypes.some((t) => own.includes(t.key) && t.uses_product_groups);
+  const articleTypes = articleTypeChoices(supplier, data.supplierTypes, data.types);
+  const nameOf = (k: string) => supplierTypeNames([k], data.supplierTypes)[0];
   const [upload, setUpload] = React.useState<{
     type: SupplierDocumentType;
     article: SupplierArticle | null;
@@ -116,7 +122,7 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
   const [bulk, setBulk] = React.useState(false);
   // The generic upload recognised a certificate of this supplier: open the certificate document.
   useOpenForDocument("suppliers.certificate", () => {
-    const type = typesFor(data.types, supplier.supplier_type).find((t) => t.is_certificate);
+    const type = typesFor(data.types, own).find((t) => t.is_certificate);
     if (type) setUpload({ type, article: null });
     else takePending("suppliers.certificate");
   });
@@ -124,7 +130,7 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
   const queryClient = useQueryClient();
   const editable = can("records.edit");
 
-  if (!supplier.supplier_type)
+  if (!own.length)
     return (
       <>
         <Section title={tr("Documents")}>
@@ -184,7 +190,7 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
           </p>
         ) : (
           <div className="flex flex-col gap-5">
-            {dossier.articleSlots.map(({ article: a, slots }) => (
+            {dossier.articleSlots.map(({ article: a, slots, needsType }) => (
               <div key={a.id}>
                 <div className="mb-2 flex items-baseline justify-between gap-3">
                   <button
@@ -194,13 +200,34 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
                     className="text-left text-[15px] font-medium enabled:hover:text-primary"
                   >
                     <span className="num text-muted">{a.article_number}</span> {a.name}
+                    {articleTypes.length > 1 && !needsType ? (
+                      <span className="block text-[13px] font-normal text-muted">
+                        {nameOf(articleTypeOf(supplier, a, data.types).type ?? "")}
+                      </span>
+                    ) : null}
                   </button>
-                  <span className="text-[13px] text-muted">
-                    {slots.filter((s) => s.todo).length
-                      ? trn(slots.filter((s) => s.todo).length, "{n} to do", "{n} to do")
-                      : tr("Complete")}
+                  <span className={cn("shrink-0 text-[13px]", needsType ? "text-bad" : "text-muted")}>
+                    {needsType
+                      ? tr("Type missing")
+                      : slots.filter((s) => s.todo).length
+                        ? trn(slots.filter((s) => s.todo).length, "{n} to do", "{n} to do")
+                        : tr("Complete")}
                   </span>
                 </div>
+                {needsType ? (
+                  <div className="rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-3.5 md:px-5">
+                    <p className="text-[14px] text-muted">
+                      {tr(
+                        "This supplier has several types. Choose which one this article belongs to; then we know which documents to ask.",
+                      )}
+                    </p>
+                    {editable ? (
+                      <Button className="mt-2" variant="secondary" size="sm" onClick={() => setArticle(a)}>
+                        {tr("Choose the type")}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
                 {slots.length ? slotList(slots) : null}
               </div>
             ))}
@@ -213,17 +240,18 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
         />
       </Section>
 
-      <ProductGroupsSection supplier={supplier} onlyLinked={!type?.uses_product_groups} />
+      <ProductGroupsSection supplier={supplier} onlyLinked={!groupsAsked} />
 
       <DossierImportSheet
         open={bulk}
         onClose={() => setBulk(false)}
         title={tr("Read dossier of {name}", { name: supplier.name })}
-        types={typesFor(data.types, supplier.supplier_type)}
+        types={typesFor(data.types, own)}
         articles={data.articles.filter((a) => a.supplier_id === supplier.id && !a.discontinued)}
         otherNumbers={
           new Set(data.articles.filter((a) => a.supplier_id !== supplier.id).map((a) => a.article_number))
         }
+        askedFor={(key, id) => askedOfArticle(dossier, key, id)}
         writer={{
           upload: (f) => repo.uploadFile(`supplier-documents/${supplier.id}`, f),
           submit: async (v) => {
@@ -247,14 +275,23 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
               actor,
             );
           },
-          addArticle: async (number, name) =>
-            (
-              await repo.insert(
-                "supplier_articles",
-                { supplier_id: supplier.id, article_number: number, name },
-                actor,
-              )
-            ).id,
+          addArticle: async (number, name, typeKey) => {
+            // The document tells the article's type when only one of the supplier's types asks for it.
+            const asks = own.filter((k) =>
+              data.types.find((t) => t.key === typeKey)?.supplier_types.includes(k),
+            );
+            const row = await repo.insert(
+              "supplier_articles",
+              {
+                supplier_id: supplier.id,
+                article_number: number,
+                name,
+                supplier_type: own.length > 1 && asks.length === 1 ? asks[0] : null,
+              },
+              actor,
+            );
+            return row.id;
+          },
         }}
         onDone={() => void queryClient.invalidateQueries()}
       />
@@ -279,6 +316,8 @@ export function SupplierDossier({ supplier }: { supplier: Supplier }) {
         supplier={supplier}
         article={article === "new" ? null : article}
         all={data.articles}
+        types={articleTypes.map((k) => [k, nameOf(k)])}
+        typeOf={(a) => articleTypeOf(supplier, a, data.types).type}
       />
     </>
   );
@@ -585,7 +624,7 @@ export function DossierSideBlock({ supplier }: { supplier: Supplier }) {
   const data = useDossierData();
   const dossier = dossierOf(supplier, data);
   const verdict = mayDeliver(supplier, dossier);
-  const type = data.supplierTypes.find((t) => t.key === supplier.supplier_type);
+  const names = supplierTypeNames(supplier.supplier_types ?? [], data.supplierTypes);
   return (
     <SideBlock title={tr("May deliver")}>
       <div className="flex flex-col gap-2 text-[14px]">
@@ -603,7 +642,11 @@ export function DossierSideBlock({ supplier }: { supplier: Supplier }) {
             trn(dossier.toReview.length, "{n} to review", "{n} to review"),
           ].join(" · ")}
         </p>
-        {type ? <p className="text-muted">{tr("Type: {type}", { type: tr(type.name) })}</p> : null}
+        {names.length ? (
+          <p className="text-muted">
+            {trn(names.length, "Type: {type}", "Types: {type}", { type: names.join(" · ") })}
+          </p>
+        ) : null}
         {supplier.exception_reason ? (
           <p className="rounded-[var(--radius-control)] bg-warn-tint/50 px-3 py-2">
             {tr("Allowed provisionally: {reason}.", {
@@ -1188,12 +1231,17 @@ function ArticleSheet({
   supplier,
   article,
   all,
+  types,
+  typeOf,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   supplier: Supplier;
   article: SupplierArticle | null;
   all: SupplierArticle[];
+  /** The supplier's types an article can belong to, with their names. Asked when there are several. */
+  types: [string, string][];
+  typeOf: (a: SupplierArticle) => string | null;
 }) {
   const { insert, update } = useTable("supplier_articles");
   const { can } = useReadySession();
@@ -1203,6 +1251,7 @@ function ArticleSheet({
   type Draft = {
     article_number: string;
     name: string;
+    supplier_type: string;
     product_group_id: string;
     product_type: string;
     category: string;
@@ -1216,6 +1265,7 @@ function ArticleSheet({
   const from = (a: SupplierArticle | null): Draft => ({
     article_number: a?.article_number ?? "",
     name: a?.name ?? "",
+    supplier_type: (a ? typeOf(a) : null) ?? "",
     product_group_id: a?.product_group_id ?? "",
     product_type: a?.product_type ?? "",
     category: a?.category ?? "",
@@ -1245,6 +1295,8 @@ function ArticleSheet({
     else if (all.some((a) => a.id !== article?.id && a.article_number.toLowerCase() === nr.toLowerCase()))
       e.article_number = tr("This supplier already has an article with this number");
     if (!d.name.trim()) e.name = tr("Fill in the name of the article");
+    if (types.length > 1 && !d.supplier_type)
+      e.supplier_type = tr("Choose which supplier type this article belongs to");
     const days = numOrNull(d.shelf_life_days);
     if (days !== null && (!Number.isInteger(days) || days < 0))
       e.shelf_life_days = tr("Enter a whole number of days");
@@ -1269,6 +1321,7 @@ function ArticleSheet({
       const patch: Partial<SupplierArticle> = {
         article_number: d.article_number.trim(),
         name: d.name.trim(),
+        ...(types.length > 1 ? { supplier_type: d.supplier_type } : {}),
         product_group_id: d.product_group_id || null,
         product_type: (d.product_type || null) as SupplierArticle["product_type"],
         category: (d.category || null) as SupplierArticle["category"],
@@ -1295,9 +1348,19 @@ function ArticleSheet({
     setD({ ...d, [k]: value });
     if (errors[k]) setErrors({ ...errors, [k]: undefined });
   };
-  const sel = (k: keyof Draft, label: string, options: [string, string][], hint?: string) => (
-    <Field label={label} htmlFor={`art-${k}`} hint={hint}>
-      <NativeSelect id={`art-${k}`} value={String(d[k])} onChange={(e) => edit(k, e.target.value)}>
+  const sel = (
+    k: keyof Draft,
+    label: string,
+    options: [string, string][],
+    { hint, required }: { hint?: string; required?: boolean } = {},
+  ) => (
+    <Field label={label} htmlFor={`art-${k}`} hint={hint} required={required} error={errors[k]}>
+      <NativeSelect
+        id={`art-${k}`}
+        value={String(d[k])}
+        aria-invalid={errors[k] ? true : undefined}
+        onChange={(e) => edit(k, e.target.value)}
+      >
         <option value="">{tr("Not set")}</option>
         {options.map(([value, text]) => (
           <option key={value} value={value}>
@@ -1353,6 +1416,12 @@ function ArticleSheet({
           {txt("article_number", tr("Article number"), { required: true, autoComplete: "off" })}
           {txt("name", tr("Name"), { required: true })}
         </div>
+        {types.length > 1
+          ? sel("supplier_type", tr("Supplier type"), types, {
+              required: true,
+              hint: tr("Decides which documents are asked for this article."),
+            })
+          : null}
         {sel(
           "product_group_id",
           tr("Product group"),
@@ -1421,10 +1490,16 @@ function ArticleSheet({
   );
 }
 
-/** Options of the supplier types, for forms. */
-export function supplierTypeOptions(types: SupplierType[]) {
+/** Names of these supplier types, in the order of the settings. */
+export function supplierTypeNames(keys: string[], types: SupplierType[]): string[] {
+  const known = types.filter((t) => keys.includes(t.key)).sort((a, b) => a.sort - b.sort);
+  return [...known.map((t) => tr(t.name)), ...keys.filter((k) => !types.some((t) => t.key === k))];
+}
+
+/** Options of the supplier types, for forms; a type switched off stays visible for who already has it. */
+export function supplierTypeOptions(types: SupplierType[], current: string[] = []) {
   return types
-    .filter((t) => t.active)
+    .filter((t) => t.active || current.includes(t.key))
     .sort((a, b) => a.sort - b.sort)
     .map((t) => ({ value: t.key, label: tr(t.name) }));
 }

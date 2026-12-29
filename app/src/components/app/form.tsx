@@ -9,6 +9,7 @@ import { emailSuggestion, isEmail, normalizeEmail } from "@/domain/email";
 import { normalizeCountry } from "@/domain/countries";
 import { toast } from "sonner";
 import { getLocale, tr } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import {
   AiUploadBar,
   linkExtraction,
@@ -55,6 +56,16 @@ type FieldDefBase =
       name: string;
       label: string;
       type: "select";
+      options: { value: string; label: string }[];
+      required?: boolean;
+      hint?: string;
+      wide?: boolean;
+    }
+  | {
+      name: string;
+      label: string;
+      /** Several options at once; the value is an array of option values. */
+      type: "multiselect";
       options: { value: string; label: string }[];
       required?: boolean;
       hint?: string;
@@ -125,6 +136,63 @@ export function FormFields({
                   <Switch id={id} checked={Boolean(v)} onCheckedChange={(c) => onChange(f.name, c)} />
                 </div>
               );
+            case "multiselect": {
+              const chosen = Array.isArray(v) ? (v as string[]) : [];
+              return (
+                <fieldset
+                  key={f.name}
+                  id={id}
+                  tabIndex={-1}
+                  aria-invalid={invalid}
+                  aria-describedby={invalid ? `${id}-error` : undefined}
+                  className="flex min-w-0 flex-col gap-1.5 outline-none sm:col-span-2"
+                >
+                  <legend className="mb-1.5 text-[13.5px] font-semibold text-foreground">
+                    {f.label}
+                    {f.required ? (
+                      <span className="ml-0.5 text-bad" aria-hidden>
+                        *
+                      </span>
+                    ) : null}
+                  </legend>
+                  <div
+                    className={cn(
+                      "grid grid-cols-1 gap-x-4 gap-y-2 rounded-[var(--radius-control)] border border-line-strong bg-surface p-3 sm:grid-cols-2",
+                      invalid && "border-bad",
+                    )}
+                  >
+                    {f.options.map((o) => (
+                      <label key={o.value} className="flex items-start gap-2 text-[14px]">
+                        <input
+                          type="checkbox"
+                          className="mt-1 shrink-0"
+                          checked={chosen.includes(o.value)}
+                          onChange={(e) =>
+                            onChange(
+                              f.name,
+                              // In the order of the options, whatever the order of ticking.
+                              e.target.checked
+                                ? f.options
+                                    .map((x) => x.value)
+                                    .filter((x) => x === o.value || chosen.includes(x))
+                                : chosen.filter((x) => x !== o.value),
+                            )
+                          }
+                        />
+                        {o.label}
+                      </label>
+                    ))}
+                  </div>
+                  {invalid ? (
+                    <p id={`${id}-error`} role="alert" className="text-[13px] text-bad">
+                      {errors?.[f.name]}
+                    </p>
+                  ) : f.hint ? (
+                    <p className="text-[13px] text-muted">{f.hint}</p>
+                  ) : null}
+                </fieldset>
+              );
+            }
             case "country":
               control = (
                 <CountrySelect {...common} value={v as string | null} onValue={(c) => onChange(f.name, c)} />
@@ -274,9 +342,14 @@ export function validate(fields: FieldDef[], values: FormValues) {
   for (const f of fields) {
     if (f.showIf && !f.showIf(values)) continue;
     const v = values[f.name];
-    const empty = v === null || v === undefined || (typeof v === "string" && !v.trim());
+    const empty =
+      v === null ||
+      v === undefined ||
+      (typeof v === "string" && !v.trim()) ||
+      (Array.isArray(v) && !v.length);
     if ("required" in f && f.required && empty) {
-      errors[f.name] = tr("{field} is required", { field: f.label });
+      errors[f.name] =
+        f.type === "multiselect" ? tr("Choose at least one") : tr("{field} is required", { field: f.label });
       continue;
     }
     if (empty) continue;

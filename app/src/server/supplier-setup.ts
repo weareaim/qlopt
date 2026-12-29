@@ -32,9 +32,9 @@ export async function installSupplierStandard(organizationId?: string): Promise<
             values (${org}, ${x.key}, ${x.title}, ${x.question}, ${x.sort}) on conflict (organization_id, key) do nothing`;
       // Suppliers from before supplier types get one from their kind.
       const untyped =
-        await tx`select id, kind from public.suppliers where organization_id = ${org} and supplier_type is null`;
+        await tx`select id, kind from public.suppliers where organization_id = ${org} and supplier_types = '{}'`;
       for (const s of untyped)
-        await tx`update public.suppliers set supplier_type = ${typeForKind(String(s.kind ?? ""))} where id = ${s.id}`;
+        await tx`update public.suppliers set supplier_types = ${[typeForKind(String(s.kind ?? ""))]} where id = ${s.id}`;
       // The earlier certificate list becomes approved certificate documents (once per supplier).
       const listed = await tx`
         select s.id, s.certificates from public.suppliers s

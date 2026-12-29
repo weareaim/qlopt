@@ -3,7 +3,14 @@
 // Pure functions only, so the screen, goods in and the agent use the same outcome, and they are tested.
 import { specConditions } from "./forms/standard";
 import type { FormData } from "./forms/engine";
-import type { ISODate, Supplier, SupplierArticle, SupplierDocument, SupplierDocumentType } from "./types";
+import type {
+  ISODate,
+  Supplier,
+  SupplierArticle,
+  SupplierDocument,
+  SupplierDocumentType,
+  SupplierType,
+} from "./types";
 
 export type DocState = "missing" | "rejected" | "in_review" | "expired" | "expiring" | "valid";
 
@@ -59,40 +66,102 @@ export interface DocSlot {
   /** Something to do: missing, expired, expiring or rejected, and asked. */
   todo: boolean;
   required: boolean;
+  /** The supplier types this document is asked for (of this supplier, or of this article). */
+  askedFor: string[];
   /** Another document of the same "one of" group already covers it. */
   coveredBy: string | null;
 }
 
 export interface Dossier {
   supplierSlots: DocSlot[];
-  articleSlots: { article: SupplierArticle; slots: DocSlot[] }[];
+  /** needsType: the supplier has several types and it is not known to which one this article belongs. */
+  articleSlots: { article: SupplierArticle; slots: DocSlot[]; needsType: boolean }[];
   /** Open tasks; an uncovered "one of" group counts once. */
   tasks: DocSlot[];
   toReview: DocSlot[];
 }
 
-/** Document types asked of this type of supplier. */
-export function typesFor(types: SupplierDocumentType[], supplierType: string | null | undefined) {
+/** Document types asked of a supplier of these types together, each once. */
+export function typesFor(types: SupplierDocumentType[], supplierTypes: string[] | null | undefined) {
   return types
-    .filter((t) => t.active && supplierType && t.supplier_types.includes(supplierType))
+    .filter((t) => t.active && t.supplier_types.some((k) => supplierTypes?.includes(k)))
     .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+}
+
+/** The supplier's types that ask documents per article. */
+const typesWithArticles = (types: SupplierDocumentType[], supplierTypes: string[]) =>
+  supplierTypes.filter((k) =>
+    types.some((t) => t.active && t.scope === "article" && t.supplier_types.includes(k)),
+  );
+
+/**
+ * The supplier type an article belongs to: the one chosen, or the only one it can be. Null when it cannot
+ * be told (needsType) or when none of the supplier's types asks documents per article.
+ */
+export function articleTypeOf(
+  supplier: Pick<Supplier, "supplier_types">,
+  article: Pick<SupplierArticle, "supplier_type">,
+  types: SupplierDocumentType[],
+): { type: string | null; needsType: boolean } {
+  const own = supplier.supplier_types ?? [];
+  if (article.supplier_type && own.includes(article.supplier_type))
+    return { type: article.supplier_type, needsType: false };
+  const possible = typesWithArticles(types, own);
+  return { type: possible.length === 1 ? possible[0] : null, needsType: possible.length > 1 };
+}
+
+/** The supplier types to choose from for an article: goods, and services that ask documents per article. */
+export function articleTypeChoices(
+  supplier: Pick<Supplier, "supplier_types">,
+  supplierTypes: Pick<SupplierType, "key" | "kind">[],
+  types: SupplierDocumentType[],
+): string[] {
+  const own = supplier.supplier_types ?? [];
+  const possible = typesWithArticles(types, own);
+  return own.filter((k) => possible.includes(k) || supplierTypes.find((t) => t.key === k)?.kind === "goods");
+}
+
+/**
+ * When a supplier with one type gets more types, its articles stay with the type they had: the type to set,
+ * or null (the same as the database trigger supplier_types_changed; demo mode has no database).
+ */
+export function keepArticleType(
+  before: string[],
+  after: string[],
+  supplierTypes: Pick<SupplierType, "key" | "kind">[],
+): string | null {
+  const [was] = before;
+  return before.length === 1 &&
+    after.length > 1 &&
+    after.includes(was) &&
+    supplierTypes.find((t) => t.key === was)?.kind === "goods"
+    ? was
+    : null;
 }
 
 /** States that satisfy a "one of" group (a version waiting for review counts: QA is assessing it). */
 const SATISFIES: DocState[] = ["valid", "expiring", "in_review"];
 
+/**
+ * One document of a "one of" group covers the others. With several supplier types it only covers a document
+ * for the types it is asked for itself: a transport agreement does not replace the GFSI certificate for raw
+ * materials. An earlier approved document that is no longer asked (askedFor empty) covers all.
+ */
 function applyAlternatives(slots: DocSlot[]) {
   const groups = new Map<string, DocSlot[]>();
   for (const s of slots)
     if (s.type.alt_group) groups.set(s.type.alt_group, [...(groups.get(s.type.alt_group) ?? []), s]);
   for (const members of groups.values()) {
     if (members.length < 2) continue;
-    const ok = members.find((m) => SATISFIES.includes(m.state));
-    for (const m of members)
-      if (ok && m !== ok && ["missing", "expired", "rejected"].includes(m.state)) {
+    const ok = members.filter((m) => SATISFIES.includes(m.state));
+    for (const m of members) {
+      if (!["missing", "expired", "rejected"].includes(m.state)) continue;
+      const by = m.askedFor.map((k) => ok.find((o) => !o.askedFor.length || o.askedFor.includes(k)));
+      if (by.length && by.every(Boolean)) {
         m.todo = false;
-        m.coveredBy = ok.type.name;
+        m.coveredBy = by[0]!.type.name;
       }
+    }
   }
   return slots;
 }
@@ -102,10 +171,11 @@ function countTasks(slots: DocSlot[]) {
   return slots.filter((s) => {
     if (!s.todo) return false;
     if (!s.type.alt_group) return true;
-    const k = `${s.type.alt_group}:${s.article?.id ?? ""}`;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
+    // Once per group and supplier type: one document may serve several types.
+    const keys = s.askedFor.map((k) => `${s.type.alt_group}:${s.article?.id ?? ""}:${k}`);
+    const open = keys.some((k) => !seen.has(k));
+    for (const k of keys) seen.add(k);
+    return open;
   });
 }
 
@@ -132,16 +202,17 @@ const shown = (s: DocSlot) =>
   s.required || !s.type.alt_group || !s.type.required_when || s.versions.length > 0;
 
 export function buildDossier(
-  supplier: Pick<Supplier, "id" | "supplier_type">,
+  supplier: Pick<Supplier, "id" | "supplier_types">,
   types: SupplierDocumentType[],
   articles: SupplierArticle[],
   documents: SupplierDocument[],
   on: ISODate,
 ): Dossier {
-  const asked = typesFor(types, supplier.supplier_type);
+  const own = supplier.supplier_types ?? [];
+  const asked = typesFor(types, own);
   const mine = documents.filter((d) => d.supplier_id === supplier.id);
   const conditions = conditionsFrom(asked, mine);
-  const slot = (type: SupplierDocumentType, article: SupplierArticle | null): DocSlot => {
+  const slot = (type: SupplierDocumentType, article: SupplierArticle | null, of: string[]): DocSlot => {
     const versions = mine
       .filter((d) => d.type_key === type.key && (d.article_id ?? null) === (article?.id ?? null))
       .sort((a, b) => b.version - a.version);
@@ -155,19 +226,20 @@ export function buildDossier(
       // An optional document only becomes a task once something was uploaded for it.
       todo: s.todo && (requiredHere(type, conditions) || versions.length > 0),
       required: requiredHere(type, conditions),
+      askedFor: of.filter((k) => type.supplier_types.includes(k)),
       coveredBy: null,
     };
   };
   const askedSlots = asked
     .filter((t) => t.scope === "supplier")
-    .map((t) => slot(t, null))
+    .map((t) => slot(t, null, own))
     .filter(shown);
   // An approved alternative that is no longer asked of this type of supplier (such as an earlier supplier
   // audit) keeps covering its group until it expires, but no new version is asked.
   const groups = new Set(askedSlots.map((s) => s.type.alt_group).filter(Boolean));
   const earlierSlots = types
     .filter((t) => t.active && t.scope === "supplier" && groups.has(t.alt_group) && !asked.includes(t))
-    .map((t) => ({ ...slot(t, null), todo: false, required: false }))
+    .map((t) => ({ ...slot(t, null, own), todo: false, required: false }))
     .filter((s) => s.state === "valid" || s.state === "expiring");
   const supplierSlots = applyAlternatives(
     [...askedSlots, ...earlierSlots].sort((a, b) => a.type.sort - b.type.sort),
@@ -176,10 +248,20 @@ export function buildDossier(
   const articleSlots = articles
     .filter((a) => a.supplier_id === supplier.id && !a.discontinued)
     .sort((a, b) => a.article_number.localeCompare(b.article_number))
-    .map((article) => ({
-      article,
-      slots: applyAlternatives(articleTypes.map((t) => slot(t, article)).filter(shown)),
-    }));
+    .map((article) => {
+      // An article is only asked the documents of its own type (no PPWR declaration for a raw material).
+      const { type, needsType } = articleTypeOf(supplier, article, types);
+      const of = type ? [type] : [];
+      return {
+        article,
+        needsType,
+        slots: applyAlternatives(
+          typesFor(articleTypes, of)
+            .map((t) => slot(t, article, of))
+            .filter(shown),
+        ),
+      };
+    });
   const all = [...supplierSlots, ...articleSlots.flatMap((a) => a.slots)];
   return {
     supplierSlots,
@@ -188,6 +270,10 @@ export function buildDossier(
     toReview: all.filter((s) => s.state === "in_review"),
   };
 }
+
+/** Whether this document type is asked for this article. */
+export const askedOfArticle = (dossier: Dossier, typeKey: string, articleId: string) =>
+  dossier.articleSlots.some((a) => a.article.id === articleId && a.slots.some((s) => s.type.key === typeKey));
 
 export type DeliveryVerdict = { ok: boolean; reasons: string[] };
 
@@ -207,6 +293,8 @@ export function mayDeliver(
     reasons.push("Approved under conditions without a recorded reason");
   const blocking = dossier.tasks.filter((t) => t.state !== "expiring");
   if (blocking.length) reasons.push("Required documents missing, expired or rejected");
+  // Without its type we do not know which documents an article needs.
+  if (dossier.articleSlots.some((a) => a.needsType)) reasons.push("Articles without a supplier type");
   return { ok: reasons.length === 0, reasons };
 }
 

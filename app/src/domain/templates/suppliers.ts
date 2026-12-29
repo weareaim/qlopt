@@ -478,6 +478,13 @@ export function typeForKind(kind: string): string {
   return "raw_material";
 }
 
+/** The earlier "kind" of a supplier, kept for reports: a service only when all its types are services. */
+export function kindForTypes(keys: string[], types: { key: string; kind: string }[]): string | null {
+  const own = types.filter((t) => keys.includes(t.key));
+  if (!own.length) return null;
+  return own.every((t) => t.kind === "service") ? "Service" : "Raw material";
+}
+
 /** Texts of the standard set, for the translation check. */
 export function supplierTemplateTexts(): string[] {
   return [

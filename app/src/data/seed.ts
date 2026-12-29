@@ -665,7 +665,7 @@ export function buildSeed() {
     sort: d.sort,
   }));
   for (const s of suppliers) {
-    s.supplier_type = typeForKind(s.kind);
+    s.supplier_types = [typeForKind(s.kind)];
     s.inactive = false;
     s.external_ref = null;
     s.exception_reason = null;
@@ -707,7 +707,8 @@ export function buildSeed() {
         note: "Converted from the earlier certificate list",
       }),
     ),
-    ...(s.specification_valid_until && ["raw_material", "auxiliary", "trade"].includes(s.supplier_type ?? "")
+    ...(s.specification_valid_until &&
+    s.supplier_types?.some((t) => ["raw_material", "auxiliary", "trade"].includes(t))
       ? [supDoc(s.id, "supplier_specification", "approved", s.specification_valid_until)]
       : []),
   ]);

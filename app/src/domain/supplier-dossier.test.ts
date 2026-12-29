@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildDossier, docState, mayDeliver, typesFor, validOn } from "./supplier-dossier";
+import {
+  articleTypeOf,
+  buildDossier,
+  docState,
+  keepArticleType,
+  mayDeliver,
+  typesFor,
+  validOn,
+} from "./supplier-dossier";
 import { DOCUMENT_TYPES } from "./templates/suppliers";
 import type { SupplierArticle, SupplierDocument, SupplierDocumentType } from "./types";
 
@@ -71,7 +79,7 @@ const article: SupplierArticle = {
 };
 const supplier = {
   id: "s1",
-  supplier_type: "raw_material",
+  supplier_types: ["raw_material"],
   status: "approved" as const,
   inactive: false,
   exception_reason: null,
@@ -106,7 +114,7 @@ describe("state of one document", () => {
 
 describe("dossier of a supplier", () => {
   it("asks the documents of its type", () => {
-    const keys = typesFor(types, "raw_material").map((t) => t.key);
+    const keys = typesFor(types, ["raw_material"]).map((t) => t.key);
     expect(keys).toContain("gfsi_certificate");
     expect(keys).toContain("product_specification");
     expect(keys).not.toContain("ppwr_doc");
@@ -173,7 +181,7 @@ describe("may deliver", () => {
 
 describe("documents required by answers in the specification", () => {
   const assurance = (type: string, docs: SupplierDocument[]) =>
-    buildDossier({ id: "s1", supplier_type: type }, types, [], docs, TODAY)
+    buildDossier({ id: "s1", supplier_types: [type] }, types, [], docs, TODAY)
       .supplierSlots.filter((s) => s.type.alt_group === "Food safety assurance")
       .map((s) => s.type.key);
   const specWith = (form_data: SupplierDocument["form_data"]) =>
@@ -209,7 +217,7 @@ describe("documents required by answers in the specification", () => {
     expect(assurance("service_production", [])).toContain("supplier_audit");
   });
   it("the GFSI audit report becomes required when the specification chooses it", () => {
-    const sup = { id: "s1", supplier_type: "raw_material" };
+    const sup = { id: "s1", supplier_types: ["raw_material"] };
     const before = buildDossier(sup, types, [], [], TODAY);
     expect(before.supplierSlots.find((x) => x.type.key === "gfsi_audit_report")?.required).toBe(false);
     const spec = doc("supplier_specification", "submitted", null, {
@@ -222,5 +230,61 @@ describe("documents required by answers in the specification", () => {
     const slot = after.supplierSlots.find((x) => x.type.key === "gfsi_audit_report")!;
     expect(slot.required).toBe(true);
     expect(slot.todo).toBe(true);
+  });
+});
+
+describe("a supplier with several types", () => {
+  const both = { ...supplier, supplier_types: ["raw_material", "packaging_contact"] };
+  const film = {
+    ...article,
+    id: "a2",
+    article_number: "20001",
+    name: "Film",
+    supplier_type: "packaging_contact",
+  };
+  const paste = { ...article, supplier_type: "raw_material" };
+  const keysOf = (d: ReturnType<typeof buildDossier>, id: string) =>
+    d.articleSlots.find((a) => a.article.id === id)!.slots.map((s) => s.type.key);
+
+  it("asks the documents of all types together, each once", () => {
+    const keys = buildDossier(both, types, [], [], TODAY).supplierSlots.map((s) => s.type.key);
+    expect(keys.filter((k) => k === "code_of_conduct")).toHaveLength(1);
+    expect(keys).toContain("supplier_specification");
+  });
+  it("asks PPWR only of the packaging article", () => {
+    const d = buildDossier(both, types, [paste, film], [], TODAY);
+    expect(keysOf(d, "a1")).toEqual(["product_specification", "allergen_declaration"]);
+    expect(keysOf(d, "a2")).toContain("ppwr_doc");
+    expect(keysOf(d, "a2")).not.toContain("allergen_declaration");
+  });
+  it("an article without a type blocks deliveries until the type is chosen", () => {
+    const d = buildDossier(both, types, [article], [], TODAY);
+    expect(d.articleSlots[0]).toMatchObject({ needsType: true, slots: [] });
+    expect(mayDeliver(both, d).reasons).toContain("Articles without a supplier type");
+  });
+  it("the article's type follows when only one of the types has articles", () => {
+    const s = { supplier_types: ["raw_material", "service_transport"] };
+    expect(articleTypeOf(s, article, types)).toEqual({ type: "raw_material", needsType: false });
+    // A type the supplier no longer has does not count.
+    expect(articleTypeOf({ supplier_types: ["trade"] }, film, types).type).toBe("trade");
+  });
+  it("a transport agreement does not replace the GFSI certificate for raw materials", () => {
+    const s = { ...supplier, supplier_types: ["raw_material", "service_transport"] };
+    const open = (docs: SupplierDocument[]) =>
+      buildDossier(s, types, [], docs, TODAY)
+        .tasks.filter((t) => t.type.alt_group === "Food safety assurance")
+        .map((t) => t.type.key);
+    expect(open([])).toEqual(["gfsi_certificate"]);
+    expect(open([doc("transport_agreement", "approved", "2028-01-01")])).toEqual(["gfsi_certificate"]);
+    expect(open([doc("gfsi_certificate", "approved", "2028-01-01")])).toEqual([]);
+  });
+  it("articles keep their type when a supplier gets more types", () => {
+    const st = [
+      { key: "raw_material", kind: "goods" as const },
+      { key: "service_transport", kind: "service" as const },
+    ];
+    expect(keepArticleType(["raw_material"], ["raw_material", "trade"], st)).toBe("raw_material");
+    expect(keepArticleType(["service_transport"], ["service_transport", "trade"], st)).toBeNull();
+    expect(keepArticleType(["raw_material"], ["trade", "auxiliary"], st)).toBeNull();
   });
 });

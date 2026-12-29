@@ -557,7 +557,7 @@ export const RULES: RuleDef[] = [
     defaultParams: {},
     run: (s) =>
       s.suppliers
-        .filter((sup) => sup.status !== "blocked" && !sup.inactive && sup.supplier_type)
+        .filter((sup) => sup.status !== "blocked" && !sup.inactive && sup.supplier_types?.length)
         .flatMap((sup) => {
           const dossier = buildDossier(
             sup,

@@ -32,7 +32,7 @@ export interface DossierWriter {
     size: number;
   }) => Promise<void>;
   /** QA only: add an article for a number that is not known yet; returns its id. */
-  addArticle?: (number: string, name: string) => Promise<string>;
+  addArticle?: (number: string, name: string, typeKey: string) => Promise<string>;
 }
 
 type Row = DossierProposal & { file: File; include: boolean; useNew: boolean };
@@ -101,6 +101,7 @@ export function DossierImportSheet({
   articles,
   otherNumbers,
   defaultArticleId = null,
+  askedFor,
   writer,
   onDone,
 }: {
@@ -114,6 +115,7 @@ export function DossierImportSheet({
   /** Article numbers of other suppliers (QA only). */
   otherNumbers: Set<string>;
   defaultArticleId?: string | null;
+  askedFor: (typeKey: string, articleId: string) => boolean;
   writer: DossierWriter;
   onDone?: () => void;
 }) {
@@ -159,7 +161,7 @@ export function DossierImportSheet({
   const set = (i: number, patch: Partial<Row>) =>
     setRows((r) => r!.map((x, n) => (n === i ? { ...x, ...patch } : x)));
   const chosen = (rows ?? []).filter((r) => r.include);
-  const problems = chosen.filter((r) => proposalProblem(asProposal(r), types, canAdd));
+  const problems = chosen.filter((r) => proposalProblem(asProposal(r), types, canAdd, askedFor));
 
   const confirm = async () => {
     if (!rows || problems.length) return;
@@ -173,7 +175,8 @@ export function DossierImportSheet({
         const scope = types.find((t) => t.key === r.typeKey)?.scope;
         if (scope === "article" && !articleId && r.useNew && r.newNumber && writer.addArticle) {
           articleId =
-            added.get(r.newNumber) ?? (await writer.addArticle(r.newNumber, r.suggestedName || r.newNumber));
+            added.get(r.newNumber) ??
+            (await writer.addArticle(r.newNumber, r.suggestedName || r.newNumber, r.typeKey!));
           added.set(r.newNumber, articleId);
         }
         const path = await writer.upload(r.file);
@@ -271,7 +274,7 @@ export function DossierImportSheet({
           <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
             {rows.map((r, i) => {
               const scope = types.find((t) => t.key === r.typeKey)?.scope;
-              const problem = r.include ? proposalProblem(asProposal(r), types, canAdd) : null;
+              const problem = r.include ? proposalProblem(asProposal(r), types, canAdd, askedFor) : null;
               return (
                 <li
                   key={r.path}

@@ -158,12 +158,15 @@ export function proposalProblem(
   p: Pick<DossierProposal, "typeKey" | "articleId" | "newNumber" | "conflict">,
   types: Pick<SupplierDocumentType, "key" | "scope">[],
   canAddArticles: boolean,
+  /** Whether this document type is asked for this article (an article has one of the supplier's types). */
+  askedFor: (typeKey: string, articleId: string) => boolean = () => true,
 ): string | null {
   if (!p.typeKey) return "Choose the document type";
   const t = types.find((x) => x.key === p.typeKey);
   if (!t) return "Choose the document type";
   if (t.scope !== "article") return null;
-  if (p.articleId) return null;
+  if (p.articleId)
+    return askedFor(p.typeKey, p.articleId) ? null : "This document is not asked for this article";
   if (p.conflict) return "This article number belongs to another supplier";
   if (p.newNumber && canAddArticles) return null;
   return "Choose the article";

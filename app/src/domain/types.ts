@@ -228,8 +228,8 @@ export interface Supplier extends BaseRow {
   score: number | null; // 0-40
   contact_email: string | null;
   status_note?: string | null; // reason for the latest status change
-  /** Key of a supplier type: decides which documents are asked. */
-  supplier_type?: string | null;
+  /** Keys of the supplier types: together they decide which documents are asked. */
+  supplier_types?: string[];
   /** Supplier number in the ERP. */
   external_ref?: string | null;
   /** Allowed provisionally without full approval (customer-prescribed, through an agent, scarcity). */
@@ -642,6 +642,8 @@ export interface SupplierArticle extends BaseRow {
   supplier_id: ID;
   article_number: string;
   name: string;
+  /** Which of the supplier's types this article belongs to; null follows from the supplier (articleTypeOf). */
+  supplier_type?: string | null;
   product_group_id: ID | null;
   product_type: "trade" | "private_label" | "processing" | null;
   category: "chilled" | "ambient" | "packaging" | "cleaning" | null;

@@ -48,10 +48,15 @@ function toExtractFields(fields: FieldDef[]): ExtractField[] {
     name: f.name,
     label: f.label,
     // The reader knows these types; a country or phone number is read as text and checked when saving.
-    type: f.type === "tel" || f.type === "url" || f.type === "country" ? "text" : f.type,
+    type:
+      f.type === "tel" || f.type === "url" || f.type === "country"
+        ? "text"
+        : f.type === "multiselect"
+          ? "select"
+          : f.type,
     required: "required" in f ? f.required : false,
     hint: f.hint,
-    options: f.type === "select" ? f.options : undefined,
+    options: f.type === "select" || f.type === "multiselect" ? f.options : undefined,
   }));
 }
 
@@ -149,7 +154,11 @@ export function AiUploadBar({
 
   const apply = async (result: ExtractResult) => {
     const read: FormValues = {};
-    for (const [k, v] of Object.entries(result.values)) read[k] = v.value;
+    for (const [k, v] of Object.entries(result.values)) {
+      // The reader gives one option; a field for several options holds a list.
+      const many = fields.find((f) => f.name === k)?.type === "multiselect";
+      read[k] = many && v.value !== null ? [v.value] : v.value;
+    }
     const base = latest.current;
     const merged = complete ? complete({ ...base, ...read }, Object.keys(read)) : { ...base, ...read };
     onApply(merged);
