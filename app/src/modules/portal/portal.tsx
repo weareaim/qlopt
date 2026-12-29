@@ -23,7 +23,13 @@ import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { StatusPill, type Tone } from "@/components/ui/status";
-import { buildDossier, typesFor, type DocSlot, type DocState } from "@/domain/supplier-dossier";
+import {
+  askedOfArticle,
+  buildDossier,
+  typesFor,
+  type DocSlot,
+  type DocState,
+} from "@/domain/supplier-dossier";
 import { DossierImportSheet } from "@/modules/suppliers/dossier-import-sheet";
 import type { Supplier, SupplierArticle, SupplierDocument, SupplierDocumentType } from "@/domain/types";
 import { MAX_FILE_BYTES } from "@/data/repo";
@@ -325,8 +331,8 @@ function PortalDossier({
         {tr("Supplier portal of {name}", { name: data.organization.name })}
       </p>
       <h1 className="font-display mt-1 text-[30px] leading-tight md:text-[36px]">{data.supplier.name}</h1>
-      {data.supplierTypeName ? (
-        <p className="mt-1 text-[15px] text-muted">{tr(data.supplierTypeName)}</p>
+      {data.supplierTypeNames.length ? (
+        <p className="mt-1 text-[15px] text-muted">{data.supplierTypeNames.map((n) => tr(n)).join(" · ")}</p>
       ) : null}
 
       <div
@@ -353,7 +359,7 @@ function PortalDossier({
             ? " " + trn(inReview, "{n} upload is being reviewed.", "{n} uploads are being reviewed.")
             : ""}
         </p>
-        {data.supplier.supplier_type ? (
+        {data.supplier.supplier_types?.length ? (
           <Button variant="secondary" size="sm" className="mt-3" onClick={() => setBulk(true)}>
             <FolderUp />
             {tr("Upload several documents at once")}
@@ -364,11 +370,12 @@ function PortalDossier({
         open={bulk}
         onClose={() => setBulk(false)}
         title={tr("Upload several documents at once")}
-        types={typesFor(data.types, data.supplier.supplier_type).filter(
+        types={typesFor(data.types, data.supplier.supplier_types).filter(
           (t) => t.scope === "article" || dossier.supplierSlots.some((s) => s.type.key === t.key),
         )}
         articles={data.articles.filter((a) => !a.discontinued)}
         otherNumbers={new Set()}
+        askedFor={(key, id) => askedOfArticle(dossier, key, id)}
         writer={{
           upload: (f) => api.upload(data.supplier.id, f),
           submit: async (v) => {
@@ -379,7 +386,7 @@ function PortalDossier({
         onDone={() => void queryClient.invalidateQueries({ queryKey: ["portal"] })}
       />
 
-      {!data.supplier.supplier_type ? (
+      {!data.supplier.supplier_types?.length ? (
         <p className="mt-8 text-[15px] text-muted">
           {tr("{name} has not yet set which documents it needs from you.", { name: data.organization.name })}
         </p>

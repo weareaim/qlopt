@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { addMonths, format, parseISO } from "date-fns";
-import type { Supplier, SupplierStatus } from "@/domain/types";
+import type { Supplier, SupplierStatus, SupplierType } from "@/domain/types";
 import { COMPLAINT_STATUS, SUPPLIER_STATUS } from "@/domain/status";
 import { useRow, useRows, useTable } from "@/app/data";
 import { useReadySession } from "@/app/session";
@@ -29,16 +29,29 @@ import {
   EXCEPTION_REASONS,
   SupplierDossier,
   dossierOf,
+  supplierTypeNames,
   supplierTypeOptions,
   useDossierData,
 } from "./dossier";
+import { keepArticleType } from "@/domain/supplier-dossier";
+import { kindForTypes } from "@/domain/templates/suppliers";
+import { isDemoMode } from "@/lib/mode";
+import { useQueryClient } from "@tanstack/react-query";
 import { countryLabel } from "@/domain/countries";
 import { NewActionSheet } from "@/modules/actions/actions";
 import { getLocale, tr, trn } from "@/lib/i18n";
 
-function SupplierTypeName({ k }: { k: string }) {
-  const name = useRows("supplier_types").data?.find((t) => t.key === k)?.name;
-  return <>{name ? tr(name) : k}</>;
+function SupplierTypeNames({ keys }: { keys: string[] }) {
+  const types = useRows("supplier_types", { order: { column: "sort" } }).data ?? [];
+  return (
+    <>
+      {supplierTypeNames(keys, types).map((name) => (
+        <span key={name} className="block">
+          {name}
+        </span>
+      ))}
+    </>
+  );
 }
 
 const RISK_OPTIONS = [
@@ -93,9 +106,9 @@ const toneText = {
   primary: "text-primary",
 } as const;
 
-function supplierMeta(s: Supplier, typeName?: string) {
+function supplierMeta(s: Supplier, types: SupplierType[]) {
   return [
-    typeName ? tr(typeName) : tr(s.kind),
+    supplierTypeNames(s.supplier_types ?? [], types).join(" · ") || tr(s.kind),
     s.materials.join(", "),
     countryLabel(s.country, getLocale()),
     RISK_LABEL[s.risk].toLowerCase(),
@@ -155,6 +168,7 @@ export function SuppliersPage() {
           {filtered.map((s) => {
             const dossier = dossierOf(s, dossierData);
             const worst = dossier.tasks.find((t) => t.state !== "expiring") ?? dossier.tasks[0];
+            const noType = dossier.articleSlots.filter((a) => a.needsType).length;
             const hint = worst
               ? {
                   text: trn(
@@ -167,12 +181,17 @@ export function SuppliersPage() {
                   ),
                   tone: DOC_STATE[worst.state].tone,
                 }
-              : dossier.toReview.length
+              : noType
                 ? {
-                    text: trn(dossier.toReview.length, "{n} document to review", "{n} documents to review"),
-                    tone: "primary" as const,
+                    text: trn(noType, "{n} article without a type", "{n} articles without a type"),
+                    tone: "bad" as const,
                   }
-                : null;
+                : dossier.toReview.length
+                  ? {
+                      text: trn(dossier.toReview.length, "{n} document to review", "{n} documents to review"),
+                      tone: "primary" as const,
+                    }
+                  : null;
             return (
               <RecordRow
                 key={s.id}
@@ -181,7 +200,7 @@ export function SuppliersPage() {
                 title={s.name}
                 meta={
                   <>
-                    {supplierMeta(s, dossierData.supplierTypes.find((t) => t.key === s.supplier_type)?.name)}
+                    {supplierMeta(s, dossierData.supplierTypes)}
                     {hint ? (
                       <span className={cn("block truncate", toneText[hint.tone])}>{hint.text}</span>
                     ) : null}
@@ -204,17 +223,17 @@ export function SuppliersPage() {
 }
 
 /** The supplier's own details, the same for adding and for editing. */
-function useSupplierFields(editing: boolean): FieldDef[] {
+function useSupplierFields(editing: boolean, current: string[] = []): FieldDef[] {
   const { supplierTypes } = useDossierData();
   return [
     { name: "name", label: tr("Company name"), type: "text", required: true, wide: true },
     {
-      name: "supplier_type",
-      label: tr("Supplier type"),
-      type: "select",
-      options: supplierTypeOptions(supplierTypes),
+      name: "supplier_types",
+      label: tr("Supplier types"),
+      type: "multiselect",
+      options: supplierTypeOptions(supplierTypes, current),
       required: true,
-      hint: tr("Decides which documents we ask for."),
+      hint: tr("Choose every type that applies. Together they decide which documents we ask for."),
       wide: true,
     },
     {
@@ -282,7 +301,7 @@ function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
         "A new supplier starts as conditional. Quality approves it once the documents are in order.",
       )}
       fields={fields}
-      initial={{ supplier_type: "raw_material", risk: "medium", country: "Nederland" }}
+      initial={{ supplier_types: ["raw_material"], risk: "medium", country: "Nederland" }}
       submitLabel={tr("Add supplier")}
       upload={{
         form: "suppliers.new",
@@ -298,11 +317,10 @@ function NewSupplierSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
         },
       }}
       onSubmit={async (v) => {
-        const type = supplierTypes.find((t) => t.key === v.supplier_type);
         const row = await insert.mutateAsync({
           ...(v as Partial<Supplier>),
           // The earlier "kind" stays filled for reports: the type's kind of goods or service.
-          kind: type?.kind === "service" ? "Service" : "Raw material",
+          kind: kindForTypes(v.supplier_types as string[], supplierTypes) ?? "Raw material",
           materials: splitMaterials(v.materials),
           status: "conditional",
           certificates: [],
@@ -328,8 +346,10 @@ function EditSupplierSheet({
   onOpenChange: (o: boolean) => void;
 }) {
   const { update } = useTable("suppliers");
-  const { supplierTypes } = useDossierData();
-  const fields = useSupplierFields(true);
+  const { update: updateArticle } = useTable("supplier_articles");
+  const queryClient = useQueryClient();
+  const { supplierTypes, articles } = useDossierData();
+  const fields = useSupplierFields(true, supplier.supplier_types);
   return (
     <FormSheet
       open={open}
@@ -339,7 +359,7 @@ function EditSupplierSheet({
       fields={fields}
       initial={{
         name: supplier.name,
-        supplier_type: supplier.supplier_type ?? null,
+        supplier_types: supplier.supplier_types ?? [],
         risk: supplier.risk,
         country: supplier.country,
         materials: supplier.materials.join(", "),
@@ -349,13 +369,13 @@ function EditSupplierSheet({
       }}
       submitLabel={tr("Save changes")}
       onSubmit={async (v) => {
-        const type = supplierTypes.find((t) => t.key === v.supplier_type);
+        const types = v.supplier_types as string[];
         await update.mutateAsync({
           id: supplier.id,
           patch: {
             name: String(v.name),
-            supplier_type: (v.supplier_type as string) ?? null,
-            kind: type ? (type.kind === "service" ? "Service" : "Raw material") : supplier.kind,
+            supplier_types: types,
+            kind: kindForTypes(types, supplierTypes) ?? supplier.kind,
             risk: v.risk as Supplier["risk"],
             country: (v.country as string) ?? null,
             materials: splitMaterials(v.materials),
@@ -364,6 +384,16 @@ function EditSupplierSheet({
             inactive: Boolean(v.inactive),
           },
         });
+        // The database keeps the articles with their type (supplier_types_changed); demo mode has no database.
+        const keep = isDemoMode()
+          ? keepArticleType(supplier.supplier_types ?? [], types, supplierTypes)
+          : null;
+        if (keep)
+          for (const a of articles)
+            if (a.supplier_id === supplier.id && !types.includes(a.supplier_type ?? ""))
+              await updateArticle.mutateAsync({ id: a.id, patch: { supplier_type: keep } });
+        // Articles changed along with the supplier.
+        void queryClient.invalidateQueries();
         toast.success(tr("Changes saved"));
       }}
     />
@@ -400,7 +430,7 @@ export function SupplierDetailPage({ id }: { id: string }) {
         actions={
           <div className="flex items-center gap-2">
             <StatusPill tone={SUPPLIER_STATUS[s.status].tone}>{SUPPLIER_STATUS[s.status].label}</StatusPill>
-            {s.supplier_type ? (
+            {s.supplier_types?.length ? (
               <Button
                 variant="quiet"
                 onClick={() => void navigate({ to: "/suppliers/$id/preview", params: { id } })}
@@ -428,8 +458,12 @@ export function SupplierDetailPage({ id }: { id: string }) {
               <Facts
                 items={[
                   {
-                    label: tr("Supplier type"),
-                    value: s.supplier_type ? <SupplierTypeName k={s.supplier_type} /> : tr(s.kind),
+                    label: tr("Supplier types"),
+                    value: s.supplier_types?.length ? (
+                      <SupplierTypeNames keys={s.supplier_types} />
+                    ) : (
+                      tr(s.kind)
+                    ),
                   },
                   { label: tr("Supplier number in your ERP"), value: s.external_ref ?? "-" },
                   { label: tr("What they supply"), value: s.materials.join(", ") || "-" },

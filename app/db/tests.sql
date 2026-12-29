@@ -164,7 +164,7 @@ insert into public.supplier_document_types (organization_id, key, name, scope, s
   values (:'org', 'gfsi_certificate', 'GFSI certificate', 'supplier', '{raw_material}', null, true, 'Assurance'),
          (:'org', 'supplier_specification', 'Supplier specification', 'supplier', '{raw_material}', 36, false, null),
          (:'org', 'product_specification', 'Product specification', 'article', '{raw_material}', 36, false, null);
-insert into public.suppliers (organization_id, name, kind, supplier_type) values (:'org', 'Hof Poultry', 'Raw material', 'raw_material');
+insert into public.suppliers (organization_id, name, kind, supplier_types) values (:'org', 'Hof Poultry', 'Raw material', '{raw_material}');
 insert into public.files (path, organization_id, name, size, data) values (:'org' || '/supplier-documents/a/brc.pdf', :'org', 'brc.pdf', 3, 'abc');
 insert into public.supplier_documents (organization_id, supplier_id, type_key, file_path, file_name, status, reviewed_by)
   select :'org', id, 'gfsi_certificate', :'org' || '/supplier-documents/a/brc.pdf', 'brc.pdf', 'approved', 'Nobody' from public.suppliers where name='Hof Poultry';
@@ -245,7 +245,7 @@ select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111'
 
 -- Supplier portal: a contact sees and adds only its own supplier's documents
 select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
-insert into public.suppliers (organization_id, name, kind, supplier_type) values (:'org', 'Other Mill', 'Raw material', 'raw_material');
+insert into public.suppliers (organization_id, name, kind, supplier_types) values (:'org', 'Other Mill', 'Raw material', '{raw_material}');
 insert into public.supplier_contacts (organization_id, supplier_id, full_name, email, user_id, invited_at)
   select :'org', id, 'Paula Hof', 'paula@hof.test', '55555555-5555-5555-5555-555555555555', now() from public.suppliers where name='Hof Poultry';
 insert into public._results select 'staff cannot set a contact login', user_id is null and invited_at is null, coalesce(user_id::text,'null') from public.supplier_contacts;
@@ -347,4 +347,15 @@ select public._expect_fail('agent cannot release a hold', $$update public.holds 
 select public._expect_fail('agent cannot close an action', $$update public.actions set status='open' ; update public.actions set status='closed'$$);
 insert into public._results select 'agent actions audited as agent', count(*) > 0, count(*)::text from public.audit_log where actor_kind='agent' and actor_name='Quality agent';
 insert into public._results select 'user actions audited with name', count(*) > 0, count(*)::text from public.audit_log where actor_name='Tom Becker';
+
+-- A supplier with one type gets a second one: its articles stay with the first type (0026)
+select set_config('request.jwt.claims','{}', false);
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.supplier_types (organization_id, key, name) values (:'org', 'packaging_other', 'Other packaging');
+insert into public.suppliers (organization_id, name, kind, supplier_types) values (:'org', 'Mixed Goods', 'Raw material', '{raw_material}');
+insert into public.supplier_articles (organization_id, supplier_id, article_number, name)
+  select :'org', id, 'M-1', 'Paste' from public.suppliers where name = 'Mixed Goods';
+update public.suppliers set supplier_types = '{raw_material,packaging_other}' where name = 'Mixed Goods';
+insert into public._results select 'articles keep their type when a supplier gets more types', supplier_type = 'raw_material', coalesce(supplier_type, 'null') from public.supplier_articles where article_number = 'M-1';
+insert into public._results select 'the trigger gives system rights back', coalesce(current_setting('app.system', true), '') = '', current_setting('app.system', true);
 select case when ok then 'PASS' else 'FAIL' end as result, name, left(detail, 70) from public._results;

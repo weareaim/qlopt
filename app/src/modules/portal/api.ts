@@ -363,12 +363,15 @@ export async function portalDataOf(
     supplier: {
       id: supplier.id,
       name: supplier.name,
-      supplier_type: supplier.supplier_type,
+      supplier_types: supplier.supplier_types,
       status: supplier.status,
       inactive: supplier.inactive,
       profile: supplier.profile,
     },
-    supplierTypeName: supplierTypes.find((t) => t.key === supplier.supplier_type)?.name ?? null,
+    supplierTypeNames: supplierTypes
+      .filter((t) => supplier.supplier_types?.includes(t.key))
+      .sort((a, b) => a.sort - b.sort)
+      .map((t) => t.name),
     types,
     // As the server sends it: without pH, aw and the reviewer's own notes.
     articles: articles

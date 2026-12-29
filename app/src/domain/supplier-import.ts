@@ -4,6 +4,7 @@
 import type { ProductGroup, Supplier, SupplierArticle, SupplierType } from "./types";
 import { isEmail, normalizeEmail } from "./email";
 import { normalizeCountry } from "./countries";
+import { kindForTypes } from "./templates/suppliers";
 
 export type ImportTarget =
   | "supplier_ref"
@@ -157,18 +158,21 @@ export interface PlannedSupplier {
   isNew: boolean;
   name: string;
   external_ref: string | null;
-  supplier_type: string | null;
+  /** All types named in the supplier's rows. */
+  supplier_types: string[];
   contact_email: string | null;
   country: string | null;
   /** High risk when a row of the list marks it (red text, see colour rules). New suppliers only. */
   highRisk?: boolean;
   /** Fields of an existing supplier that the list fills in (only where empty). */
-  fill: Partial<Pick<Supplier, "external_ref" | "supplier_type" | "contact_email" | "country">>;
+  fill: Partial<Pick<Supplier, "external_ref" | "supplier_types" | "contact_email" | "country">>;
 }
 
 export interface PlannedArticle {
   supplierRef: string;
   existingId: string | null;
+  /** The type in the article's own row, when the supplier has it. */
+  supplier_type: string | null;
   article_number: string;
   name: string;
   product_group_id: string | null;
@@ -223,10 +227,14 @@ export function planImport(
       null
     );
   };
-  const typeOf = (v: string) => {
-    if (!v) return null;
-    const n = normName(v);
-    return existing.types.find((t) => t.key === v || normName(t.name) === n)?.key ?? undefined;
+  // One type, or several separated by a semicolon (names contain commas). Undefined: a type is unknown.
+  const typesOf = (v: string): string[] | undefined => {
+    const keys = v
+      .split(";")
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .map((x) => existing.types.find((t) => t.key === x || normName(t.name) === normName(x))?.key);
+    return keys.every((k) => k !== undefined) ? [...new Set(keys as string[])] : undefined;
   };
 
   rows.forEach((r, i) => {
@@ -235,8 +243,8 @@ export function planImport(
     const ref = cell(r, "supplier_ref");
     const name = cell(r, "supplier_name");
     if (!ref && !name) return plan.errors.push({ row: line, message: "No supplier number or name" });
-    const type = typeOf(cell(r, "supplier_type"));
-    if (type === undefined)
+    const rowTypes = typesOf(cell(r, "supplier_type"));
+    if (!rowTypes)
       return plan.errors.push({
         row: line,
         message: "Unknown supplier type",
@@ -264,12 +272,11 @@ export function planImport(
             isNew: false,
             name: found.name,
             external_ref: found.external_ref ?? null,
-            supplier_type: found.supplier_type ?? null,
+            supplier_types: found.supplier_types ?? [],
             contact_email: found.contact_email ?? null,
             country: found.country ?? null,
             fill: {
               ...(ref && !found.external_ref ? { external_ref: ref } : {}),
-              ...(type && !found.supplier_type ? { supplier_type: type } : {}),
               ...(email && !found.contact_email ? { contact_email: email } : {}),
               ...(country && !found.country ? { country } : {}),
             },
@@ -279,12 +286,17 @@ export function planImport(
             isNew: true,
             name: name || ref,
             external_ref: ref || null,
-            supplier_type: type,
+            supplier_types: [],
             contact_email: email,
             country,
             fill: {},
           };
       planned.set(key, s);
+    }
+    // A supplier with several types: its rows name them, one per article. An existing choice stays as it is.
+    if (rowTypes.length && (s.isNew || !found?.supplier_types?.length)) {
+      s.supplier_types = [...new Set([...s.supplier_types, ...rowTypes])];
+      if (!s.isNew) s.fill.supplier_types = s.supplier_types;
     }
     if (s.isNew && extras.highRisk?.[i]) s.highRisk = true;
 
@@ -317,6 +329,10 @@ export function planImport(
     const next: PlannedArticle = {
       supplierRef: s.ref,
       existingId: article?.id ?? null,
+      supplier_type:
+        rowTypes.length === 1 && s.supplier_types.includes(rowTypes[0])
+          ? rowTypes[0]
+          : (article?.supplier_type ?? null),
       article_number: article?.article_number ?? number,
       name: cell(r, "article_name") || article?.name || number,
       product_group_id: group?.id ?? article?.product_group_id ?? null,
@@ -335,6 +351,7 @@ export function planImport(
       (
         [
           "name",
+          "supplier_type",
           "product_group_id",
           "product_type",
           "shelf_life_days",
@@ -420,14 +437,13 @@ export async function applyImportPlan(
   const ids = new Map<string, string>();
   for (const s of plan.suppliers) {
     if (s.isNew) {
-      const type = types.find((t) => t.key === s.supplier_type);
       const row = await w.insert("suppliers", {
         name: s.name,
         external_ref: s.external_ref,
-        supplier_type: s.supplier_type,
+        supplier_types: s.supplier_types,
         contact_email: s.contact_email,
         country: s.country,
-        kind: type?.kind === "service" ? "Service" : "Raw material",
+        kind: kindForTypes(s.supplier_types, types) ?? "Raw material",
         status: "conditional",
         risk: s.highRisk ? "high" : "medium",
       });
@@ -443,6 +459,7 @@ export async function applyImportPlan(
     articles++;
     const values = {
       name: a.name,
+      supplier_type: a.supplier_type,
       product_group_id: a.product_group_id,
       product_type: a.product_type,
       category: a.category,

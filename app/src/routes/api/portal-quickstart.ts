@@ -55,7 +55,7 @@ export const Route = createFileRoute("/api/portal-quickstart")({
             // The specification, when this customer asks it of this supplier.
             const [spec] = await tx`select t.key from public.supplier_document_types t, public.suppliers s
               where s.id = ${c.supplier_id} and t.organization_id = ${c.organization_id} and t.active
-                and t.form = 'supplier_specification' and t.scope = 'supplier' and s.supplier_type = any(t.supplier_types)
+                and t.form = 'supplier_specification' and t.scope = 'supplier' and s.supplier_types && t.supplier_types
               order by t.sort limit 1`;
             const settings = await tx`select form_key, hidden from public.form_settings
               where organization_id = ${c.organization_id}`;

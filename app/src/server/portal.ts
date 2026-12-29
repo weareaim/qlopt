@@ -28,8 +28,8 @@ import { NL } from "@/lib/i18n/nl";
 export interface PortalData {
   contact: { id: string; full_name: string; email: string; locale: "nl" | "en" };
   organization: { name: string };
-  supplier: Pick<Supplier, "id" | "name" | "supplier_type" | "status" | "inactive" | "profile">;
-  supplierTypeName: string | null;
+  supplier: Pick<Supplier, "id" | "name" | "supplier_types" | "status" | "inactive" | "profile">;
+  supplierTypeNames: string[];
   types: SupplierDocumentType[];
   articles: SupplierArticle[];
   documents: SupplierDocument[];
@@ -86,11 +86,11 @@ export async function portalData(userId: string, contactId: string): Promise<Por
     );
   return asPortal(userId, c.id, async (tx) => {
     const [org] = await tx`select name from public.organizations where id = ${c.organization_id}`;
-    const [sup] = await tx`select id, name, supplier_type, status, inactive, profile from public.suppliers
+    const [sup] = await tx`select id, name, supplier_types, status, inactive, profile from public.suppliers
       where id = ${c.supplier_id}`;
     if (!org || !sup) return null;
-    const [st] = await tx`select name from public.supplier_types
-      where organization_id = ${c.organization_id} and key = ${sup.supplier_type ?? ""}`;
+    const typeNames = await tx`select name from public.supplier_types
+      where organization_id = ${c.organization_id} and key = any(${sup.supplier_types as string[]}) order by sort`;
     const types = await tx`select to_jsonb(t) as row from public.supplier_document_types t
       where t.organization_id = ${c.organization_id} order by t.sort`;
     const articles =
@@ -139,7 +139,7 @@ export async function portalData(userId: string, contactId: string): Promise<Por
       contact: { id: c.id, full_name: c.full_name, email: c.email, locale: c.locale },
       organization: { name: org.name as string },
       supplier: sup as PortalData["supplier"],
-      supplierTypeName: (st?.name as string | undefined) ?? null,
+      supplierTypeNames: typeNames.map((t) => t.name as string),
       types: types.map((r) => r.row) as SupplierDocumentType[],
       articles: articles.map((r) => r.row) as SupplierArticle[],
       documents: documents.map((r) => r.row) as SupplierDocument[],

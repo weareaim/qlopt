@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { guessMapping, parseCsv, planImport, supplierKey } from "./supplier-import";
-import type { ProductGroup, Supplier, SupplierArticle } from "./types";
+import { applyImportPlan, guessMapping, parseCsv, planImport, supplierKey } from "./supplier-import";
+import type { ProductGroup, Supplier, SupplierArticle, SupplierType } from "./types";
 
 const base = { organization_id: "o", created_at: "", updated_at: "" };
 const sup = (id: string, name: string, external_ref: string | null = null) =>
@@ -9,7 +9,7 @@ const sup = (id: string, name: string, external_ref: string | null = null) =>
     id,
     name,
     external_ref,
-    supplier_type: null,
+    supplier_types: [],
     contact_email: null,
     country: null,
   }) as unknown as Supplier;
@@ -94,6 +94,45 @@ describe("supplier import", () => {
     expect(plan.articles.find((a) => a.article_number === "A1")?.product_type).toBe("private_label");
     expect(plan.errors).toEqual([{ row: 5, message: "Unknown product group", detail: "XX" }]);
     expect(plan.suppliers.filter((s) => s.isNew).map((s) => s.external_ref)).toEqual(["300", "301"]);
+  });
+});
+
+describe("import of suppliers with several types", () => {
+  const types = [
+    { key: "raw_material", name: "Raw materials", kind: "goods" },
+    { key: "service_it", name: "Service: IT, software and automation", kind: "service" },
+    { key: "packaging_other", name: "Other packaging", kind: "goods" },
+  ] as SupplierType[];
+  const plan = (rows: string[][], suppliers: Supplier[] = []) =>
+    planImport(
+      rows,
+      { supplier_name: 0, supplier_type: 1, article_number: 2 },
+      { suppliers, articles: [], groups: [], types, links: [] },
+    );
+  it("collects the types of all rows and gives each article its own", async () => {
+    const p = plan([
+      ["Mix BV", "Raw materials", "A1"],
+      ["Mix BV", "Other packaging", "A2"],
+      ["Mix BV", "Raw materials; Service: IT, software and automation", "A3"],
+    ]);
+    expect(p.suppliers[0].supplier_types).toEqual(["raw_material", "packaging_other", "service_it"]);
+    expect(p.articles.map((a) => a.supplier_type)).toEqual(["raw_material", "packaging_other", null]);
+    const written: Record<string, unknown>[] = [];
+    await applyImportPlan(p, types, {
+      insert: async (_t, row) => (written.push(row), { id: "x" }),
+      update: async () => undefined,
+    });
+    expect(written[0]).toMatchObject({ kind: "Raw material", supplier_types: p.suppliers[0].supplier_types });
+  });
+  it("fills the types of an existing supplier only when it has none", () => {
+    const row = [["Mix BV", "Other packaging", "A1"]];
+    expect(plan(row, [sup("s1", "Mix")]).suppliers[0].fill.supplier_types).toEqual(["packaging_other"]);
+    const typed = plan(row, [{ ...sup("s1", "Mix"), supplier_types: ["raw_material"] }]);
+    expect(typed.suppliers[0].fill).toEqual({});
+    expect(typed.articles[0].supplier_type).toBeNull();
+  });
+  it("reports an unknown type", () => {
+    expect(plan([["Mix BV", "Raw materials; Nope", ""]]).errors[0].message).toBe("Unknown supplier type");
   });
 });
 

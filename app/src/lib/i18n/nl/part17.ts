@@ -14,6 +14,22 @@ export const NL17: Record<string, string> = {
     "Verplicht: het dossier kan pas worden vrijgegeven als deze vragen zijn ingevuld. Bij een controlepunt betekent dit dat er een toelichting of bijlage als bewijs moet zijn.",
   Mandatory: "Verplicht",
   Roles: "Rollen",
+  // Suppliers with several types
+  "Choose every type that applies. Together they decide which documents we ask for.":
+    "Vink alle typen aan die gelden. Samen bepalen ze welke documenten we opvragen.",
+  "Choose at least one": "Kies er minstens één",
+  "Types: {type}": "Typen: {type}",
+  "Type missing": "Type ontbreekt",
+  "Choose the type": "Type kiezen",
+  "This supplier has several types. Choose which one this article belongs to; then we know which documents to ask.":
+    "Deze leverancier heeft meerdere typen. Kies bij welk type dit artikel hoort; dan weten we welke documenten nodig zijn.",
+  "Choose which supplier type this article belongs to": "Kies bij welk leverancierstype dit artikel hoort",
+  "Decides which documents are asked for this article.":
+    "Bepaalt welke documenten we voor dit artikel opvragen.",
+  "Articles without a supplier type": "Artikelen zonder leverancierstype",
+  "This document is not asked for this article": "Dit document wordt voor dit artikel niet gevraagd",
+  "{n} article without a type": "{n} artikel zonder type",
+  "{n} articles without a type": "{n} artikelen zonder type",
   "Roles per question": "Rollen per vraag",
   "Show questions for": "Toon vragen voor",
   "Who fills in which question": "Welke rol vult welke vraag in",
