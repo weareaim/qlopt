@@ -1,6 +1,7 @@
 // Settings → Suppliers: the setup wizard. The standard set (supplier types, document types, forms) is copied to
 // the organisation; here QA makes it its own, step by step: read the purchasing procedure, supplier types,
 // documents, forms, the hazard analysis, importing suppliers and articles, and positions.
+import { LISTERIA_STUDY } from "@/domain/supplier-dossier";
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, ChevronDown, Pencil, Plus, Sparkles, Upload } from "lucide-react";
@@ -35,12 +36,16 @@ const STEPS = [
   { key: "positions", label: () => tr("Positions") },
 ] as const;
 
-/** Answers in the supplier specification that can make a document required (specConditions). */
+/** Answers that can make a document required: in the specification (specConditions) or the Listeria tree. */
 export const REQUIRED_WHEN = [
   { value: "ib64_gfsi", label: () => tr("Assurance through the GFSI certificate with audit report") },
   { value: "no_gfsi", label: () => tr("Not certified for FSSC 22000, BRCGS or IFS") },
   { value: "animal_welfare", label: () => tr("Supplies products with an animal welfare mark") },
   { value: "trader_without_ab", label: () => tr("Trader without BRCGS Agents and Brokers") },
+  {
+    value: "listeria_study",
+    label: () => tr("Listeria shelf-life study needed (step 5 of the decision tree)"),
+  },
 ];
 
 export function SuppliersSetupTab() {
@@ -674,7 +679,9 @@ export function DocumentsStep({ editable }: StepProps) {
                   d.required
                     ? null
                     : d.required_when
-                      ? tr("Required by an answer in the specification")
+                      ? d.required_when === LISTERIA_STUDY
+                        ? tr("Required when a Listeria study is needed")
+                        : tr("Required by an answer in the specification")
                       : tr("Optional"),
                   d.alt_group ? tr("One of: {group}", { group: tr(d.alt_group) }) : null,
                   d.form ? tr("Online form") : null,

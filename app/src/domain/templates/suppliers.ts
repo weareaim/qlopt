@@ -360,6 +360,18 @@ export const DOCUMENT_TYPES: DocumentTypeTemplate[] = [
     sort: 210,
   },
   {
+    key: "listeria_study",
+    name: "Shelf-life study Listeria monocytogenes",
+    scope: "article",
+    supplier_types: FOOD,
+    validity_months: 36,
+    required: false,
+    required_when: "listeria_study",
+    description:
+      "Predictive model, historical data or challenge test showing that Listeria stays at or below 100 cfu/g during the shelf life. With the parts of §5.3 of the NVWA handbook food microbiology.",
+    sort: 215,
+  },
+  {
     key: "non_gmo",
     name: "Non-GMO declaration",
     scope: "article",

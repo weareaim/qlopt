@@ -260,7 +260,8 @@ function CustomerChoice({
         {choices.map((c, i) => {
           const d = loads[i]?.data;
           const tasks = d
-            ? buildDossier(d.supplier as Supplier, d.types, d.articles, d.documents, today()).tasks.length
+            ? buildDossier(d.supplier as Supplier, d.types, d.articles, d.documents, today(), d.studyFor)
+                .tasks.length
             : null;
           return (
             <li key={c.contact_id}>
@@ -315,7 +316,14 @@ function PortalDossier({
   onUpload: (t: Target) => void;
   api: CustomerPortal;
 }) {
-  const dossier = buildDossier(data.supplier as Supplier, data.types, data.articles, data.documents, today());
+  const dossier = buildDossier(
+    data.supplier as Supplier,
+    data.types,
+    data.articles,
+    data.documents,
+    today(),
+    data.studyFor,
+  );
   const tasks = dossier.tasks.length;
   const inReview = dossier.toReview.length;
   const articles = dossier.articleSlots.filter(

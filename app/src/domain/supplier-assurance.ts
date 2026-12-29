@@ -3,8 +3,9 @@
 //  - a supplier audit including analysis results before the first delivery;
 //  - a trade product is approved for the validity of the audit (position audit_validity, standard 3 years);
 //  - private label and products for further processing also need a decided analysis frequency and a decided
-//    Listeria outcome for every article.
+//    Listeria outcome for every article that is (or may be) a ready-to-eat food.
 // Pure functions; texts are English source texts shown through tr().
+import { listeriaApplies } from "./listeria";
 import type { ISODate, Position, SupplierArticle, SupplierProductGroup } from "./types";
 
 export type ProductType = "trade" | "private_label" | "processing";
@@ -96,14 +97,16 @@ export function groupStatus(
   >,
   articles: Pick<
     SupplierArticle,
-    "product_group_id" | "product_type" | "discontinued" | "listeria_outcome"
+    "product_group_id" | "product_type" | "category" | "ready_to_eat" | "discontinued" | "listeria_outcome"
   >[],
   validityYears: number,
   today: ISODate,
 ): GroupStatus {
   const own = articles.filter((a) => a.product_group_id === link.product_group_id && !a.discontinued);
   const type = link.product_type ?? strictestType(own.map((a) => a.product_type));
-  const listeriaOpen = needsExtraAssurance(type) ? own.filter((a) => !a.listeria_outcome).length : 0;
+  const listeriaOpen = needsExtraAssurance(type)
+    ? own.filter((a) => listeriaApplies(a) && !a.listeria_outcome).length
+    : 0;
   const base = { type, listeriaOpen, expiresSoon: false };
   if (!link.audit_on || !link.audit_result)
     return {

@@ -222,8 +222,17 @@ update public.supplier_articles set listeria_outcome = 'no_growth' where id = :'
 update public.listeria_answers set value = true where article_id = :'art' and question_key = 'heat';
 insert into public._results select 'a changed answer voids the decision', listeria_outcome is null, coalesce(listeria_outcome, 'null') from public.supplier_articles where id = :'art';
 select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+select public._expect_fail('production cannot take an article out of the assessment', format($$update public.supplier_articles set ready_to_eat = false where id = %L$$, :'art'));
+select public._expect_ok('production can mark an article as ready-to-eat', format($$update public.supplier_articles set ready_to_eat = true where id = %L$$, :'art'));
 select public._expect_fail('production cannot decide Listeria', format($$update public.supplier_articles set listeria_outcome = 'footnote4' where id = %L$$, :'art'));
 select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+
+update public.listeria_answers set value = false where article_id = :'art' and question_key = 'heat';
+delete from public.listeria_answers where article_id = :'art' and question_key = 'reduction';
+insert into public._results select 'ready-to-eat answers step 1', public.listeria_evaluate(a) = 'no_growth', public.listeria_evaluate(a) from public.supplier_articles a where id = :'art';
+update public.supplier_articles set listeria_outcome = 'no_growth' where id = :'art';
+update public.supplier_articles set ready_to_eat = false where id = :'art';
+insert into public._results select 'not ready-to-eat voids the decision', listeria_outcome is null and public.listeria_evaluate(a) = 'not_rte', coalesce(listeria_outcome, 'null') || ' ' || public.listeria_evaluate(a) from public.supplier_articles a where id = :'art';
 
 -- Phase 7: audit and analysis frequency per product group, positions, API keys
 insert into public.product_groups (organization_id, code, name) values (:'org', 'PG-T', 'Test group');

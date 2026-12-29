@@ -5,9 +5,11 @@ import {
   docState,
   keepArticleType,
   mayDeliver,
+  stopsDelivery,
   typesFor,
   validOn,
 } from "./supplier-dossier";
+import { studyArticles } from "./listeria";
 import { DOCUMENT_TYPES } from "./templates/suppliers";
 import type { SupplierArticle, SupplierDocument, SupplierDocumentType } from "./types";
 
@@ -277,6 +279,39 @@ describe("a supplier with several types", () => {
     expect(open([])).toEqual(["gfsi_certificate"]);
     expect(open([doc("transport_agreement", "approved", "2028-01-01")])).toEqual(["gfsi_certificate"]);
     expect(open([doc("gfsi_certificate", "approved", "2028-01-01")])).toEqual([]);
+  });
+  it("asks for the Listeria study only at step 5, without stopping deliveries", () => {
+    const rte = {
+      ...article,
+      supplier_type: "raw_material",
+      product_type: "private_label",
+      ready_to_eat: true,
+      shelf_life_days: 20,
+    } as SupplierArticle;
+    const answers = (["heat", "infant"] as const).map((question_key) => ({
+      article_id: rte.id,
+      question_key,
+      value: false,
+    }));
+    expect(studyArticles([rte], [])).toEqual([]);
+    expect(studyArticles([rte], answers)).toEqual([rte.id]);
+    expect(studyArticles([{ ...rte, ph: 4.2 }], answers)).toEqual([]);
+    expect(studyArticles([{ ...rte, ready_to_eat: false }], answers)).toEqual([]);
+    expect(studyArticles([{ ...rte, product_type: "trade" }], answers)).toEqual([]);
+
+    const study = (studyFor: string[], docs: SupplierDocument[] = []) => {
+      const d = buildDossier(both, types, [rte], docs, TODAY, studyFor);
+      return { d, slot: d.articleSlots[0].slots.find((s) => s.type.key === "listeria_study") };
+    };
+    expect(study([]).slot).toBeUndefined();
+    const { d, slot } = study([rte.id]);
+    expect(slot).toMatchObject({ required: true, todo: true, state: "missing" });
+    expect(d.tasks.filter((t) => t.type.key === "listeria_study" && stopsDelivery(t))).toEqual([]);
+    expect(d.tasks.some((t) => t.type.key === "listeria_study")).toBe(true);
+    // Delivered earlier: stays visible, also when no longer asked.
+    expect(
+      study([], [doc("listeria_study", "approved", "2028-01-01", { article_id: rte.id })]).slot,
+    ).toBeDefined();
   });
   it("articles keep their type when a supplier gets more types", () => {
     const st = [
